@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "rootcause": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${CLAUDE_PLUGIN_ROOT}",
+        "rootcause",
+        "telemetry-mcp",
+        "${ROOTCAUSE_SCENARIO:-scenarios/001-checkout-pool-config}"
+      ]
+    }
+  }
+}

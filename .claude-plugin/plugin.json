@@ -1,0 +1,12 @@
+{
+  "name": "rootcause",
+  "description": "Incident and CI root-cause investigation over rootcause's telemetry MCP tools, run by Claude Code on your subscription. Read-only: it diagnoses, it does not roll anything back.",
+  "version": "0.2.0",
+  "author": {
+    "name": "Oren Segal"
+  },
+  "homepage": "https://github.com/OrenSegal/rootcause",
+  "repository": "https://github.com/OrenSegal/rootcause",
+  "license": "MIT",
+  "keywords": ["incident-response", "root-cause", "mcp", "evals", "ci"]
+}
