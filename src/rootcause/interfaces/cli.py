@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from datetime import UTC, datetime, timedelta
 from importlib import metadata
 from pathlib import Path
 from typing import Annotated
@@ -12,6 +13,7 @@ from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
 from rootcause.application.lints import lint_markdown
+from rootcause.application.monitor import report_markdown as monitor_markdown
 from rootcause.application.triage import failed_jobs, failed_steps, rule_of
 from rootcause.composition import (
     CORPUS,
@@ -30,6 +32,8 @@ from rootcause.composition import (
     load_case,
     load_ci_raw,
     load_sweep_spec,
+    monitor_pass,
+    monitor_report,
     open_events,
     plan_sweep,
     provider_factory,
@@ -46,6 +50,13 @@ from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, TruthClass, category_class
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
+monitor_app = typer.Typer(
+    no_args_is_help=True,
+    help="Online evals: triage live CI failures, label them once the branch goes green, and "
+    "alert when precision drops.",
+)
+app.add_typer(monitor_app, name="monitor")
+MONITOR_ALERT = 1
 
 
 @app.callback()
@@ -504,3 +515,75 @@ def retrieval_eval_cmd(
             f"| {r.p50_query_ms:.1f} / {r.p90_query_ms:.1f} ms | {len(r.misses)} |"
         )
     typer.echo("\n".join(lines))
+
+
+Ledger = Annotated[Path, typer.Option(help="The monitor's append-only JSONL ledger.")]
+
+
+@monitor_app.command("run")
+def monitor_run_cmd(
+    repo: Annotated[str, typer.Option(help="owner/name of the repository to watch.")],
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    provider: Provider = ProviderName.RULES,
+    model: Model = "claude-opus-5-5",
+    effort: Effort = EffortLevel.HIGH,
+    sample: Annotated[
+        float, typer.Option(min=0.0, max=1.0, help="Share of breaks to triage, by run id hash.")
+    ] = 1.0,
+    days: Annotated[int, typer.Option(min=1, help="List runs created this many days back.")] = 49,
+    max_new: Annotated[int, typer.Option(min=0, help="Triage at most this many new breaks.")] = 50,
+    budget_usd: BudgetUsd = 0.5,
+) -> None:
+    """One pass: triage sampled new failed runs, label resolved ones. Read-only on GitHub."""
+    now = datetime.now(UTC)
+    since = (now - timedelta(days=days)).date().isoformat()
+    result = asyncio.run(
+        monitor_pass(
+            repo,
+            ledger,
+            provider_factory(provider, model, effort)(),
+            since=since,
+            now=now,
+            sample=sample,
+            max_new=max_new,
+            budget_usd=budget_usd,
+        )
+    )
+    typer.echo(result.model_dump_json(indent=2))
+
+
+@monitor_app.command("report")
+def monitor_report_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    provider: Annotated[str, typer.Option(help="Which provider's verdicts to report.")] = "rules",
+    window_days: Annotated[int, typer.Option(min=1)] = 7,
+    baseline_days: Annotated[int, typer.Option(min=1)] = 28,
+    min_labels: Annotated[
+        int, typer.Option(min=1, help="Labelled verdicts each window needs before comparing.")
+    ] = 20,
+    min_drop: Annotated[
+        float, typer.Option(min=0.0, max=1.0, help="Smallest precision drop worth an alert.")
+    ] = 0.10,
+    md: Annotated[Path | None, typer.Option(help="Also write the markdown here.")] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
+    fail_on_alert: Annotated[
+        bool, typer.Option("--fail-on-alert", help="Exit 1 when any check alerts.")
+    ] = False,
+) -> None:
+    """Compare the last window with the one before it. A check is ok, alert, or
+    insufficient; insufficient means the sample can't tell, and is never read as ok."""
+    report = monitor_report(
+        ledger,
+        provider=provider,
+        now=datetime.now(UTC),
+        window_days=window_days,
+        baseline_days=baseline_days,
+        min_labels=min_labels,
+        min_drop=min_drop,
+    )
+    body = monitor_markdown(report)
+    if md:
+        md.write_text(body)
+    typer.echo(report.model_dump_json(indent=2) if json_out else body)
+    if fail_on_alert and report.alerting:
+        raise typer.Exit(MONITOR_ALERT)
