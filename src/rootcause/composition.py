@@ -38,6 +38,7 @@ from rootcause.adapters.fixtures import (
 from rootcause.adapters.github_actions import GhCli, RawRun, case_from_raw
 from rootcause.adapters.langgraph_engine import LangGraphEngine
 from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_tools
+from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
@@ -105,6 +106,9 @@ class ProviderName(StrEnum):
     CLAUDE_CODE = "claude-code"  # Claude Code runs the loop; single agent only
     CLAUDE_CODE_LOOP = "claude-code-loop"  # the hand-written loop, each turn through Claude Code
     LANGGRAPH = "langgraph"  # the same investigation on LangGraph, each turn through Claude Code
+    # One request per CI case to an OpenAI-compatible server (vLLM, ollama): open and
+    # fine-tuned models. --model names the served model; the URL is ROOTCAUSE_OPENAI_BASE_URL.
+    OPENAI_COMPAT = "openai-compat"
 
 
 class EffortLevel(StrEnum):
@@ -117,7 +121,7 @@ class EffortLevel(StrEnum):
 
 # What runs an investigation: a model behind the hand-written loop, or a harness
 # that brings its own loop.
-Engine = LLMProvider | ClaudeCodeHarness | LangGraphEngine | RulesEngine
+Engine = LLMProvider | ClaudeCodeHarness | LangGraphEngine | RulesEngine | OpenAICompatEngine
 ProviderFactory = Callable[[], Engine]
 
 
@@ -127,6 +131,8 @@ def provider_factory(name: ProviderName, model: str, effort: EffortLevel) -> Pro
             return heuristic.HeuristicProvider()
         if name is ProviderName.RULES:
             return RulesEngine()
+        if name is ProviderName.OPENAI_COMPAT:
+            return OpenAICompatEngine(model)
         if name is ProviderName.LANGGRAPH:
             return LangGraphEngine(ClaudeCodeCompletion(model=model, effort=effort.value))
         if name is ProviderName.CLAUDE_CODE_LOOP:
@@ -240,7 +246,12 @@ class Mode(StrEnum):
 UNSUPPORTED = "{provider} has no multi-agent mode; it only speaks the single-agent tools."
 
 
-SINGLE_AGENT_ONLY = {ProviderName.HEURISTIC, ProviderName.CLAUDE_CODE, ProviderName.RULES}
+SINGLE_AGENT_ONLY = {
+    ProviderName.HEURISTIC,
+    ProviderName.CLAUDE_CODE,
+    ProviderName.RULES,
+    ProviderName.OPENAI_COMPAT,
+}
 
 
 def supports(provider_name: str, mode: Mode) -> bool:
@@ -325,7 +336,7 @@ async def _run(
             corpus=CORPUS,
             brief=brief,
         )
-    if isinstance(engine, RulesEngine):
+    if isinstance(engine, RulesEngine | OpenAICompatEngine):
         if not supports(engine.name, mode):
             raise ValueError(UNSUPPORTED.format(provider=engine.name))
         return await engine.investigate(case, events=events)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- An `openai-compat` provider: one request per CI case to an OpenAI-compatible server (vLLM, ollama), for open and fine-tuned models. Cost is recorded as $0; wall time is kept.
+- `finetune/`: a LoRA fine-tune of a small open model on the CI triage question, with a leakage-checked dataset builder (`scripts/ft_build_dataset.py`) and a pre-registered comparison against the base model on `benchmarks/ci/test` (`finetune/PREREGISTRATION.md`). No results yet.
+
 ## 0.3.0
 
 RESULTS: to be filled from the held-out sweep

@@ -1,0 +1,7 @@
+vllm==0.34.0
+torch==2.14.0
+transformers==5.22.2
+trl==1.19.0
+peft==0.22.0
+datasets==5.2.0
+accelerate==1.16.0
