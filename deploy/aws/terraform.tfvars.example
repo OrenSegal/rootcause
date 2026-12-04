@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored). No secret values go here: only ARNs.
+region                  = "us-east-1"
+state_bucket            = "CHANGE-ME-tfstate"
+image_tag               = "CHANGE-ME-commit-sha"
+github_token_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:rootcause/github-token-AbCdEf"
+monitor_repositories    = ["OrenSegal/rootcause", "OrenSegal/sous"]
+monitor_sample_rate     = 1
+monitor_provider        = "rules"
+alert_email             = ""
+monthly_budget_usd      = 40
+enable_service          = true

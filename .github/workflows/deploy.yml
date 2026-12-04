@@ -1,0 +1,148 @@
+name: deploy
+
+# Terraform checks on every change to the stack. A plan on pull requests, with a
+# read-only role. On main: build and push both images, then apply, through the
+# "production" environment. AWS access is GitHub OIDC only: no stored AWS keys.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables):
+#   AWS_REGION, AWS_PLAN_ROLE_ARN, AWS_DEPLOY_ROLE_ARN, TF_STATE_BUCKET,
+#   GH_TOKEN_SECRET_ARN, MONITOR_REPOSITORIES (JSON list), ALERT_EMAIL (optional).
+# The plan and deploy jobs skip until AWS_DEPLOY_ROLE_ARN is set, so forks and a fresh
+# clone stay green.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "deploy/**"
+      - "src/**"
+      - "scenarios/**"
+      - "Dockerfile"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/deploy.yml"
+  pull_request:
+    paths:
+      - "deploy/**"
+      - ".github/workflows/deploy.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: deploy/aws
+
+env:
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+  TF_VAR_region: ${{ vars.AWS_REGION }}
+  TF_VAR_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+  TF_VAR_github_token_secret_arn: ${{ vars.GH_TOKEN_SECRET_ARN }}
+  TF_VAR_monitor_repositories: ${{ vars.MONITOR_REPOSITORIES || '["OrenSegal/rootcause"]' }}
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+  TF_VAR_image_tag: ${{ github.sha }}
+
+jobs:
+  terraform-check:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+      # Plans against a mocked AWS provider: no account needed.
+      - run: terraform test
+      - run: tflint --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: tflint --format compact
+      - run: bash -n monitor-task.sh
+
+  plan:
+    if: github.event_name == 'pull_request' && vars.AWS_PLAN_ROLE_ARN != '' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: terraform-check
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: >-
+          terraform init
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=rootcause/aws/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+      - run: terraform plan -no-color -lock-timeout=5m | tee plan.txt
+      - run: |
+          { echo '### terraform plan'; echo '```'; tail -c 60000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    needs: terraform-check
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    environment: production # Restrict this environment to main in the repository settings.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - name: Build and push images
+        working-directory: .
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/rootcause-telemetry:$TAG" .
+          docker build -f deploy/aws/Dockerfile.monitor -t "$REGISTRY/rootcause-monitor:$TAG" .
+          docker push "$REGISTRY/rootcause-telemetry:$TAG"
+          docker push "$REGISTRY/rootcause-monitor:$TAG"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+      - run: >-
+          terraform init
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=rootcause/aws/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+      - run: terraform apply -auto-approve -no-color -lock-timeout=5m
+      - name: Check the service answers
+        run: |
+          url="$(terraform output -raw telemetry_url 2>/dev/null || true)"
+          [ -n "$url" ] && [ "$url" != "null" ] || { echo "Service disabled; nothing to check."; exit 0; }
+          for i in $(seq 1 30); do
+            curl -fsS "$url" && exit 0
+            sleep 10
+          done
+          echo "No healthy answer from $url after 5 minutes" >&2
+          exit 1
