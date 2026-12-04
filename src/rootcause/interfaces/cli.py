@@ -499,9 +499,14 @@ def retrieval_eval_cmd(
     query: Annotated[
         QueryKind, typer.Option(help="alert, or alert plus the first error log line.")
     ] = "alert",
+    min_recall_at_5: Annotated[
+        float | None,
+        typer.Option(min=0.0, max=1.0, help="Exit 1 when any retriever's recall@5 is below this."),
+    ] = None,
 ) -> None:
     """Score postmortem search on its own: recall@k, MRR and nDCG@5 against the labels
     in corpus/qrels.yaml, with index time and per-query latency."""
+    below: list[str] = []
     lines = [
         "| retriever | queries | recall@1 | recall@3 | recall@5 | MRR | nDCG@5 "
         "| index | p50 / p90 query | misses at 5 |",
@@ -514,7 +519,12 @@ def retrieval_eval_cmd(
             f"| {r.recall_at_5:.2f} | {r.mrr:.2f} | {r.ndcg_at_5:.2f} | {r.index_ms:.0f} ms "
             f"| {r.p50_query_ms:.1f} / {r.p90_query_ms:.1f} ms | {len(r.misses)} |"
         )
+        if min_recall_at_5 is not None and r.recall_at_5 < min_recall_at_5:
+            below.append(f"{r.retriever} recall@5 {r.recall_at_5:.2f} < {min_recall_at_5:.2f}")
     typer.echo("\n".join(lines))
+    if below:
+        typer.echo("\n".join(below), err=True)
+        raise typer.Exit(EVAL_BELOW_THRESHOLD)
 
 
 Ledger = Annotated[Path, typer.Option(help="The monitor's append-only JSONL ledger.")]
