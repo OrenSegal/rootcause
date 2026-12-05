@@ -43,7 +43,9 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest -q
       - run: uv run rootcause eval --min-pass-rate 0.05
-      - run: uv run rootcause retrieval-eval --retrieval bm25 --query alert+log
+      # A gate, not a printout: BM25 scores 0.98 recall@5 here, so a drop below 0.90
+      # (a tokenizer, corpus or label change) fails the build.
+      - run: uv run rootcause retrieval-eval --retrieval bm25 --query alert+log --min-recall-at-5 0.90
 
   eval:
     needs: check

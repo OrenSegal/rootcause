@@ -9,6 +9,7 @@ import time
 from collections.abc import AsyncGenerator, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
+from datetime import datetime
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
@@ -22,6 +23,8 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 
 from rootcause.adapters import anthropic_provider, heuristic
+from rootcause.adapters import monitor_github as mg
+from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion
 from rootcause.adapters.corpus import load_corpus, load_qrels
@@ -49,6 +52,14 @@ from rootcause.application.executor import ToolCall
 from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_spec
 from rootcause.application.ladder import Attempt, Replay, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
+from rootcause.application.monitor import (
+    LiveLabel,
+    LiveVerdict,
+    MonitorReport,
+    join,
+    sampled,
+)
+from rootcause.application.monitor import evaluate as evaluate_monitor
 from rootcause.application.orchestrator import DispatchWorkers, orchestrator_spec
 from rootcause.application.ports import EventLog, LLMProvider, Retriever, RunInfo, Tracer
 from rootcause.application.retrieval_eval import RetrievalReport, evaluate
@@ -68,7 +79,7 @@ from rootcause.application.tracing import NullTracer
 from rootcause.application.transcript import OUTCOME, TOOL_CALL
 from rootcause.application.triage import rule_of as triage_rule
 from rootcause.domain.answers import Diagnosis, Outcome
-from rootcause.domain.scenario import Case, Scenario, TruthClass
+from rootcause.domain.scenario import Case, Scenario, TruthClass, category_class
 
 PRICES = {**anthropic_provider.PRICES, **heuristic.PRICES}
 
@@ -761,3 +772,120 @@ async def ladder_replay(sweep_dir: Path, cheap: str, strong: str) -> LadderRepla
     return LadderReplay(
         replay=result, lints=table(False), lints_after_rules=table(True), rules=rule_table
     )
+
+
+class MonitorPass(BaseModel):
+    breaks: int  # breaks found in the listing window
+    sampled: int
+    triaged: int
+    labelled: int
+    skipped: dict[str, int]  # reason -> count, for breaks that could not be read
+
+
+async def monitor_pass(
+    repo: str,
+    ledger: Path,
+    provider: Engine,
+    *,
+    since: str,
+    now: datetime,
+    sample: float = 1.0,
+    max_new: int = 50,
+    budget_usd: float = 0.5,
+    gh: GhCli | None = None,
+    events: EventLog | None = None,
+) -> MonitorPass:
+    """One pass of the online monitor over a repository: triage sampled new breaks, label
+    the sampled verdicts whose break has resolved, append both to the ledger. Read-only
+    against GitHub; the only write is the ledger."""
+    gh = gh or GhCli()
+    events = events or open_events()
+    branch = mg.default_branch(gh, repo)
+    found = mg.breaks(mg.list_runs(gh, repo, since), branch)
+    verdicts, labels = ledger_io.read(ledger)
+    triaged = {(v.repo, v.run_id) for v in verdicts if v.provider == provider.name}
+    labelled = {(lab.repo, lab.run_id) for lab in labels}
+    rows: list[LiveVerdict | LiveLabel] = []
+    skipped: dict[str, int] = {}
+    n_sampled = n_triaged = n_labelled = 0
+    for b in found:
+        if not sampled(repo, b.run_id, sample):
+            continue
+        n_sampled += 1
+        k = (repo, b.run_id)
+        need_triage = k not in triaged and n_triaged < max_new
+        need_label = k not in labelled and b.fixed is not None and (need_triage or k in triaged)
+        if not (need_triage or need_label):
+            continue
+        raw = mg.fetch(gh, repo, b, branch)
+        if isinstance(raw, str):
+            skipped[raw] = skipped.get(raw, 0) + 1
+            if k in triaged and need_label:
+                rows.append(
+                    LiveLabel(
+                        repo=repo, run_id=b.run_id, labelled_at=now, truth_class=None, reason=raw
+                    )
+                )
+                n_labelled += 1
+            continue
+        if need_triage:
+            case = case_from_raw(raw)
+            result = await triage_ci(case, provider, events=events, budget_usd=budget_usd)
+            answer = result.answer
+            rule = None
+            if answer is not None and not isinstance(provider, RulesEngine):
+                rule = (await RulesEngine().investigate(case, events=events)).answer
+            rows.append(
+                LiveVerdict(
+                    repo=repo,
+                    run_id=b.run_id,
+                    provider=provider.name,
+                    run_url=b.red.get("html_url", ""),
+                    failed_at=datetime.fromisoformat(b.red["created_at"]),
+                    triaged_at=now,
+                    outcome=result.outcome.value,
+                    truth_class=category_class(answer.category) if answer else None,
+                    commit=next(
+                        (
+                            e
+                            for e in (answer.evidence if answer else [])
+                            if e in {d.id for d in case.store.deploys}
+                        ),
+                        None,
+                    ),
+                    rule=triage_rule(answer.summary) if answer else None,
+                    flags=flags(case.store, answer, result.tool_calls, rule),
+                    cost_usd=result.cost_usd,
+                )
+            )
+            n_triaged += 1
+        if need_label:
+            resolved = mg.resolve(gh, repo, b, raw)
+            if resolved is not None:
+                rows.append(
+                    LiveLabel(
+                        repo=repo,
+                        run_id=b.run_id,
+                        labelled_at=now,
+                        truth_class=resolved.truth_class,
+                        commit=resolved.commit,
+                        reason=resolved.reason,
+                    )
+                )
+                n_labelled += 1
+    ledger_io.append(ledger, rows)
+    return MonitorPass(
+        breaks=len(found),
+        sampled=n_sampled,
+        triaged=n_triaged,
+        labelled=n_labelled,
+        skipped=skipped,
+    )
+
+
+def monitor_report(
+    ledger: Path, *, provider: str, now: datetime, **thresholds: Any
+) -> MonitorReport:
+    verdicts, labels = ledger_io.read(ledger)
+    return evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
+                            **thresholds)  # fmt: skip

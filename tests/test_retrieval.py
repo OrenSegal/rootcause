@@ -175,3 +175,15 @@ def test_dense_index_is_cached_on_disk(tmp_path):
     first = Counting.calls
     DenseRetriever(docs, Counting(), cache_dir=tmp_path)
     assert first == len(docs) and Counting.calls == first  # second index read from disk
+
+
+def test_the_recall_gate_fails_below_the_bar_and_passes_above_it():
+    from typer.testing import CliRunner
+
+    from rootcause.interfaces.cli import app
+
+    args = ["retrieval-eval", "--retrieval", "bm25", "--query", "alert+log"]
+    ok = CliRunner().invoke(app, [*args, "--min-recall-at-5", "0.90"])
+    assert ok.exit_code == 0, ok.output
+    failed = CliRunner().invoke(app, [*args, "--min-recall-at-5", "1.0"])
+    assert failed.exit_code == 1 and "recall@5" in failed.output
