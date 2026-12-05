@@ -6,12 +6,30 @@ name: monitor
 # one JSON line per verdict or label, appended and never rewritten.
 #
 # Watched repositories: the MONITOR_REPOS variable (space-separated owner/name), or this
-# repository. Reading another repository's runs needs a MONITOR_TOKEN secret with read
-# access to its actions; the default token reads only this one.
+# repository. docs/monitor.md lists a starter panel of 20. Reading another repository's
+# runs needs a MONITOR_TOKEN secret with read access to its actions (a fine-grained token
+# with public-repository read access is enough); the default token reads only this one.
+#
+# Providers: the free rules always. The live ladder (rules, then Haiku, then Opus on a
+# lint) too when the ANTHROPIC_API_KEY secret exists, capped at MONITOR_DAILY_CAP_USD
+# per UTC day (default 1). Its live readings are pre-registered in
+# docs/monitor-live-prereg.md.
+#
+# Pages: the dashboard (index.html) goes to the monitor-ledger branch with the ledger.
+# Serve it with Settings > Pages > Deploy from a branch > monitor-ledger, / (root).
 on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      backfill_since:
+        description: "Backfill: list runs since this date (YYYY-MM-DD) or this many days back (30d). Empty for a normal pass."
+        required: false
+        default: ""
+      max_new:
+        description: "Most new breaks to triage per repository and provider."
+        required: false
+        default: "50"
 
 permissions:
   contents: write # push the ledger branch
@@ -29,6 +47,10 @@ jobs:
     env:
       REPOS: ${{ vars.MONITOR_REPOS || github.repository }}
       SAMPLE: ${{ vars.MONITOR_SAMPLE || '1.0' }}
+      DAILY_CAP: ${{ vars.MONITOR_DAILY_CAP_USD || '1.0' }}
+      SINCE: ${{ inputs.backfill_since || '' }}
+      MAX_NEW: ${{ inputs.max_new || '50' }}
+      LADDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
@@ -37,6 +59,10 @@ jobs:
           version: "0.13.1"
           enable-cache: true
       - run: uv sync --locked
+      # The ladder's model rungs run through Claude Code, as every benchmark model run did.
+      - name: Install Claude Code
+        if: env.LADDER != ''
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
       - name: Read the ledger
         run: |
           mkdir -p monitor
@@ -49,10 +75,18 @@ jobs:
       - name: Triage and label
         env:
           GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          since=()
+          if [ -n "$SINCE" ]; then since=(--since "$SINCE"); fi
           for repo in $REPOS; do
             uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
-              --provider rules --sample "$SAMPLE"
+              --provider rules --sample "$SAMPLE" --max-new "$MAX_NEW" "${since[@]}"
+            if [ -n "$LADDER" ]; then
+              uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
+                --provider ladder --sample "$SAMPLE" --max-new "$MAX_NEW" \
+                --daily-cap-usd "$DAILY_CAP" "${since[@]}"
+            fi
           done
       - name: Report
         id: report
@@ -60,7 +94,15 @@ jobs:
           status=0
           uv run rootcause monitor report --ledger monitor/ledger.jsonl --provider rules \
             --md monitor/report.md --fail-on-alert || status=$?
-          cat monitor/report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$LADDER" ]; then
+            uv run rootcause monitor report --ledger monitor/ledger.jsonl --provider "$LADDER" \
+              --md monitor/report-ladder.md --fail-on-alert || ladder_status=$?
+            if [ "$status" -eq 0 ]; then status=${ladder_status:-0}; fi
+            cat monitor/report-ladder.md >> monitor/report.md
+          fi
+          uv run rootcause monitor dashboard --ledger monitor/ledger.jsonl \
+            --out monitor/index.html --md monitor/live.md
+          cat monitor/report.md monitor/live.md >> "$GITHUB_STEP_SUMMARY"
           # 1 is an alert; anything else non-zero is a crash and fails here.
           if [ "$status" -eq 1 ]; then echo "alert=true" >> "$GITHUB_OUTPUT"
           elif [ "$status" -ne 0 ]; then exit "$status"; fi
@@ -74,9 +116,9 @@ jobs:
           else
             git worktree add --orphan -b monitor-ledger "$dir"
           fi
-          cp monitor/ledger.jsonl monitor/report.md "$dir/"
+          cp monitor/ledger.jsonl monitor/report.md monitor/index.html monitor/live.md "$dir/"
           cd "$dir"
-          git add ledger.jsonl report.md
+          git add ledger.jsonl report.md index.html live.md
           git commit -qm "monitor: $(date -u +%Y-%m-%d)" || exit 0
           git push origin monitor-ledger
       - name: Raise the alert

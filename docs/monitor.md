@@ -64,21 +64,96 @@ The report also gives the smallest drop that the current sample can find with 80
 
 The tests also make sure that a stalled labeller alerts, and that an increase in abstentions alerts with no labels.
 
+## The live ladder
+
+The provider `ladder` runs the triage ladder on live failures. It uses the same rules, brief and escalation lint as the replay in `docs/ci-benchmark.md`.
+
+```mermaid
+flowchart LR
+  B["new break"] --> R{"a rule fires?"}
+  R -- yes --> V1(["verdict, rung rules, $0"])
+  R -- no --> H["Haiku 5.5<br/>cite brief"]
+  H --> L{"change answer<br/>with no commit,<br/>or no answer?"}
+  L -- no --> V2(["verdict, rung cheap"])
+  L -- "yes, and a commit<br/>is under test" --> O["Opus 5.5<br/>cite brief"]
+  O --> V3(["verdict, rung strong,<br/>cost of both runs"])
+```
+
+- Each verdict row records the rung, the cost of each rung, the escalation reason, the number of commits under test and the newest commit. The last two let the report score the commit-count rule on the same break.
+- A daily spend cap stops new ladder triage when the provider's spend for the current UTC day reaches the cap. The default is $1. The cap reads the ledger, so all passes in one day share it.
+- The model rungs run through Claude Code (`claude -p`), as every benchmark model run did. With an API key, Claude Code bills the key.
+- When no commit is under test, the ladder does not escalate. No answer can name a commit there (deviation D1 in `docs/monitor-live-prereg.md`).
+
+The live readings are pre-registered in [`docs/monitor-live-prereg.md`](monitor-live-prereg.md): the ladder against the commit-count rule, at the first 100 labelled verdicts.
+
+## Backfill
+
+`--since 30d` (or `--since YYYY-MM-DD`) lists the runs from that date, triages the breaks and labels the resolved ones in the same pass. Thus live numbers exist as soon as labels exist. The monitor never triages a benchmark case: it skips every run in `benchmarks/ci/labels.csv`. `--no-exclude-benchmark` turns this off.
+
+```bash
+uv run rootcause monitor run --repo OWNER/NAME --provider ladder --since 30d \
+  --daily-cap-usd 1 --ledger monitor/ledger.jsonl
+```
+
+## The dashboard
+
+`rootcause monitor dashboard` writes a static page with no script. For each provider it shows labelled precision, coverage, abstention, cost per correct verdict, the label backlog and the commit-count comparison. Each number shows its n, and each rate shows a 95% interval. A small n gives a wide interval. Do not read a number with a small n as a result.
+
+The workflow writes the page to the `monitor-ledger` branch as `index.html`. To publish it, set Settings > Pages > Deploy from a branch > `monitor-ledger`, `/ (root)`.
+
 ## How to start it
 
 1. Merge `.github/workflows/monitor.yml`. It runs each day at 06:17 UTC. You can also start it by hand.
-2. Optional: set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository.
-3. Optional: to watch another repository, add the secret `MONITOR_TOKEN`. The token must have read access to the actions of that repository.
-4. Create the label `monitor-alert` in this repository.
+2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository. The starter panel is below.
+3. To watch other repositories, add the secret `MONITOR_TOKEN`. A fine-grained token with read access to public repositories is enough.
+4. Optional: add the secret `ANTHROPIC_API_KEY`. The workflow then runs the ladder next to the rules. Set the variable `MONITOR_DAILY_CAP_USD` to change the $1 cap.
+5. Create the label `monitor-alert` in this repository.
+6. To backfill, start the workflow by hand with `backfill_since` set to `30d`.
 
 To run one pass on your computer:
 
 ```bash
 uv run rootcause monitor run --repo OWNER/NAME --ledger monitor/ledger.jsonl
 uv run rootcause monitor report --ledger monitor/ledger.jsonl --fail-on-alert
+uv run rootcause monitor dashboard --ledger monitor/ledger.jsonl --out monitor/index.html
 ```
 
-To grade a model on live traffic, use `--provider anthropic --sample 0.2`. The model then triages one break in five. The ledger keeps the verdicts of each provider apart. Use `report --provider NAME` to read them.
+### Starter panel: 20 public Python repositories
+
+The panel comes from the 55 benchmark repositories. These 20 have the newest Actions runs in the committed benchmark data (GitHub run ids increase with time), so their CI was active in November 2026. This session could not read other repositories through the GitHub API, so the activity was not checked again live. Benchmark cases are excluded automatically; the repositories are not.
+
+| repository | newest benchmark run id | benchmark cases |
+|---|---|---|
+| numpy/numpy | 44969244228 | 1 |
+| aio-libs/yarl | 44958570609 | 2 |
+| matplotlib/matplotlib | 44933573494 | 4 |
+| pytest-dev/pytest-asyncio | 44882498211 | 5 |
+| dask/dask | 44864445442 | 5 |
+| scikit-learn/scikit-learn | 44788374900 | 2 |
+| pydantic/pydantic | 44767659644 | 4 |
+| urllib3/urllib3 | 44754535247 | 5 |
+| bokeh/bokeh | 44680865048 | 3 |
+| pypa/pipx | 44661741143 | 2 |
+| pandas-dev/pandas | 44578641860 | 4 |
+| networkx/networkx | 44563841167 | 7 |
+| scikit-image/scikit-image | 44555313166 | 1 |
+| huggingface/huggingface_hub | 44548218666 | 1 |
+| sympy/sympy | 44524099951 | 1 |
+| scrapy/scrapy | 44441939033 | 5 |
+| getsentry/sentry-python | 44397296615 | 2 |
+| holoviz/panel | 44397232490 | 6 |
+| pydata/xarray | 44377732566 | 6 |
+| django/django | 44346380931 | 1 |
+
+`MONITOR_REPOS` value:
+
+```text
+numpy/numpy aio-libs/yarl matplotlib/matplotlib pytest-dev/pytest-asyncio dask/dask scikit-learn/scikit-learn pydantic/pydantic urllib3/urllib3 bokeh/bokeh pypa/pipx pandas-dev/pandas networkx/networkx scikit-image/scikit-image huggingface/huggingface_hub sympy/sympy scrapy/scrapy getsentry/sentry-python holoviz/panel pydata/xarray django/django
+```
+
+### First live run
+
+The first ladder backfill ran on 2026-12-05 on `OrenSegal/rootcause`, the one repository this session can read. `monitor-backfill/ledger.jsonl` has the rows. 7 breaks in 30 days. The ladder answered all 7: 3 from Haiku and 4 from Opus. It spent $0.90 at list price. The rules abstained on all 7. The labeller dropped all 4 breaks that had resolved (2: the fix merged another branch; 2: no tested commit touched the fix's files). Thus there is no labelled live number yet (n = 0). This run found deviation D1.
 
 ## Limits
 

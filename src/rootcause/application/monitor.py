@@ -47,6 +47,12 @@ class LiveVerdict(BaseModel):
     rule: str | None = None  # the rule that fired, for the rules provider
     flags: list[str] = []  # lints that flag the answer (application/lints.py)
     cost_usd: float = 0.0
+    # Added for the live ladder (2026-12-05). Rows written before have the defaults.
+    rung: str | None = None  # rules, cheap or strong: which ladder rung gave the answer
+    triggers: list[str] = []  # why the cheap answer went to the strong rung
+    rung_costs: dict[str, float] = {}
+    n_commits: int | None = None  # commits under test: the commit-count rule needs it
+    head_commit: str | None = None  # the newest commit under test
 
 
 class LiveLabel(BaseModel):
