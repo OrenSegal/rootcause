@@ -160,3 +160,7 @@ The decision rules in "Decision rules" apply unchanged, to the 168 answers in pl
 - The no-answer rate of each configuration (invalid JSON, or a commit that is not in the case).
 - The training loss per fold and the training time per fold (`finetune/cv/fold*/lora/run.json`).
 - The class of each answer, not only pass or fail. A model that always says `change` passes about 64% of cases and has a balanced accuracy near 50%.
+
+### D6. Holm correction on the secondary readings (2026-12-05, before any adapter was graded)
+
+D4 names one primary reading and eight secondary readings. The primary reading stays as registered, with no correction. The eight secondary readings are now corrected together with the Holm method at alpha 0.05, on exact sign-test p-values (`finetune/analyze_cv.py`). This makes the secondary readings stricter. It does not change the primary reading or any decision rule. Reason: the held-out Claude sweep read 21 comparisons with no correction, and one headline result did not survive Holm. No fold had been graded when this change was committed: training of fold 1 was in progress.
