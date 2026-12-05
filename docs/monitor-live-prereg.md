@@ -1,0 +1,49 @@
+# Pre-registration: the live ladder against the commit-count rule
+
+Status: registered on 2026-12-05, before the first live ladder verdict. Do not change this file after the first live ladder verdict is in the ledger. Record each deviation in the "Deviations" section at the end, with the date and the reason.
+
+## Question
+
+The 10.8x cost result is a replay of logged runs on the 117 held-out benchmark cases. On live CI failures that are not benchmark cases, is the ladder's labelled precision higher than the precision of the commit-count rule on the same labelled breaks?
+
+## Data
+
+- **Verdicts.** Ledger rows with the provider `ladder:claude-haiku-5-5>claude-opus-5-5`. The monitor writes them (`rootcause monitor run --provider ladder`). The ladder is the replayed ladder: the rules first, Haiku 5.5 with the cite brief when no rule fires, and Opus 5.5 with the cite brief when the lint `change_without_commit` flags the Haiku answer or Haiku gives no answer.
+- **Breaks.** Breaks in the repositories of `MONITOR_REPOS`, by the definition in `adapters/monitor_github.breaks`. Benchmark cases are excluded (`benchmarks/ci/labels.csv`).
+- **Labels.** `adapters/github_actions.label`, the same rules that labelled the benchmark. A label row with no class is dropped and counted.
+- **The commit-count rule.** It says `not_change` when more than one commit is under test, and blames the newest commit when one commit is under test. The verdict row records `n_commits` and `head_commit` at triage time, so the rule is computed on the same break. `application/live.commit_count_correct` is the code.
+
+## Readout
+
+- **When.** Once, when 100 ladder verdicts have a label with a class and a commit count. The 100 are the first 100 in the order of the label's `labelled_at`, then the run id. The dashboard shows the running numbers before then. They are descriptive. No decision comes from them.
+- **Late stop.** If 100 labels do not exist 90 days after the first ladder verdict, read at day 90 with the n that exists, and report the result as underpowered.
+
+## Metric and decision rule
+
+- **Primary metric.** Paired precision: for each of the 100 labelled breaks, is the ladder correct, and is the rule correct. An abstention by the ladder counts as wrong. A change verdict is correct only when it names the guilty commit.
+- **Test.** The paired gap, ladder minus rule, with a 95% bootstrap interval (4,000 draws, seed 0), and an exact two-sided sign test on the breaks where the two disagree (`application/live.summarize`).
+- **Decision.**
+  - "Ladder better": the interval is above 0 and the sign test gives p < 0.05.
+  - "Rule better": the interval is below 0 and the sign test gives p < 0.05.
+  - Otherwise: "no detectable difference". Report the smallest gap that 100 paired breaks can detect.
+- **Expected direction.** On the held-out benchmark, the ladder scored 91% balanced accuracy and the commit-count rule 66%. A live result that does not show "ladder better" is a finding, not a failure to hide.
+
+## Also report
+
+- Precision of each class, and balanced accuracy, for the ladder and the rule.
+- Cost per correct verdict, with its interval and n.
+- The share of verdicts from each rung, and how many Opus answers were correct.
+- Coverage, abstention and the label backlog, each with n.
+- The number of dropped labels and the reasons.
+
+## Threats, written before any live verdict
+
+- The labels come from the same rules as the benchmark labels. Their blind spots are the same.
+- `label()` drops many pull-request re-runs. The labelled breaks are not a random sample of all breaks.
+- A label exists only after the branch goes green. Breaks that someone fixes quickly are labelled first.
+- The repository panel was chosen by one person, from the benchmark's repository list. It is not a random sample of Python repositories.
+- Model versions can change during the collection period. The ledger records the models that served each verdict only through the provider name.
+
+## Deviations
+
+None yet.

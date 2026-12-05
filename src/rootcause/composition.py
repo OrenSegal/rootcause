@@ -46,11 +46,12 @@ from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
 from rootcause.application.approval import StaticApproval
 from rootcause.application.budget import Budget
+from rootcause.application.ci_brief import CITE_BRIEF
 from rootcause.application.diff import RunRecord
 from rootcause.application.evals import Grade, SuiteReport, crash_grade, grade
 from rootcause.application.executor import ToolCall
 from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_spec
-from rootcause.application.ladder import Attempt, Replay, replay
+from rootcause.application.ladder import Attempt, Replay, escalation, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
 from rootcause.application.monitor import (
     LiveLabel,
@@ -116,6 +117,7 @@ class ProviderName(StrEnum):
     CLAUDE_CODE = "claude-code"  # Claude Code runs the loop; single agent only
     CLAUDE_CODE_LOOP = "claude-code-loop"  # the hand-written loop, each turn through Claude Code
     LANGGRAPH = "langgraph"  # the same investigation on LangGraph, each turn through Claude Code
+    LADDER = "ladder"  # rules, then a cheap model, then a strong one on a lint; Claude Code
 
 
 class EffortLevel(StrEnum):
@@ -128,12 +130,43 @@ class EffortLevel(StrEnum):
 
 # What runs an investigation: a model behind the hand-written loop, or a harness
 # that brings its own loop.
-Engine = LLMProvider | ClaudeCodeHarness | LangGraphEngine | RulesEngine
+class LadderEngine:
+    """The triage ladder, live: the rules answer when one fires; otherwise the cheap model
+    answers with the cite brief; the strong model answers instead when a ladder lint
+    (application/ladder.ESCALATE) flags the cheap answer, or the cheap run gave none.
+    The same escalation rule as the 2026-11-23 replay, with real calls in place of
+    logged runs."""
+
+    def __init__(
+        self,
+        cheap: ClaudeCodeHarness | LLMProvider,
+        strong: ClaudeCodeHarness | LLMProvider,
+        brief: str = CITE_BRIEF,
+    ) -> None:
+        self.cheap, self.strong, self.brief = cheap, strong, brief
+        self.name = f"ladder:{_engine_model(cheap)}>{_engine_model(strong)}"
+
+
+def _engine_model(engine: object) -> str:
+    return str(getattr(engine, "model", getattr(engine, "name", "?")))
+
+
+Engine = LLMProvider | ClaudeCodeHarness | LangGraphEngine | RulesEngine | LadderEngine
 ProviderFactory = Callable[[], Engine]
 
 
-def provider_factory(name: ProviderName, model: str, effort: EffortLevel) -> ProviderFactory:
+def provider_factory(
+    name: ProviderName, model: str, effort: EffortLevel, cheap_model: str = "claude-haiku-5-5"
+) -> ProviderFactory:
+    """`model` is the model; for the ladder it is the strong rung and `cheap_model` the
+    cheap one."""
+
     def make() -> Engine:
+        if name is ProviderName.LADDER:
+            return LadderEngine(
+                ClaudeCodeHarness(model=cheap_model, effort=effort.value, tracer=_tracing.tracer),
+                ClaudeCodeHarness(model=model, effort=effort.value, tracer=_tracing.tracer),
+            )
         if name is ProviderName.HEURISTIC:
             return heuristic.HeuristicProvider()
         if name is ProviderName.RULES:
@@ -324,6 +357,10 @@ async def _run(
     retrieval: Retrieval = Retrieval.NONE,
     brief: str | None = None,
 ) -> RunResult[Diagnosis]:
+    if isinstance(engine, LadderEngine):
+        if mode is not Mode.SINGLE or approve:
+            raise ValueError("the ladder triages CI failures: single mode, never approving")
+        return (await ladder_triage(case, engine, events=events, budget_usd=budget_usd)).result
     if isinstance(engine, ClaudeCodeHarness):
         if not supports(engine.name, mode):
             raise ValueError(UNSUPPORTED.format(provider=engine.name))
@@ -437,6 +474,56 @@ async def compare(
                 await run_suite(root, make, events=events, budget_usd=budget_usd, mode=mode)
             )
     return reports, notes
+
+
+class LadderStep(BaseModel):
+    """One live ladder triage: the answer that stands, the rung that gave it, why the
+    cheap answer was escalated, and what each rung cost."""
+
+    result: RunResult[Diagnosis]
+    rung: Literal["rules", "cheap", "strong"]
+    triggers: list[str] = []
+    rung_costs: dict[str, float] = {}
+
+
+async def ladder_triage(
+    case: Case, ladder: LadderEngine, *, events: EventLog, budget_usd: float
+) -> LadderStep:
+    """`budget_usd` caps the two model rungs together: the strong rung gets what the
+    cheap rung left."""
+    rules = await RulesEngine().investigate(case, events=events)
+    if rules.answer is not None:
+        return LadderStep(result=rules, rung="rules", rung_costs={"rules": 0.0})
+    cheap = await _run(
+        case, ladder.cheap, events, budget_usd, Mode.SINGLE, approve=False, brief=ladder.brief
+    )
+    cheap_flags = flags(case.store, cheap.answer, cheap.tool_calls, None)
+    triggers = escalation(
+        Attempt(
+            passed=False,
+            cost=cheap.cost_usd,
+            answered=cheap.answer is not None,
+            flags=cheap_flags,
+        )
+    )
+    costs = {"rules": 0.0, "cheap": round(cheap.cost_usd, 6)}
+    left = budget_usd - cheap.cost_usd
+    if not triggers or left <= 0:
+        note = "" if not triggers else "escalation skipped: budget spent by the cheap rung"
+        result = cheap if not note else cheap.model_copy(update={"note": note})
+        return LadderStep(result=result, rung="cheap", triggers=triggers, rung_costs=costs)
+    strong = await _run(
+        case, ladder.strong, events, left, Mode.SINGLE, approve=False, brief=ladder.brief
+    )
+    costs["strong"] = round(strong.cost_usd, 6)
+    combined = strong.model_copy(
+        update={
+            "cost_usd": round(cheap.cost_usd + strong.cost_usd, 6),
+            "wall_ms": cheap.wall_ms + strong.wall_ms,
+            "models": list(dict.fromkeys([*cheap.models, *strong.models])),
+        }
+    )
+    return LadderStep(result=combined, rung="strong", triggers=triggers, rung_costs=costs)
 
 
 async def triage_ci(
@@ -794,18 +881,30 @@ async def monitor_pass(
     sample: float = 1.0,
     max_new: int = 50,
     budget_usd: float = 0.5,
+    daily_cap_usd: float | None = None,
+    exclude: frozenset[tuple[str, int]] = frozenset(),
     gh: GhCli | None = None,
     events: EventLog | None = None,
 ) -> MonitorPass:
     """One pass of the online monitor over a repository: triage sampled new breaks, label
     the sampled verdicts whose break has resolved, append both to the ledger. Read-only
-    against GitHub; the only write is the ledger."""
+    against GitHub; the only write is the ledger.
+
+    `daily_cap_usd` caps what this provider spends on triage per UTC day, counted from
+    the ledger, so several passes in one day share it. `exclude` holds (repo, run id)
+    pairs never to triage: the benchmark's own cases, so live numbers stay out of
+    sample."""
     gh = gh or GhCli()
     events = events or open_events()
     branch = mg.default_branch(gh, repo)
     found = mg.breaks(mg.list_runs(gh, repo, since), branch)
     verdicts, labels = ledger_io.read(ledger)
     triaged = {(v.repo, v.run_id) for v in verdicts if v.provider == provider.name}
+    spent_today = sum(
+        v.cost_usd
+        for v in verdicts
+        if v.provider == provider.name and v.triaged_at.date() == now.date()
+    )
     labelled = {(lab.repo, lab.run_id) for lab in labels}
     rows: list[LiveVerdict | LiveLabel] = []
     skipped: dict[str, int] = {}
@@ -815,7 +914,13 @@ async def monitor_pass(
             continue
         n_sampled += 1
         k = (repo, b.run_id)
-        need_triage = k not in triaged and n_triaged < max_new
+        if k in exclude:
+            skipped["a benchmark case"] = skipped.get("a benchmark case", 0) + 1
+            continue
+        capped = daily_cap_usd is not None and spent_today >= daily_cap_usd
+        if capped and k not in triaged:
+            skipped["daily spend cap reached"] = skipped.get("daily spend cap reached", 0) + 1
+        need_triage = k not in triaged and n_triaged < max_new and not capped
         need_label = k not in labelled and b.fixed is not None and (need_triage or k in triaged)
         if not (need_triage or need_label):
             continue
@@ -832,11 +937,21 @@ async def monitor_pass(
             continue
         if need_triage:
             case = case_from_raw(raw)
-            result = await triage_ci(case, provider, events=events, budget_usd=budget_usd)
+            budget = budget_usd
+            if daily_cap_usd is not None:
+                budget = max(0.0, min(budget_usd, daily_cap_usd - spent_today))
+            step: LadderStep | None = None
+            if isinstance(provider, LadderEngine):
+                step = await ladder_triage(case, provider, events=events, budget_usd=budget)
+                result = step.result
+            else:
+                result = await triage_ci(case, provider, events=events, budget_usd=budget)
+            spent_today += result.cost_usd
             answer = result.answer
             rule = None
             if answer is not None and not isinstance(provider, RulesEngine):
                 rule = (await RulesEngine().investigate(case, events=events)).answer
+            commits = case.store.list_deploys()
             rows.append(
                 LiveVerdict(
                     repo=repo,
@@ -858,6 +973,11 @@ async def monitor_pass(
                     rule=triage_rule(answer.summary) if answer else None,
                     flags=flags(case.store, answer, result.tool_calls, rule),
                     cost_usd=result.cost_usd,
+                    rung=step.rung if step else None,
+                    triggers=step.triggers if step else [],
+                    rung_costs=step.rung_costs if step else {},
+                    n_commits=len(commits),
+                    head_commit=commits[-1].id if commits else None,
                 )
             )
             n_triaged += 1
@@ -883,6 +1003,33 @@ async def monitor_pass(
         labelled=n_labelled,
         skipped=skipped,
     )
+
+
+BENCHMARK_LABELS = Path("benchmarks/ci/labels.csv")
+
+
+def benchmark_runs(labels: Path = BENCHMARK_LABELS) -> frozenset[tuple[str, int]]:
+    """(repo, run id) of every benchmark case, dev and test, so the monitor never
+    triages one and live numbers stay out of sample."""
+    import csv
+
+    if not labels.exists():
+        return frozenset()
+    with labels.open() as f:
+        return frozenset(
+            (row["repo"], int(row["run_url"].rstrip("/").rsplit("/", 1)[-1]))
+            for row in csv.DictReader(f)
+        )
+
+
+def live_summaries(ledger: Path, *, now: datetime, provider: str | None = None) -> list[Any]:
+    """The all-time live numbers of each provider in the ledger (application/live.py)."""
+    from rootcause.application.live import summarize
+
+    verdicts, labels = ledger_io.read(ledger)
+    rows = join(verdicts, labels)
+    names = sorted({v.provider for v in verdicts}) if provider is None else [provider]
+    return [summarize(rows, provider=name, now=now) for name in names]
 
 
 def monitor_report(

@@ -23,12 +23,14 @@ from rootcause.composition import (
     QueryKind,
     Retrieval,
     TraceExporter,
+    benchmark_runs,
     compare,
     configure_tracing,
     discover,
     fetch_ci_case,
     investigate,
     ladder_replay,
+    live_summaries,
     load_case,
     load_ci_raw,
     load_sweep_spec,
@@ -541,25 +543,74 @@ def monitor_run_cmd(
         float, typer.Option(min=0.0, max=1.0, help="Share of breaks to triage, by run id hash.")
     ] = 1.0,
     days: Annotated[int, typer.Option(min=1, help="List runs created this many days back.")] = 49,
+    since: Annotated[
+        str | None,
+        typer.Option(
+            help="Backfill: list runs created on or after this date (YYYY-MM-DD) or this many "
+            "days back (30d). Overrides --days."
+        ),
+    ] = None,
     max_new: Annotated[int, typer.Option(min=0, help="Triage at most this many new breaks.")] = 50,
     budget_usd: BudgetUsd = 0.5,
+    daily_cap_usd: Annotated[
+        float,
+        typer.Option(
+            min=0.0, help="Most this provider spends on triage per UTC day, from the ledger."
+        ),
+    ] = 1.0,
+    cheap_model: Annotated[
+        str, typer.Option(help="The ladder's cheap rung. --model is its strong rung.")
+    ] = "claude-haiku-5-5",
+    exclude_benchmark: Annotated[
+        bool, typer.Option(help="Skip runs that are benchmark cases (benchmarks/ci/labels.csv).")
+    ] = True,
 ) -> None:
     """One pass: triage sampled new failed runs, label resolved ones. Read-only on GitHub."""
     now = datetime.now(UTC)
-    since = (now - timedelta(days=days)).date().isoformat()
+    if since is None:
+        start = (now - timedelta(days=days)).date().isoformat()
+    elif since.endswith("d") and since[:-1].isdigit():
+        start = (now - timedelta(days=int(since[:-1]))).date().isoformat()
+    else:
+        start = datetime.strptime(since, "%Y-%m-%d").date().isoformat()
     result = asyncio.run(
         monitor_pass(
             repo,
             ledger,
-            provider_factory(provider, model, effort)(),
-            since=since,
+            provider_factory(provider, model, effort, cheap_model)(),
+            since=start,
             now=now,
             sample=sample,
             max_new=max_new,
             budget_usd=budget_usd,
+            daily_cap_usd=daily_cap_usd,
+            exclude=benchmark_runs() if exclude_benchmark else frozenset(),
         )
     )
     typer.echo(result.model_dump_json(indent=2))
+
+
+@monitor_app.command("dashboard")
+def monitor_dashboard_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    out: Annotated[Path, typer.Option(help="Where to write the static HTML page.")] = Path(
+        "monitor/index.html"
+    ),
+    md: Annotated[Path | None, typer.Option(help="Also write the numbers as markdown.")] = None,
+) -> None:
+    """All-time live numbers per provider, each with its n and interval, as a static page
+    for GitHub Pages: precision, coverage, abstention, cost per correct verdict, label
+    backlog, and the commit-count rule on the same labelled breaks."""
+    from rootcause.application.live import dashboard_html, summary_markdown
+
+    now = datetime.now(UTC)
+    summaries = live_summaries(ledger, now=now)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(dashboard_html(summaries, now))
+    body = "\n".join(summary_markdown(s) for s in summaries) or "No verdicts yet.\n"
+    if md:
+        md.write_text(body)
+    typer.echo(body)
 
 
 @monitor_app.command("report")
