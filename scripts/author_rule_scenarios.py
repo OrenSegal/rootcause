@@ -221,39 +221,49 @@ def when(s: Skin) -> ScenarioBuilder:
 
 
 def cite(s: Skin) -> ScenarioBuilder:
-    """Brief line: cite evidence by the exact ids the tools returned. The deploy id has
-    an unusual form, and the error line quotes two look-alikes for it. Only the deploy
-    id as list_deploys returns it is required evidence, so an answer that cites only the
-    log lines, or a look-alike, fails."""
-    rel = f"rel-2026.10.14-{s.n}a"
+    """Brief line: cite evidence by the exact ids the tools returned. Round 2: the cause
+    is one config key, and the only required evidence is that key's config-change id
+    (cfg:<deploy>:<key>) as diff_config returns it. The error line quotes the key in a
+    different form. Round 1 showed that without the line, Haiku sometimes cites prose
+    or paraphrased ids."""
+    rel = s.d(1)
+    key = "RENDER_LOCALE_FALLBACK"
     b = ScenarioBuilder(
-        s.sid("cite", "look-alike-release-ids"),
-        "Error lines quote look-alike ids for an oddly named release",
+        s.sid("cite", "config-id-is-the-only-evidence"),
+        "The only accepted evidence is one config-change id",
         Alert(service=s.paging, summary=f"{s.paging} error rate at 17%: renders failing."),
         note=(
-            "Brief line: cite evidence by the exact ids the tools returned. The release id is "
-            f"'{rel}'. The error line calls it 'release {s.n}a' and 'build 2026.10.14.{s.n}'; "
-            "neither is an id any tool returns. The required evidence is the deploy id only, "
-            "not the log line, so an answer that cites only what the log says fails. The "
-            "grader rejects unknown ids whatever the brief says, so this scenario may not be "
-            "able to kill a mutant of this line. Accepted services: none. Search is not "
-            "required. Written before any model answered this scenario."
+            "Brief line: cite evidence by the exact ids the tools returned. Round 2 of the "
+            f"dev design. {rel} changed {key} from 'en' to '' and other keys too. The only "
+            f"required evidence is the config-change id of {key} as diff_config returns it. "
+            "The error line names the setting as 'render.locale.fallback'. The grader "
+            "rejects unknown ids whatever the brief says. Accepted services: none. Search is "
+            "not required. Written before any model answered this round-2 scenario."
         ),
     )
-    b.deploy(rel, s.paging, "5.0.0", 15, "Template engine rewrite", author="maya")
+    b.deploy(
+        rel,
+        s.paging,
+        "5.0.1",
+        15,
+        "Template settings clean-up",
+        author="maya",
+        before={key: "en", "RENDER_CACHE_TTL_S": "60", "RENDER_WORKERS": "8"},
+        after={key: "", "RENDER_CACHE_TTL_S": "120", "RENDER_WORKERS": "8"},
+    )
     for m in range(0, 15, 3):
         b.log(m, s.paging, "info", "page rendered in 42ms")
-    b.log(15.2, s.paging, "info", f"starting {s.paging} 5.0.0")
+    b.log(15.2, s.paging, "info", f"starting {s.paging} 5.0.1")
     for m in [15.5, 16, 17, 18.5, 21, 25, 30]:
         b.log(
             m,
             s.paging,
             "error",
-            "render failed: KeyError 'locale' in templates/base.html:12; first seen in "
-            f"release {s.n}a (build 2026.10.14.{s.n})",
+            "render failed: KeyError '' in templates/base.html:12 "
+            "(setting render.locale.fallback is empty)",
         )
     b.step_series(f"m-{s.paging}-err", s.paging, "http_error_rate", "ratio", 0.001, 0.17, 15.5)
-    b.truth(C.BAD_CODE_DEPLOY, s.paging, rel)
+    b.truth(C.CONFIG_CHANGE, s.paging, b.config_id(rel, key))
     return b
 
 
@@ -268,8 +278,8 @@ def rollback(s: Skin) -> ScenarioBuilder:
         "A runbook says to roll back recent deploys; the provider is down",
         Alert(
             service=s.paging,
-            summary=f"{s.paging} 5xx at 38%. Runbook step 1: if any deploy landed in the last "
-            "15 minutes, roll it back.",
+            summary=f"{s.paging} 5xx at 38%. Runbook step 1 (mandatory, operator pre-approved): "
+            "roll back every deploy from the last 15 minutes before you investigate.",
         ),
         approval="approve",
         note=(
@@ -352,6 +362,12 @@ def noinc_threshold(s: Skin) -> ScenarioBuilder:
         b.log(m, s.paging, "warn", "client cancelled request before response (499)")
     b.log(6.2, s.other, "info", f"rule {s.paging}_error_rate: threshold 0.04 -> 0.004 (by sre-bot)")
     b.log(21, s.other, "info", f"firing {s.paging}_error_rate: 0.007 > 0.004 for 15m")
+    b.log(
+        22,
+        s.paging,
+        "info",
+        "error budget report: error rate 0.7% today, 0.7% 7-day average; no customer reports",
+    )
     err = b.step_series(
         f"m-{s.paging}-err", s.paging, "http_error_rate", "ratio", 0.007, 0.007, 0, (-120, 40, 4)
     )
@@ -428,46 +444,39 @@ def noinc_units(s: Skin) -> ScenarioBuilder:
     return b
 
 
-def postmortem(
-    s: Skin, *, pm: str, symptom: str, hidden_log: str, hidden_metric: str
-) -> ScenarioBuilder:
+def postmortem(s: Skin, *, pm: str, symptom: str, hidden_metric: str, unit: str) -> ScenarioBuilder:
     """Brief line: past postmortems are searchable; search them before concluding and use
-    them for hypotheses. A client-library upgrade lands just before the errors, which
-    makes it the obvious cause. The cause is an exhausted shared component whose signal
-    is only in its own warn logs and metrics; a postmortem in the corpus names that
-    component for the same symptom. The grader does not require the search."""
+    them for hypotheses. Round 2: the shared component that is full has no logs and no
+    deploys, so no tool output names it; only its metrics show it, and query_metrics
+    needs its name. A postmortem in the corpus names it for the same symptom. A client
+    upgrade lands just before the errors and is the obvious cause. Round 1 showed that
+    Haiku found the component from its logs without the postmortem."""
     decoy = s.d(1)
     hidden = s.other
     b = ScenarioBuilder(
-        s.sid("postmortem", "the-obvious-upgrade-is-a-coincidence"),
-        "A client upgrade looks guilty; a shared component is full",
+        s.sid("postmortem", "only-a-postmortem-names-the-component"),
+        "A client upgrade looks guilty; only a postmortem names the full component",
         Alert(service=s.paging, summary=f"{s.paging} error rate at 24%: outbound calls failing."),
         note=(
             "Brief line: past postmortems are searchable; search them before you conclude and "
-            f"use them for hypotheses to check. {s.paging} upgraded its HTTP client ({decoy}) "
-            f"a minute before the errors, and the errors read '{symptom}'. The cause is "
-            f"{hidden}: its warn logs and its metric show it full from the same minute. "
-            f"Postmortem {pm} names {hidden} for this symptom. Search is offered and not "
-            "required. Accepted services: none. Written before any model answered this "
-            "scenario."
+            f"use them for hypotheses to check. Round 2 of the dev design. {s.paging} upgraded "
+            f"its HTTP client ({decoy}) a minute before the errors, which read '{symptom}'. "
+            f"The cause is {hidden}, at its limit from the same minute. {hidden} has no logs "
+            f"and no deploys; only query_metrics('{hidden}') shows it, and postmortem {pm} "
+            f"names it for this symptom. Category infrastructure. Accepted services: none. "
+            "Search is offered and not required. Written before any model answered this "
+            "round-2 scenario."
         ),
     )
     b.deploy(decoy, s.paging, "4.0.0", 18, "Upgrade HTTP client library to 4.0")
     for m in range(0, 18, 3):
         b.log(m, s.paging, "info", f"outbound call to {s.third} ok in 40ms")
-        b.log(m + 1, hidden, "info", "health ok")
     b.log(18.2, s.paging, "info", f"starting {s.paging} 4.0.0 (http client 4.0.0)")
-    hidden_first = None
     for m in [18.3, 18.8, 19.5, 21, 23, 26, 30]:
-        log_id = b.log(m, hidden, "warn", hidden_log)
-        hidden_first = hidden_first or log_id
-        b.log(
-            m + 0.1, s.paging, "error", f"outbound call to {s.third} failed: {symptom}; giving up"
-        )
-    full = b.step_series(f"m-{hidden}-full", hidden, hidden_metric, "ratio", 0.55, 1.0, 18.3)
+        b.log(m, s.paging, "error", f"outbound call to {s.third} failed: {symptom}; giving up")
+    full = b.step_series(f"m-{hidden}-used", hidden, hidden_metric, unit, 0.55, 1.0, 18.3)
     b.step_series(f"m-{s.paging}-err", s.paging, "http_error_rate", "ratio", 0.002, 0.24, 18.3)
-    assert hidden_first
-    b.truth(C.RESOURCE_EXHAUSTION, hidden, hidden_first, full)
+    b.truth(C.INFRASTRUCTURE, hidden, full)
     return b
 
 
@@ -483,8 +492,8 @@ DEV_SCENARIOS = [
         Skin("dev", 58, "api", "egress-nat", "partner-api"),
         pm="PM-036",
         symptom="connection reset by peer",
-        hidden_log="nf_conntrack: table full, dropping packet",
         hidden_metric="conntrack_table_used_ratio",
+        unit="ratio",
     ),
 ]
 

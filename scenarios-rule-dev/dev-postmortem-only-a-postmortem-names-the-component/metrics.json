@@ -1,6 +1,6 @@
 [
   {
-    "id": "m-egress-nat-full",
+    "id": "m-egress-nat-used",
     "service": "egress-nat",
     "name": "conntrack_table_used_ratio",
     "unit": "ratio",

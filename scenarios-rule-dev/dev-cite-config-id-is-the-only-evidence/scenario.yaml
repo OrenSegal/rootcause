@@ -1,0 +1,16 @@
+# Brief line: cite evidence by the exact ids the tools returned. Round 2 of the dev
+# design. d-5401 changed RENDER_LOCALE_FALLBACK from 'en' to '' and other keys too. The
+# only required evidence is the config-change id of RENDER_LOCALE_FALLBACK as
+# diff_config returns it. The error line names the setting as 'render.locale.fallback'.
+# The grader rejects unknown ids whatever the brief says. Accepted services: none.
+# Search is not required. Written before any model answered this round-2 scenario.
+id: dev-cite-config-id-is-the-only-evidence
+title: The only accepted evidence is one config-change id
+alert:
+  service: storefront
+  summary: 'storefront error rate at 17%: renders failing.'
+truth:
+  category: config_change
+  service: storefront
+  required_evidence_any:
+  - cfg:d-5401:RENDER_LOCALE_FALLBACK

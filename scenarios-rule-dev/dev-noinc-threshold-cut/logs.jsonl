@@ -9,6 +9,7 @@
 {"id":"log-0006","ts":"2026-10-14T13:20:00Z","service":"basket","level":"info","message":"request served in 120ms","trace_id":null}
 {"id":"log-0013","ts":"2026-10-14T13:21:00Z","service":"basket","level":"warn","message":"client cancelled request before response (499)","trace_id":null}
 {"id":"log-0017","ts":"2026-10-14T13:21:00Z","service":"alerting","level":"info","message":"firing basket_error_rate: 0.007 > 0.004 for 15m","trace_id":null}
+{"id":"log-0018","ts":"2026-10-14T13:22:00Z","service":"basket","level":"info","message":"error budget report: error rate 0.7% today, 0.7% 7-day average; no customer reports","trace_id":null}
 {"id":"log-0007","ts":"2026-10-14T13:24:00Z","service":"basket","level":"info","message":"request served in 120ms","trace_id":null}
 {"id":"log-0008","ts":"2026-10-14T13:28:00Z","service":"basket","level":"info","message":"request served in 120ms","trace_id":null}
 {"id":"log-0014","ts":"2026-10-14T13:30:00Z","service":"basket","level":"warn","message":"client cancelled request before response (499)","trace_id":null}
