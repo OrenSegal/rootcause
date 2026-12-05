@@ -1,8 +1,5 @@
 # Did the change break the build?
 
-<!-- DRAFT. Every held-out number is a TODO until results/sweeps/ci-test-2026-11-23/ is
-committed. Do not fill a TODO from the dev split. -->
-
 When a pull request's CI run fails, the first question is whether the change under test caused it. If it did, the author fixes the code. If it did not, someone re-runs the job, pins a dependency or reports a flaky test. Getting this wrong in either direction wastes time: a developer chases a failure their change did not cause, or a real break gets re-run until it passes by luck.
 
 This write-up describes a benchmark of real CI failures that asks that question, what it takes to grade it honestly, and how a cheap triage pipeline compares with the strongest model on its own.
@@ -55,24 +52,53 @@ Each is also read on single-commit cases. Six configurations, three repeats, 117
 
 ## Results
 
-TODO: fill from `results/sweeps/ci-test-2026-11-23/` once it is committed. One paragraph per registered comparison, cause before claim, with the `rootcause diff` verdict and the single-commit reading.
+All numbers are from `results/sweeps/ci-test-2026-11-23/`: 117 held-out cases, 3 runs per case, 2,106 runs, 0 harness errors. The model runs cost $121.96 in total. Each reading below is the `rootcause diff` verdict, as `results/sweeps/ci-test-2026-11-23/readings/diffs.md` records it. The verdict says "better" only when the paired interval excludes zero and the sign test is significant. When the two disagree, the verdict is "no detectable difference".
 
-| configuration | change | not_change | balanced | cost per case |
+```mermaid
+flowchart LR
+  R["rules<br/>answer 77 of 117"] -->|abstain| H["Haiku 5.5, cite line"]
+  R -->|answer| A1(["answer"])
+  H -->|no lint| A2(["answer"])
+  H -->|change answer<br/>with no commit| O["Opus 5.5, cite line"]
+  O --> A3(["answer"])
+```
+
+| configuration | change | not_change | balanced | cost per run |
 |---|---|---|---|---|
-| head commit | TODO | TODO | TODO | $0 |
-| commit-count rule | TODO | TODO | TODO | $0 |
-| rules (answered cases only) | TODO | TODO | TODO | $0 |
-| Haiku 5.5 | TODO | TODO | TODO | TODO |
-| Haiku 5.5, cite line | TODO | TODO | TODO | TODO |
-| Sonnet 5.5, cite line | TODO | TODO | TODO | TODO |
-| Opus 5.5, cite line | TODO | TODO | TODO | TODO |
-| ladder | TODO | TODO | TODO | TODO |
+| head commit | 94% | 0% | 47% | $0 |
+| commit-count rule | 92% | 39% | 66% | $0 |
+| rules (answered cases only: 77 of 117) | 79% | 97% | 88% | $0 |
+| Haiku 5.5 | 64% | 87% | 75% | $0.0116 |
+| Haiku 5.5, cite line | 79% | 93% | 86% | $0.0104 |
+| Sonnet 5.5, cite line | 99% | 93% | 96% | $0.1252 |
+| Opus 5.5, cite line | 100% | 95% | 97% | $0.2003 |
+| ladder | 87% | 96% | 91% | $0.0170 |
 
-- Rules coverage on test: TODO cases answered of 117, TODO right.
-- Ladder escalations: TODO of TODO cheap answers.
-- Ladder against Opus alone: TODO (diff verdict, gap, interval, cost ratio).
-- The brief line on unseen repositories: TODO.
-- Test cases every model gets wrong: TODO. Listed for review, not relabelled.
+**1. Each model against the head commit.** The head commit fails every not_change case, so every model is better on not_change (+74 to +95 points, p < 0.001). Overall and on single-commit cases, the result changes with the model:
+
+- Sonnet and Opus with the cite line are better overall (+33.9 and +35.0 points) and on single-commit cases (+20.5 and +21.9 points). On single-commit cases the head commit wins on 1 case against Sonnet and on 0 against Opus.
+- Haiku with the cite line has a gap of +20.5 points overall (interval +10.3 to +31.3). The sign test does not agree (42 cases better, 33 worse, p = 0.36), so the verdict is no detectable difference. On single-commit cases the gap is +6.2 points (interval -4.2 to +17.0): no detectable difference.
+- Haiku without the cite line has no detectable difference overall (+8.0) and on single-commit cases (-9.4). On single-commit cases the head commit is better on 53 cases and Haiku on 20.
+- The rules, read on all 117 cases with abstentions as failures, are worse than the head commit on single-commit cases (-25.0 points, p = 0.001). The rules are not made to answer alone. They are the first rung of the ladder.
+
+The cause: on a single-commit change case, the head commit is the guilty commit, so the head-commit answer is correct by construction. A model beats it there only when it also gets the not_change cases right without losing change cases. Haiku loses too many change cases.
+
+**2. The cite line on unseen repositories.** The brief line that asks for the guilty commit's id was chosen on dev. On test it holds: Haiku with the line is better by +12.5 points (+6.3 to +19.1; 42 cases better, 16 worse; p = 0.001). On single-commit cases it is better by +15.6 points. The gain is on change cases (64% to 79%), where an answer with no commit fails.
+
+**3. Haiku against Opus, both with the cite line.** Opus is better by +14.5 points (+10.0 to +19.4; 38 cases better, 2 worse; p < 0.001), and by +15.6 points on single-commit cases. Opus costs 19 times as much per run.
+
+**4. The ladder against Opus alone.** Opus alone is better by 8.5 points (interval 3.1 to 14.2; 12 cases better, 2 worse; p = 0.013). The ladder costs $0.0189 per solved case and Opus costs $0.2038: the ladder is 10.8 times cheaper per solved case. On single-commit cases the gap is -7.3 points with no detectable difference (p = 0.065); this design detects a gap of about 8.7 points there.
+
+- Rules coverage on test: 77 cases answered of 117 (231 of 351 runs); 198 of the 231 answered runs are correct (86%). A not_change answer from the rules was correct in 84 of 87 runs.
+- Ladder escalations: 24 of 120 cheap answers. The escalating lint (change answer with no commit) flagged 24 Haiku runs on cases where the rules abstained, and all 24 were wrong (precision 100%, recall 96% on those cases).
+- Not registered, read for information only: Sonnet against Opus, both with the cite line, has no detectable difference (+1.1 points for Opus; 2 cases better, 1 worse). Sonnet costs 0.63 times as much per solved case.
+- Test cases every model gets wrong (at most 1 of 3 runs correct for each model): `ci-scikit-learn-44703893474` and `ci-yarl-40324913764`. Both are single-commit not_change cases. The rules get `ci-yarl-40324913764` right in 3 of 3 runs. These cases are listed for review. They are not relabelled.
+
+### What this does not show
+
+- The ladder result is a replay, not a live run. Repeat i of Haiku pairs with repeat i of Opus.
+- The rules and the lint were tuned on dev. These are their first numbers on unseen repositories.
+- 38 not_change cases give per-class intervals of 15 to 30 points. A gap on not_change smaller than about 20 points cannot be detected.
 
 ## Limits
 

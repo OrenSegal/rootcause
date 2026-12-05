@@ -2,7 +2,9 @@
 
 ## 0.3.0
 
-RESULTS: to be filled from the held-out sweep
+Held-out results (117 cases, 3 runs each, `results/sweeps/ci-test-2026-11-23/`): balanced accuracy is 97% for Opus 5.5, 96% for Sonnet 5.5, 86% for Haiku 5.5 with the cite line and 47% for the head commit. The ladder scores 90% at $0.019 per solved case against 98% at $0.204 for Opus alone: a real loss of 8.5 points for a cost 10.8 times lower. Details in `docs/ci-benchmark.md`.
+
+- `rootcause sweep` loads each case inside the concurrency gate. Before this, a sweep loaded every case before the first run and a 2,106-run sweep used about 12 GB of memory.
 
 - A benchmark of real CI failures in `benchmarks/ci/`: 168 failed pull-request runs from 55 public Python repositories, each labelled as caused by the change under test (with the guilty commit) or not. Split by repository into dev (51 cases) and a held-out test set (117 cases). How the cases were mined and reviewed, and the review's limits, are in `benchmarks/ci/README.md`.
 - Class grading for CI cases: an answer is judged on change against not change, and on the commit for a change. A `no_incident` answer counts as not caused by the change.
