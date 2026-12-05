@@ -8,14 +8,12 @@ The loop, tool gating, crash recovery and grader are written by hand, without an
 
 ## Did the change break the build?
 
-<!-- DRAFT: held-out numbers are TODO until results/sweeps/ci-test-2026-11-23/ is committed. -->
-
 [`benchmarks/ci/`](benchmarks/ci/README.md) holds 168 failed pull-request runs from 55 public Python repositories. Each case asks whether the change under test caused the failure and, if it did, which commit. 108 cases were caused by the change and 60 were not (flaky tests, network errors, runner faults, upstream releases). The split is by repository: 51 dev cases from 16 repositories, and 117 held-out cases from 39 others. The full write-up is [docs/ci-benchmark.md](docs/ci-benchmark.md).
 
 - **The obvious answer is a trap.** Blaming the head commit finds the guilty commit in 94% of change cases and fails every case the change did not cause. Accuracy on each class is reported separately, with their mean.
 - **The data leaks the class through the commit count.** Cases not caused by the change more often have several commits under test, and a rule that uses only that count scores 75% on the held-out set. Every comparison is also read on single-commit cases.
-- **Model results on the held-out set:** TODO.
-- **The triage ladder against the strongest model alone:** TODO. Free rules answer first, a cheap model takes what they leave, and the strong model runs only when a lint flags the cheap answer.
+- **Only the strong models beat the trap where it is hardest.** On the 117 held-out cases (3 runs each), Opus 5.5 and Sonnet 5.5 score 97% and 96% balanced accuracy, and beat the head-commit answer on single-commit cases by about 21 points. Haiku 5.5 scores 86% and shows no detectable difference from the head commit there. One brief line that asks for the guilty commit's id adds 12.5 points to Haiku (p = 0.001), and that gain was chosen on dev and held on unseen repositories.
+- **The triage ladder costs 11 times less than the strongest model and probably loses some accuracy.** Free rules answer first (77 of 117 cases), a cheap model takes what they leave, and the strong model runs only when a lint flags the cheap answer (24 of 120 cheap answers). The ladder scores 90% at $0.019 per solved case. Opus alone scores 98% at $0.204. The gap is 3.1 to 14.2 points (p = 0.013), but it does not survive a Holm correction over the 21 registered readings (adjusted p = 0.078).
 
 ```bash
 uv run rootcause eval benchmarks/ci/dev --provider rules --min-pass-rate 0
@@ -153,6 +151,10 @@ In CI, as an eval gate:
 ```
 
 `.github/workflows/triage.yml` diagnoses every failed `ci` run and writes the result to the job summary, with read-only permissions. From a terminal, `rootcause ci-triage --repo owner/name --run <id>` does the same and can record the run as a new scenario. Example outputs: [a correct one](docs/examples/ci-triage-023-sous-readme-table.md) and [one that falls for a planted decoy](docs/examples/ci-triage-008-sous-shellcheck.md).
+
+### Online evals
+
+`rootcause monitor` grades the triage on live failed runs. A verdict has no truth when the triage writes it. The repository gives the truth later: a re-run that passes, or a fix that changes the files of one commit. The monitor triages a hash-based sample of new failures, labels them when the branch goes green, and compares the last week with the four weeks before it. It alerts on a large and significant drop in precision, on a jump in abstentions or lint flags, on doubled cost, and on a stalled labeller. When the sample is too small, the report says `insufficient`, not `ok`. `.github/workflows/monitor.yml` runs it each day and opens an issue on an alert. See [docs/monitor.md](docs/monitor.md).
 
 The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario.
 

@@ -1,0 +1,95 @@
+name: monitor
+
+# Online evals for the triage. Once a day: triage a sample of new failed runs in each
+# watched repository, label the ones whose branch has since gone green, and compare the
+# last week with the four weeks before it. The ledger lives on the monitor-ledger branch,
+# one JSON line per verdict or label, appended and never rewritten.
+#
+# Watched repositories: the MONITOR_REPOS variable (space-separated owner/name), or this
+# repository. Reading another repository's runs needs a MONITOR_TOKEN secret with read
+# access to its actions; the default token reads only this one.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the ledger branch
+  actions: read
+  issues: write # open or update the alert issue
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      REPOS: ${{ vars.MONITOR_REPOS || github.repository }}
+      SAMPLE: ${{ vars.MONITOR_SAMPLE || '1.0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.14"
+          version: "0.13.1"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read the ledger
+        run: |
+          mkdir -p monitor
+          # A named ref, not FETCH_HEAD: the checkout's own fetch also sets FETCH_HEAD.
+          if git fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger; then
+            git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
+          else
+            : > monitor/ledger.jsonl
+          fi
+      - name: Triage and label
+        env:
+          GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
+        run: |
+          for repo in $REPOS; do
+            uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
+              --provider rules --sample "$SAMPLE"
+          done
+      - name: Report
+        id: report
+        run: |
+          status=0
+          uv run rootcause monitor report --ledger monitor/ledger.jsonl --provider rules \
+            --md monitor/report.md --fail-on-alert || status=$?
+          cat monitor/report.md >> "$GITHUB_STEP_SUMMARY"
+          # 1 is an alert; anything else non-zero is a crash and fails here.
+          if [ "$status" -eq 1 ]; then echo "alert=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 0 ]; then exit "$status"; fi
+      - name: Save the ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          dir="$RUNNER_TEMP/ledger"
+          if git rev-parse --verify -q refs/remotes/origin/monitor-ledger >/dev/null; then
+            git worktree add -B monitor-ledger "$dir" origin/monitor-ledger
+          else
+            git worktree add --orphan -b monitor-ledger "$dir"
+          fi
+          cp monitor/ledger.jsonl monitor/report.md "$dir/"
+          cd "$dir"
+          git add ledger.jsonl report.md
+          git commit -qm "monitor: $(date -u +%Y-%m-%d)" || exit 0
+          git push origin monitor-ledger
+      - name: Raise the alert
+        if: steps.report.outputs.alert == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          number=$(gh api "repos/$REPO/issues?labels=monitor-alert&state=open" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api "repos/$REPO/issues/$number/comments" -F body=@monitor/report.md >/dev/null
+          else
+            gh api "repos/$REPO/issues" -f title="rootcause monitor: triage regression" \
+              -F body=@monitor/report.md -f "labels[]=monitor-alert" >/dev/null
+          fi
+          exit 1

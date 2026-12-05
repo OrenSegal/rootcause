@@ -2,12 +2,15 @@
 
 ## Unreleased
 
+- `rootcause monitor run` and `rootcause monitor report`: online evals for the CI triage. A pass triages a deterministic sample of new failed runs and labels earlier verdicts once their branch goes green, with the benchmark's own labelling rules. Both go to an append-only JSONL ledger. The report compares the last 7 days with the 28 before them and gives each check as ok, alert or insufficient: labelled precision (alerts on a drop of at least 10 points with one-sided p < 0.05, and reports the detectable drop), abstention rate, lint flag rate, cost per verdict, and the label backlog. `.github/workflows/monitor.yml` runs it daily, keeps the ledger on the `monitor-ledger` branch and opens an issue on an alert. Simulations in `tests/test_monitor.py` check the alert's false-alarm rate and power. See `docs/monitor.md`.
 - An `openai-compat` provider: one request per CI case to an OpenAI-compatible server (vLLM, ollama), for open and fine-tuned models. Cost is recorded as $0; wall time is kept.
-- `finetune/`: a LoRA fine-tune of a small open model on the CI triage question, with a leakage-checked dataset builder (`scripts/ft_build_dataset.py`) and a pre-registered comparison against the base model on `benchmarks/ci/test` (`finetune/PREREGISTRATION.md`). No results yet.
+- `finetune/`: a LoRA fine-tune of a small open model on the CI triage question, with a leakage-checked dataset builder (`scripts/ft_build_dataset.py`) and a pre-registered comparison against the base model (`finetune/PREREGISTRATION.md`). Run as leave-repository-out cross-validation of Qwen2.5-0.5B on CPU: balanced accuracy 39% to 55% over all 168 cases (paired gap +15.8, 95% interval +7.2 to +24.3), so fine-tuning helped by the registered rules. It does not beat blaming the head commit on single-commit cases (+8.3, -0.1 to +16.6), and the commit-count rule beats it on all cases. See `finetune/RESULTS.md`.
 
 ## 0.3.0
 
-RESULTS: to be filled from the held-out sweep
+Held-out results (117 cases, 3 runs each, `results/sweeps/ci-test-2026-11-23/`): balanced accuracy is 97% for Opus 5.5, 96% for Sonnet 5.5, 86% for Haiku 5.5 with the cite line and 47% for the head commit. The ladder scores 90% at $0.019 per solved case against 98% at $0.204 for Opus alone: 8.5 points lower (p = 0.013, not significant after a Holm correction over 21 readings) for a cost 10.8 times lower. `readings/holm.md` gives the corrected table. Details in `docs/ci-benchmark.md`.
+
+- `rootcause sweep` loads each case inside the concurrency gate. Before this, a sweep loaded every case before the first run and a 2,106-run sweep used about 12 GB of memory.
 
 - A benchmark of real CI failures in `benchmarks/ci/`: 168 failed pull-request runs from 55 public Python repositories, each labelled as caused by the change under test (with the guilty commit) or not. Split by repository into dev (51 cases) and a held-out test set (117 cases). How the cases were mined and reviewed, and the review's limits, are in `benchmarks/ci/README.md`.
 - Class grading for CI cases: an answer is judged on change against not change, and on the commit for a change. A `no_incident` answer counts as not caused by the change.

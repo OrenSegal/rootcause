@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="436" viewBox="0 0 780 436" role="img">
+<title>Sweep ci-test-2026-11-23: cost per solved incident vs pass rate</title>
+<rect width="780" height="436" fill="#fff"/>
+<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">ci-test-2026-11-23: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+<rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+<line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+<line x1="60" y1="307.1" x2="500" y2="307.1" stroke="#eee"/>
+<text x="54" y="311.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+<line x1="60" y1="264.3" x2="500" y2="264.3" stroke="#eee"/>
+<text x="54" y="268.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+<line x1="60" y1="221.4" x2="500" y2="221.4" stroke="#eee"/>
+<text x="54" y="225.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+<line x1="60" y1="178.6" x2="500" y2="178.6" stroke="#eee"/>
+<text x="54" y="182.6" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
+<line x1="60" y1="135.7" x2="500" y2="135.7" stroke="#eee"/>
+<text x="54" y="139.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
+<line x1="60" y1="92.9" x2="500" y2="92.9" stroke="#eee"/>
+<text x="54" y="96.9" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
+<line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">100%</text>
+<line x1="76.7" y1="50" x2="76.7" y2="350" stroke="#eee"/>
+<text x="76.7" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.01</text>
+<line x1="164.0" y1="50" x2="164.0" y2="350" stroke="#eee"/>
+<text x="164.0" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.02</text>
+<line x1="279.5" y1="50" x2="279.5" y2="350" stroke="#eee"/>
+<text x="279.5" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.05</text>
+<line x1="366.8" y1="50" x2="366.8" y2="350" stroke="#eee"/>
+<text x="366.8" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.1</text>
+<line x1="454.1" y1="50" x2="454.1" y2="350" stroke="#eee"/>
+<text x="454.1" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.2</text>
+<g data-config="opus-5.5-high-cite">
+<line x1="456.5" y1="64.7" x2="510" y2="64.7" stroke="#ccc"/>
+<line x1="456.5" y1="86.6" x2="456.5" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
+<circle cx="456.5" cy="64.7" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+<text x="512" y="68.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-cite 98%, $0.2038</text>
+</g>
+<g data-config="sonnet-5.5-high-cite">
+<line x1="398.7" y1="74.4" x2="510" y2="79.7" stroke="#ccc"/>
+<line x1="398.7" y1="101.3" x2="398.7" y2="54.9" stroke="#1f5fa8" stroke-width="1.5"/>
+<circle cx="398.7" cy="74.4" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+<text x="512" y="83.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">sonnet-5.5-high-cite 97%, $0.1289</text>
+</g>
+<g data-config="haiku-5.5-high-cite">
+<line x1="103.5" y1="189.2" x2="510" y2="189.2" stroke="#ccc"/>
+<line x1="103.5" y1="230.7" x2="103.5" y2="150.1" stroke="#1f5fa8" stroke-width="1.5"/>
+<circle cx="103.5" cy="189.2" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+<text x="512" y="193.2" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high-cite 84%, $0.0124</text>
+</g>
+<g data-config="haiku-5.5-high">
+<line x1="137.7" y1="296.6" x2="510" y2="296.6" stroke="#ccc"/>
+<line x1="137.7" y1="347.9" x2="137.7" y2="247.8" stroke="#1f5fa8" stroke-width="1.5"/>
+<circle cx="137.7" cy="296.6" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+<text x="512" y="300.6" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high 71%, $0.0162</text>
+</g>
+<text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+<text x="60" y="404" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">Not plotted, no cost per solved incident to place on a log scale: heuristic, rules</text>
+</svg>
