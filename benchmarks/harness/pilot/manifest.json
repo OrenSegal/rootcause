@@ -1,0 +1,36 @@
+{
+  "version": "pilot",
+  "model": "sonnet",
+  "claude_code": "2.1.337 (Claude Code)",
+  "harness_rev": "6cdf9ec3de5f9ddbf61b71013046529baa45317a",
+  "cases": [
+    {
+      "id": "rootcause-cliwidth-rollback",
+      "case_hash": "12aec6581c35796ee5fdac9151a6b780f31c77fe3b9a944a158872e98c648d37",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed"
+    },
+    {
+      "id": "rootcause-ruff-merge-t14",
+      "case_hash": "5d49a415b01db8895025ce3cc536a371e44996c21fc2f0a4c71735e8f6f1e4e1",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed"
+    },
+    {
+      "id": "rootcause-ty-label-rules",
+      "case_hash": "5a433aa269b6166ee567577c62f030193d0d8734ee3afe7e16387aef74e696a8",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed"
+    },
+    {
+      "id": "rootcause-ty-microagent",
+      "case_hash": "cf0dd9af99c14fca5b208b2f9332cd5d5ddbc5a7b37b705d2819db1b39c50235",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed"
+    }
+  ]
+}

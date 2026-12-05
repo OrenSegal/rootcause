@@ -1,0 +1,42 @@
+{
+    "rootcause-cliwidth-rollback--full--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 50.3
+    },
+    "rootcause-cliwidth-rollback--off--1": {
+        "sig": 0,
+        "task": 0,
+        "check_s": 60.3
+    },
+    "rootcause-ruff-merge-t14--full--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 2.8
+    },
+    "rootcause-ruff-merge-t14--off--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 2.3
+    },
+    "rootcause-ty-label-rules--full--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 9.9
+    },
+    "rootcause-ty-label-rules--off--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 9.9
+    },
+    "rootcause-ty-microagent--full--1": {
+        "sig": 1,
+        "task": 0,
+        "check_s": 22.1
+    },
+    "rootcause-ty-microagent--off--1": {
+        "sig": 0,
+        "task": 0,
+        "check_s": 23.0
+    }
+}

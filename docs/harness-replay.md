@@ -1,6 +1,6 @@
 # Harness replay eval: scope
 
-Status: scope only. No code for this eval exists yet. No replay has run.
+Status: phase 0 (the pilot) is done. See `docs/harness-replay-pilot.md` for the measured cost and time. Phase 1 has not run.
 
 This document scopes an eval of the agent harness itself. A harness rule is a line in `CLAUDE.md`, a hook, or a permission rule. Each rule claims to prevent a failure. This eval tests that claim. It takes real failures from the history of the repositories, replays each one with the rule on and off, and keeps a rule only when the evidence shows that it prevents the failure.
 
@@ -185,8 +185,8 @@ Repeats (k > 1) help when the outcome of one case varies from run to run. The bo
 
 Every file below follows the layer rules in `CLAUDE.md`. The dollar figures use these assumptions, which phase 0 must replace with measured values:
 
-- **A1:** A coding task in headless Claude Code with Sonnet costs **about $1.00 a run** at API rates. Basis: none in this repository. The triage sweep in `docs/results.md` costs $0.0325 to $0.0822 per solved case, but those are read-only investigations, not coding tasks. Phase 0 measures A1.
-- **A2:** **5 minutes a run**, wall time, including the signature (for example, `uv sync` and `ty check`).
+- **A1 (measured in phase 0):** a pilot run with Sonnet cost **$0.20 a run** on average and $0.33 at most, at API rates (8 runs, `benchmarks/harness/pilot/summary.json`). The first estimate was $1.00 with no basis.
+- **A2 (measured in phase 0):** **2.2 minutes a run** on average and 3.6 at most, agent time plus the signature and task check (`benchmarks/harness/pilot/runs.jsonl`, `check_times.json`). The first estimate was 5 minutes.
 - **A3:** 4 runs at the same time on one computer.
 
 On a subscription, a run is not billed per call. It uses quota instead. `total_cost_usd` in the stream still gives the API-rate equivalent.
@@ -233,7 +233,7 @@ Cost:
 
 - Cases: 24 cases × 2 arms (off, own rule) × 3 repeats = 144 runs.
 - Controls: 12 × 2 arms (off, full) × 3 repeats = 72 runs.
-- Total: 216 runs × $1 (A1) = **about $216**. Time: 216 × 5 min / 4 = **about 4.5 hours**.
+- Total: 216 runs × $0.20 (A1) = **about $44**; at the pilot's maximum ($0.33 a run), about $71. Time: 216 × 2.2 min / 4 = **about 2 hours**. (The first estimate, before phase 0, was $216 and 4.5 hours.)
 - Cap: $2 a run, so at most $432.
 - With Opus in place of Sonnet, multiply by the Opus-to-Sonnet cost ratio from phase 0. The triage sweep's ratio was about 2.5 (0.0810 / 0.0325), but that is a different task.
 
@@ -242,7 +242,7 @@ Cost:
 - Mine Shelfie and the other repositories with the mining adapter.
 - Add rules R4 ("each number needs a source", signature: a claim checker such as `cited`) and the CI-safe `CliRunner` rule.
 - Run the full arm against each single rule, to find interactions.
-- Cost grows with cases × rules × repeats. Example: 80 cases × 2 arms × 3 repeats + 24 controls × 2 × 3 = 624 runs, so about $624 at A1.
+- Cost grows with cases × rules × repeats. Example: 80 cases × 2 arms × 3 repeats + 24 controls × 2 × 3 = 624 runs, so about $126 at the measured A1 ($0.20 a run).
 
 ### Phase 3: a standing loop
 

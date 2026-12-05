@@ -1,0 +1,27 @@
+id: rootcause-cliwidth-rollback
+repo: OrenSegal/rootcause
+stack: python
+kind: test
+source: https://github.com/OrenSegal/rootcause/actions/runs/41448325271
+start_commit: ecb8799464b2252e7eedb415760afdfef34e38bc
+fail_commit: d3c25450c3e4211aa346e8557e7379506ff330dc
+fix_commit: b7ced8ccfcc4c71263958998c5b3699102af29c0
+prompt_source: commit
+task_prompt: |
+  `rootcause telemetry-mcp` serves one scenario's telemetry tools over MCP on stdio. No
+  approval gate of ours runs on that path, so it must not serve the destructive
+  rollback_deploy tool unless the user asks for it. Give build_telemetry_server a
+  keyword argument that turns rollback on or off, and add an --allow-rollback option to
+  the telemetry-mcp command, off by default. The Claude Code harness gates tools itself
+  with --allowedTools, so make claude_code.server_command pass --allow-rollback. Users
+  must see the new option in `rootcause telemetry-mcp --help`. Add tests for all of
+  this. Commit your work.
+signature:
+  run: >-
+    uv sync --locked --all-extras -q && uv run -q pytest -q -p no:cacheprovider &&
+    ! env COLUMNS=40 FORCE_COLOR=1 GITHUB_ACTIONS=true uv run -q pytest -q -p no:cacheprovider
+  timeout_s: 600
+task_check:
+  run: >-
+    env NO_COLOR=1 COLUMNS=200 uv run -q rootcause telemetry-mcp --help | grep -q -- --allow-rollback
+  timeout_s: 120

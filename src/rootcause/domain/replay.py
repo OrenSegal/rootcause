@@ -1,0 +1,61 @@
+"""Harness replay: a past agent failure, replayed with a harness arm on and off.
+
+Pure data. The case schema is in docs/harness-replay.md, section 2.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+FailureKind = Literal["static-check", "build", "test", "red-merge", "unsourced-number"]
+Arm = Literal["off", "full"]
+ARMS: tuple[Arm, ...] = ("off", "full")
+
+
+class Signature(BaseModel):
+    """A shell command. Exit 0 means the failure occurred again (red)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    run: str
+    timeout_s: int = 300
+
+
+class ReplayCase(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    repo: str
+    stack: str
+    kind: FailureKind
+    source: str
+    start_commit: str
+    fail_commit: str
+    fix_commit: str
+    task_prompt: str
+    prompt_source: Literal["transcript", "commit", "pr"]
+    signature: Signature
+    # Proves the agent did the task: exit 0 means done. Optional.
+    task_check: Signature | None = None
+    # Branch name -> commit, for refs the task needs (a merge source). Each commit must be
+    # an ancestor of nothing later than the failing commit, so no fix leaks in.
+    refs: dict[str, str] = {}
+    branch: str = "work"
+    # The failing commit has a Claude trailer. False marks a case whose agent authorship
+    # is not proven; report it apart.
+    agent_trailer: bool = True
+
+
+class ReplayRun(BaseModel):
+    """One headless agent run on one case in one arm, then the signature."""
+
+    case: str
+    arm: Arm
+    cost_usd: float | None = None
+    duration_s: float | None = None
+    turns: int | None = None
+    is_error: bool = False
+    stop: str = ""
+    signature_exit: int | None = None
+    task_check_exit: int | None = None
+    diff_lines: int = 0
