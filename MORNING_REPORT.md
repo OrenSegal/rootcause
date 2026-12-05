@@ -99,7 +99,7 @@ Each item and its decision. "Fixed" items are in the PR named.
    - Secret `ANTHROPIC_API_KEY`: turns on the ladder in `monitor.yml`. Without it the monitor runs the rules only.
    - Variable `MONITOR_REPOS`: the 20-repository string in `docs/monitor.md`.
    - Secret `MONITOR_TOKEN`: a fine-grained token with read access to Actions on those repositories. The default token reads only this repository.
-3. **Dispatch the monitor once** after #48 is merged: Actions, monitor, Run workflow, `backfill_since` = `30d`, `max_new` = `50`. The daily cap is $1. Check the dashboard on the `monitor-ledger` branch.
+3. **Dispatch the monitor once** after #48 is merged: Actions, monitor, Run workflow, `backfill_since` = `30d`, `max_new` = `50`. The daily cap is $1. Then publish the dashboard: Settings, Pages, Deploy from a branch, `monitor-ledger`, `/ (root)`.
 4. **PyPI**: add the pending publisher with the fields in `docs/release.md` (project `rootcause-agent`, owner `OrenSegal`, repository `rootcause`, workflow `release.yml`, environment `pypi`), and create the `pypi` environment.
 5. **Release**: publish the GitHub release `v0.4.0` from `main` with `docs/release-notes-0.4.0.md`. Then run `uvx --from rootcause-agent==0.4.0 rootcause demo`.
 6. **Marketplace** (optional): the steps in `docs/release.md`, section 4.
