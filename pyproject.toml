@@ -58,6 +58,10 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 
+[tool.ty.src]
+# finetune/ runs in its own GPU environment (finetune/requirements.txt), not this one.
+exclude = ["finetune"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC", "RUF"]
 

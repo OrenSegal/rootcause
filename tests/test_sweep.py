@@ -306,8 +306,8 @@ def test_the_committed_rule_suite_sweep_loads_and_its_held_out_scenarios_exist()
 
 def test_committed_rows_load_and_grade_as_they_were_recorded():
     """Every committed sweep row recomputes to the pass it was stored with. Only the
-    sweeps over benchmarks/ci (named ci-*) are class-graded: the class grade changed
-    no earlier number."""
+    sweeps over benchmarks/ci (named ci-*, or cv-* for the fine-tune folds) are
+    class-graded: the class grade changed no earlier number."""
     import json
 
     files = sorted((SCENARIOS.parent / "results" / "sweeps").glob("*/*.jsonl"))
@@ -317,7 +317,7 @@ def test_committed_rows_load_and_grade_as_they_were_recorded():
     for sweep, line in lines:
         row = Row.model_validate_json(line)
         assert row.grade.passed == json.loads(line)["grade"]["passed"]
-        assert sweep.startswith("ci-") or row.grade.truth_class is None
+        assert sweep.startswith(("ci-", "cv-")) or row.grade.truth_class is None
 
 
 def test_authored_scenarios_keep_the_exact_grade():
