@@ -27,3 +27,5 @@ finetune/cv/all/
 finetune/cv/fold*/cases/
 finetune/cv/fold*/lora/ckpt/
 .venv-cpu/
+finetune/cv/fold*/lora/adapter/
+finetune/cv/*.log

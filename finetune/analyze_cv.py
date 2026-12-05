@@ -13,6 +13,7 @@ No threshold or reading here is chosen after seeing a result: they are the ones 
 
 import csv
 import json
+import random
 import re
 import subprocess
 from collections import Counter
@@ -53,13 +54,43 @@ def holm(ps: list[float]) -> list[float]:
     return out
 
 
+def balanced(rows: dict[str, tuple[str, bool]], cases: list[str]) -> float:
+    rates = []
+    for cls in ("change", "not_change"):
+        got = [rows[c][1] for c in cases if rows[c][0] == cls]
+        rates.append(sum(got) / len(got))
+    return sum(rates) / 2
+
+
+def balanced_gap(a: str, b: str, keep: set[str] | None, label: str, draws: int = 10_000) -> str:
+    """The registered primary metric: balanced accuracy, paired, with a bootstrap that
+    resamples cases within each class (the same draw for both sides). Seed fixed."""
+    load = lambda n: {  # noqa: E731
+        r["case"]: (r["truth_class"], r["passed"])
+        for r in map(json.loads, (OUT / f"{n}.jsonl").read_text().splitlines())
+    }
+    ra, rb = load(a), load(b)
+    cases = sorted(c for c in ra if keep is None or c in keep)
+    by = {k: [c for c in cases if ra[c][0] == k] for k in ("change", "not_change")}
+    rng = random.Random(20261204)
+    gaps = []
+    for _ in range(draws):
+        s = [rng.choice(by[k]) for k in by for _ in by[k]]
+        gaps.append(balanced(rb, s) - balanced(ra, s))
+    gaps.sort()
+    lo, hi = gaps[int(0.025 * draws)], gaps[int(0.975 * draws) - 1]
+    ba, bb = balanced(ra, cases), balanced(rb, cases)
+    return (f"| {a} | {b} | {label} ({len(cases)}) | {100 * ba:.1f}% | {100 * bb:.1f}% | "
+            f"{100 * (bb - ba):+.1f} ({100 * lo:+.1f} to {100 * hi:+.1f}) |")  # fmt: skip
+
+
 def diff(a: str, b: str, *extra: str) -> str:
     out = subprocess.run(
         ["uv", "run", "rootcause", "diff", str(OUT / f"{a}.jsonl"), str(OUT / f"{b}.jsonl"),
          *extra],
         capture_output=True, text=True, cwd=ROOT,
     )  # fmt: skip
-    return out.stdout or out.stderr
+    return (out.stdout or out.stderr).replace(f"{ROOT}/", "")
 
 
 def main() -> None:
@@ -113,6 +144,22 @@ def main() -> None:
            "| reading | B better | A better | p | Holm p |", "|---|---|---|---|---|"]  # fmt: skip
     for (title, b, a), q in zip(secondary, adjusted, strict=True):
         md.append(f"| {title} | {b} | {a} | {sign_p(b, a):.2g} | {q:.2g} |")
+    md.append("")
+
+    singles = set(Path(single).read_text().split())
+    md += ["## Balanced accuracy (the registered primary metric)", "",
+           "Paired gap B minus A, 95% interval from 10,000 draws that resample cases "
+           "within each class.", "",
+           "| A | B | cases | A | B | gap, B minus A |", "|---|---|---|---|---|---|"]  # fmt: skip
+    for a, b, keep in [
+        ("qwen-base", "qwen-cv", None),
+        ("qwen-base", "qwen-cv", singles),
+        ("heuristic", "qwen-cv", None),
+        ("heuristic", "qwen-cv", singles),
+        ("commit-count", "qwen-cv", None),
+        ("commit-count", "qwen-cv", singles),
+    ]:
+        md.append(balanced_gap(a, b, keep, "single-commit" if keep else "all"))
     md.append("")
 
     md += ["## Answers", "", "| config | answered | no answer | said change | said not_change |",

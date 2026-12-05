@@ -2,7 +2,7 @@
 
 This directory trains a LoRA adapter for `Qwen/Qwen2.5-1.5B-Instruct`. The adapter answers one question about a failed CI run: did a commit under test cause the failure, and which commit? The rootcause harness then grades the base model and the tuned model on the held-out CI benchmark, with the same grader as all other results.
 
-**Status: no results yet.** The code, the tests and the pre-registration are complete. Nobody has trained or evaluated a model. Read [PREREGISTRATION.md](PREREGISTRATION.md) before you read any result.
+**Status: results in [RESULTS.md](RESULTS.md).** The study ran as leave-repository-out cross-validation of `Qwen2.5-0.5B-Instruct` on CPU (deviations D1 to D6 in [PREREGISTRATION.md](PREREGISTRATION.md)), not as the GPU plan below. Fine-tuning raised balanced accuracy from 39% to 55%. The tuned model does not beat blaming the head commit on single-commit cases. The procedure below is the original GPU plan, for a run with mined training data.
 
 ## Pipeline
 
