@@ -1,0 +1,9 @@
+# Cross-validation fold 4 (finetune/PREREGISTRATION.md, D1 and D4). The cases are the
+# fold's own; the adapter fold4 never trained on their repositories.
+name: cv-fold4
+repeats: 1
+scenarios: finetune/cv/fold4/cases
+configs:
+  - {name: heuristic, provider: heuristic, model: heuristic}
+  - {name: qwen-base, provider: openai-compat, model: base}
+  - {name: qwen-cv, provider: openai-compat, model: fold4}

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `rootcause monitor run` and `rootcause monitor report`: online evals for the CI triage. A pass triages a deterministic sample of new failed runs and labels earlier verdicts once their branch goes green, with the benchmark's own labelling rules. Both go to an append-only JSONL ledger. The report compares the last 7 days with the 28 before them and gives each check as ok, alert or insufficient: labelled precision (alerts on a drop of at least 10 points with one-sided p < 0.05, and reports the detectable drop), abstention rate, lint flag rate, cost per verdict, and the label backlog. `.github/workflows/monitor.yml` runs it daily, keeps the ledger on the `monitor-ledger` branch and opens an issue on an alert. Simulations in `tests/test_monitor.py` check the alert's false-alarm rate and power. See `docs/monitor.md`.
+- An `openai-compat` provider: one request per CI case to an OpenAI-compatible server (vLLM, ollama), for open and fine-tuned models. Cost is recorded as $0; wall time is kept.
+- `finetune/`: a LoRA fine-tune of a small open model on the CI triage question, with a leakage-checked dataset builder (`scripts/ft_build_dataset.py`) and a pre-registered comparison against the base model on `benchmarks/ci/test` (`finetune/PREREGISTRATION.md`). No results yet.
 
 ## 0.3.0
 

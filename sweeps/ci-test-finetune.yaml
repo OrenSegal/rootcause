@@ -1,0 +1,19 @@
+# Pre-registered in finetune/PREREGISTRATION.md, committed before any training run.
+# The held-out split of benchmarks/ci. No training data comes from these repositories
+# (scripts/ft_build_dataset.py refuses them), and no result here changes the data, the
+# prompt (application/ci_prompt.py), the training settings or the grader.
+#
+# "base" and "triage" are the names vLLM serves: the base model, and the same model with
+# the LoRA adapter (finetune/run_gpu.sh). Decoding is greedy (temperature 0), so one
+# repeat per case.
+#
+# Comparisons, each with `rootcause diff`, overall and on single-commit cases:
+# 1. qwen-base against qwen-triage-lora (the primary comparison);
+# 2. qwen-triage-lora against heuristic (blame the head commit).
+name: ci-test-finetune
+repeats: 1
+scenarios: benchmarks/ci/test
+configs:
+  - {name: heuristic, provider: heuristic, model: heuristic}
+  - {name: qwen-base, provider: openai-compat, model: base}
+  - {name: qwen-triage-lora, provider: openai-compat, model: triage}
