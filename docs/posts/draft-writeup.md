@@ -32,7 +32,7 @@ On pass rate, the ladder scores 90% at $0.019 per solved case and Opus alone sco
 
 A suite that passes a good agent is not proof it can fail a bad one. I mutation-tested the agent's brief: delete an instruction, invert a rule, plant a wrong fact. The first incident suite killed 0 of 12 mutants. A second suite, built so each rule decides one scenario, killed 2 of 14, and both kills came from the one rule the grader enforces directly. A strong model often does the right thing without being told, so a prompt rule that the grader does not check is close to untested.
 
-<!-- TODO before posting: add the result of the closed-loop rule suite from results/litmus/2026-12-05-loop.md. -->
+Then I tried to close the loop. I pre-registered a target of 5 of 10 rule mutants, designed new scenarios on dev copies, froze scored copies with new names, and ran 720 graded runs on Haiku. Dev said 4 of 10. The scored run said 1 of 10, the same as the old suite in the same run. Three dev kills vanished because the baseline itself became unstable when the names changed. A dev result on 8 scenarios told me little about the next 8 ([results/litmus/2026-12-05-loop.md](../../results/litmus/2026-12-05-loop.md)).
 
 ## What I would do again
 
