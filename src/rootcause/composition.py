@@ -568,11 +568,13 @@ async def run_sweep(
     counts = {"ran": 0, "skipped": 0, "crashed": 0}
 
     async def one(rep: int, path: Path, config: SweepConfig) -> None:
-        case = load_case(path)
-        if (config.name, case.scenario.id, rep) in done:
-            counts["skipped"] += 1
-            return
+        # Load inside the gate: every task starts at once, and a case's logs can be large,
+        # so loading before the gate held all of them in memory together.
         async with gate:
+            case = load_case(path)
+            if (config.name, case.scenario.id, rep) in done:
+                counts["skipped"] += 1
+                return
             try:
                 run = await investigate(
                     case,
