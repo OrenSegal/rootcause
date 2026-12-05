@@ -41,6 +41,11 @@ from rootcause.composition import monitor_pass, monitor_promote, monitor_queue
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.interfaces.cli import app
 
+# CI sets FORCE_COLOR and a narrow width; rich then splits option names in help text.
+runner = CliRunner(
+    env={"NO_COLOR": "1", "FORCE_COLOR": None, "GITHUB_ACTIONS": None, "COLUMNS": "200"}
+)
+
 ROOT = Path(__file__).resolve().parent.parent
 BENCH = ROOT / "benchmarks" / "ci"
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
@@ -126,10 +131,10 @@ def test_queue_markdown_links_the_run_and_shows_the_label_reason():
 
 def test_queue_command_reads_a_fake_ledger(tmp_path: Path):
     path = write_ledger(tmp_path / "l.jsonl", [verdict(1, commit="89421994c3"), lab(1)])
-    out = CliRunner().invoke(app, ["monitor", "queue", "--ledger", str(path)])
+    out = runner.invoke(app, ["monitor", "queue", "--ledger", str(path)])
     assert out.exit_code == 0, out.output
     assert "labelled wrong" in out.output and "o/r#1" in out.output
-    as_json = CliRunner().invoke(app, ["monitor", "queue", "--ledger", str(path), "--json"])
+    as_json = runner.invoke(app, ["monitor", "queue", "--ledger", str(path), "--json"])
     assert json.loads(as_json.output)[0]["run_id"] == 1
 
 
@@ -287,10 +292,10 @@ def test_promote_needs_the_saved_run(tmp_path: Path):
 def test_promote_command(tmp_path: Path):
     ledger, cands = promote_setup(tmp_path, lab(42))
     args = ["monitor", "promote", "42", "--ledger", str(ledger), "--candidates", str(cands)]
-    ok = CliRunner().invoke(app, [*args, "--verdict", "right", "--note", "checked the fix"])
+    ok = runner.invoke(app, [*args, "--verdict", "right", "--note", "checked the fix"])
     assert ok.exit_code == 0, ok.output
     assert json.loads(ok.output)["case_id"] == "ci-r-42"
-    bad = CliRunner().invoke(app, [*args, "--verdict", "wrong", "--note", "x"])
+    bad = runner.invoke(app, [*args, "--verdict", "wrong", "--note", "x"])
     assert bad.exit_code != 0 and "--truth-class" in bad.output
 
 
@@ -519,7 +524,7 @@ def test_the_gate_runs_rootcause_diff_on_a_real_sweep(tmp_path: Path):
         cfg |= {"provider": "heuristic", "model": "heuristic"}
     (tmp_path / "s.yaml").write_text(yaml.safe_dump(spec))
     results = tmp_path / "results"
-    out = CliRunner().invoke(app, ["sweep", str(tmp_path / "s.yaml"), "--out", str(results)])
+    out = runner.invoke(app, ["sweep", str(tmp_path / "s.yaml"), "--out", str(results)])
     assert out.exit_code == 0, out.output
     decision, record = mod.gate(v1, results, cases)
     assert decision.verdict == "keep current"
