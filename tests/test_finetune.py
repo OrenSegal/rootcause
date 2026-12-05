@@ -222,18 +222,16 @@ def test_rate_limits_are_retried_with_retry_after(monkeypatch: Any) -> None:
     calls: list[int] = []
     waits: list[float] = []
 
-    class Resp(io.BytesIO):
-        def __enter__(self) -> Resp:
-            return self
+    from email.message import Message
 
-        def __exit__(self, *a: object) -> None:
-            pass
+    hdrs = Message()
+    hdrs["retry-after"] = "1.5"
 
-    def urlopen(req: Any, timeout: float) -> Resp:
+    def urlopen(req: Any, timeout: float) -> io.BytesIO:
         calls.append(1)
         if len(calls) < 3:
-            raise urllib.error.HTTPError("u", 429, "slow down", {"retry-after": "1.5"}, None)  # type: ignore[arg-type]
-        return Resp(b'{"ok": true}')
+            raise urllib.error.HTTPError("u", 429, "slow down", hdrs, None)
+        return io.BytesIO(b'{"ok": true}')
 
     monkeypatch.setattr(openai_compat.urllib.request, "urlopen", urlopen)
     assert openai_compat.http_post("http://x", {}, {}, sleep=waits.append) == {"ok": True}
@@ -242,13 +240,14 @@ def test_rate_limits_are_retried_with_retry_after(monkeypatch: Any) -> None:
 
 def test_client_errors_are_not_retried(monkeypatch: Any) -> None:
     import urllib.error
+    from email.message import Message
 
     import pytest
 
     from rootcause.adapters import openai_compat
 
     def urlopen(req: Any, timeout: float) -> None:
-        raise urllib.error.HTTPError("u", 401, "no key", {}, None)  # type: ignore[arg-type]
+        raise urllib.error.HTTPError("u", 401, "no key", Message(), None)
 
     monkeypatch.setattr(openai_compat.urllib.request, "urlopen", urlopen)
     with pytest.raises(urllib.error.HTTPError):
