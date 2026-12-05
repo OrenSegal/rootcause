@@ -93,11 +93,6 @@ def write_candidate(candidates: Path, case: Case, raw: RawRun) -> Path:
     return out
 
 
-def remove_candidate(candidates: Path, case_id: str) -> None:
-    shutil.rmtree(candidates / case_id, ignore_errors=True)
-    shutil.rmtree(candidates / "provenance" / case_id, ignore_errors=True)
-
-
 # --- versions ----------------------------------------------------------------------------
 
 

@@ -50,7 +50,7 @@ DOC_JOB = re.compile(r"doc|sphinx|lint|pre-commit|style|spell|link", re.IGNORECA
 # A log line that reports a failure: a pytest outcome or location, an exception, a
 # type checker or linter error, or a formatter rewriting a file.
 FAILING = re.compile(
-    r"\bFAILED\b|\bERROR\b|\w+Error\b|\berror\b|^Fixing |would reformat|--> |File \""
+    r"\bFAILED\b|\bERROR\b|\BError\b|\berror\b|^Fixing |would reformat|--> |File \""
     r"|:\d+: in |:\d+:\s*$"
 )
 # Lines that name a file without a failure in it: skips, passes and warnings.
@@ -111,7 +111,9 @@ def failing_lines(logs: Sequence[LogLine], spans: Sequence[Span]) -> list[LogLin
 
 def names(line: LogLine, path: str) -> bool:
     """The line names this repository path, whole: "tests/test_a.py" is not "test_a.py"."""
-    return re.search(rf"(?<![\w.-]){re.escape(path)}(?!\w)", _text(line)) is not None
+    text = _text(line)
+    # The substring test is the fast path: the regex runs only on lines that hold the path.
+    return path in text and re.search(rf"(?<![\w.-]){re.escape(path)}(?!\w)", text) is not None
 
 
 def named_commits(deploys: Sequence[Deploy], lines: Sequence[LogLine]) -> dict[str, list[LogLine]]:

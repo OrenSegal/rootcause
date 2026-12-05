@@ -438,29 +438,6 @@ async def run_suite(
     return SuiteReport(provider=name, mode=mode.value, grades=grades)
 
 
-async def compare(
-    root: Path,
-    factories: list[ProviderFactory],
-    modes: list[Mode],
-    *,
-    events: EventLog,
-    budget_usd: float,
-) -> tuple[list[SuiteReport], list[str]]:
-    """Every provider in every mode it supports, on the same scenarios."""
-    reports: list[SuiteReport] = []
-    notes: list[str] = []
-    for make in factories:
-        name = make().name
-        for mode in modes:
-            if not supports(name, mode):
-                notes.append(UNSUPPORTED.format(provider=name))
-                continue
-            reports.append(
-                await run_suite(root, make, events=events, budget_usd=budget_usd, mode=mode)
-            )
-    return reports, notes
-
-
 async def triage_ci(
     case: Case,
     provider: Engine,
@@ -523,6 +500,18 @@ def read_sweep(out: Path) -> tuple[list[Row], list[Row]]:
     return rows, [e for e in load(ERRORS) if (e.config, e.scenario_id, e.rep) not in done]
 
 
+def _require_sweep(folder: Path) -> None:
+    """A sweep results directory, or an error that names the next step."""
+    if (folder / SPEC).is_file():
+        return
+    found = sorted(p.parent.as_posix() for p in Path("results/sweeps").glob(f"*/{SPEC}"))
+    hint = f" For example: {found[-1]}." if found else ""
+    raise ValueError(
+        f"{folder}: not a sweep results directory (no {SPEC}). Run `rootcause sweep "
+        f"<file>` to make one, or pass an existing one.{hint}"
+    )
+
+
 def read_results(source: str, *, strict_service: bool = False) -> list[RunRecord]:
     """A JSONL file with one run per line (case, passed, optional cost and error), or
     SWEEP_DIR:CONFIG for one configuration of a sweep results directory."""
@@ -531,8 +520,9 @@ def read_results(source: str, *, strict_service: bool = False) -> list[RunRecord
         lines = path.read_text().splitlines()
         return [RunRecord.model_validate_json(line) for line in lines if line.strip()]
     folder, _, name = source.rpartition(":")
-    if not folder or not (Path(folder) / SPEC).is_file():
-        raise ValueError(f"{source}: not a JSONL file, and not SWEEP_DIR:CONFIG")
+    if not folder:
+        raise ValueError(f"{source}: no such file. Pass a JSONL file or SWEEP_DIR:CONFIG.")
+    _require_sweep(Path(folder))
     spec = SweepSpec.model_validate_json((Path(folder) / SPEC).read_text())
     config = next((c for c in spec.configs if c.name == name), None)
     if config is None:
@@ -654,6 +644,7 @@ def plan_sweep(spec: SweepSpec, out: Path) -> tuple[int, int]:
 
 
 def write_sweep_report(out: Path, *, strict_service: bool = False) -> str:
+    _require_sweep(out)
     spec, summaries, rows = summarize_sweep(out, strict_service=strict_service)
     md = report_markdown(spec, summaries, rows, strict_service=strict_service)
     (out / "report.md").write_text(md)
@@ -735,6 +726,7 @@ class LadderReplay(BaseModel):
 async def ladder_replay(sweep_dir: Path, cheap: str, strong: str) -> LadderReplay:
     """Replays a finished sweep as a ladder. Reads rows.jsonl and runs.sqlite read-only
     and writes nothing; the rules run in memory on the sweep's scenarios."""
+    _require_sweep(sweep_dir)
     spec = SweepSpec.model_validate_json((sweep_dir / SPEC).read_text())
     configs = {c.name: c for c in spec.configs}
     for name in (cheap, strong):

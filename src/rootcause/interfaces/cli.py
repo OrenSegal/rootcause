@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import subprocess
 from datetime import UTC, datetime, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -13,7 +14,6 @@ import typer
 from rootcause.application.agreement import report_markdown as agreement_markdown
 from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
-from rootcause.application.evals import comparison_markdown
 from rootcause.application.flywheel import queue_markdown
 from rootcause.application.lints import lint_markdown
 from rootcause.application.monitor import ReviewVerdict
@@ -29,7 +29,6 @@ from rootcause.composition import (
     Retrieval,
     TraceExporter,
     agreement_report,
-    compare,
     configure_tracing,
     discover,
     fetch_ci_case,
@@ -57,13 +56,22 @@ from rootcause.composition import (
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, TruthClass, category_class
 
-app = typer.Typer(no_args_is_help=True, add_completion=False)
+app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    epilog="First run, no API key: rootcause investigate scenarios/005-inventory-bad-deploy",
+)
 monitor_app = typer.Typer(
     no_args_is_help=True,
     help="Online evals: triage live CI failures, label them once the branch goes green, and "
     "alert when precision drops.",
 )
-app.add_typer(monitor_app, name="monitor")
+app.add_typer(
+    monitor_app,
+    name="monitor",
+    rich_help_panel="Watch production",
+    short_help="Triage live CI failures, label them, alert on drops.",
+)
 MONITOR_ALERT = 1
 
 
@@ -128,9 +136,16 @@ StrictService = Annotated[
 ]
 
 
-@app.command("investigate")
+@app.command(
+    "investigate", rich_help_panel="Run the agent", short_help="Investigate one incident scenario."
+)
 def investigate_cmd(
-    scenario: Annotated[Path, typer.Argument(help="Scenario directory.")],
+    scenario: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, file_okay=False, help="Scenario directory, e.g. scenarios/005-*."
+        ),
+    ],
     provider: Provider = ProviderName.HEURISTIC,
     model: Model = "claude-opus-5-5",
     effort: Effort = EffortLevel.HIGH,
@@ -171,7 +186,11 @@ def investigate_cmd(
     raise typer.Exit(EXIT_CODES[result.outcome])
 
 
-@app.command("eval")
+@app.command(
+    "eval",
+    rich_help_panel="Evaluate",
+    short_help="Grade every scenario once; exit 1 below a pass rate.",
+)
 def eval_cmd(
     scenarios: ScenariosDir = Path("scenarios"),
     provider: Provider = ProviderName.HEURISTIC,
@@ -210,37 +229,15 @@ def eval_cmd(
     raise typer.Exit(0 if report.pass_rate >= min_pass_rate else EVAL_BELOW_THRESHOLD)
 
 
-@app.command("compare")
-def compare_cmd(
-    scenarios: ScenariosDir = Path("scenarios"),
-    provider: Annotated[
-        list[ProviderName] | None, typer.Option(help="Repeat for several. Default: heuristic.")
-    ] = None,
-    mode: Annotated[
-        list[Mode] | None, typer.Option(help="Repeat for several. Default: both.")
-    ] = None,
-    model: Model = "claude-opus-5-5",
-    effort: Effort = EffortLevel.HIGH,
-    budget_usd: BudgetUsd = 1.0,
-    runlog: EventsPath = DEFAULT_RUNLOG,
-) -> None:
-    """Run the same scenarios under each provider and mode and print one table."""
-    _require_scenarios(scenarios)
-    reports, notes = asyncio.run(
-        compare(
-            scenarios,
-            [provider_factory(p, model, effort) for p in provider or [ProviderName.HEURISTIC]],
-            mode or list(Mode),
-            events=open_events(runlog),
-            budget_usd=budget_usd,
-        )
-    )
-    typer.echo(comparison_markdown(reports, notes))
-
-
-@app.command("sweep")
+@app.command(
+    "sweep",
+    rich_help_panel="Evaluate",
+    short_help="Run each configuration of a sweep file several times.",
+)
 def sweep_cmd(
-    spec: Annotated[Path, typer.Argument(help="Sweep file (YAML).")],
+    spec: Annotated[
+        Path, typer.Argument(exists=True, dir_okay=False, help="Sweep file, e.g. sweeps/*.yaml.")
+    ],
     out: Annotated[
         Path | None, typer.Option(help="Results directory. Default: results/sweeps/<name>.")
     ] = None,
@@ -260,17 +257,24 @@ def sweep_cmd(
     typer.echo(f"ran {counts['ran']}, skipped {counts['skipped']}{crashed}; results in {target}")
 
 
-@app.command("report")
+@app.command(
+    "report",
+    rich_help_panel="Evaluate",
+    short_help="Summarize a sweep: intervals, pass^k, cost per solved.",
+)
 def report_cmd(
     out: Annotated[Path, typer.Argument(help="A sweep results directory.")],
     strict_service: StrictService = False,
 ) -> None:
     """Summarize a sweep: intervals, pass^k, cost per solved incident, frontier.
     Writes report.md and summary.json next to the rows."""
-    typer.echo(write_sweep_report(out, strict_service=strict_service))
+    try:
+        typer.echo(write_sweep_report(out, strict_service=strict_service))
+    except ValueError as e:
+        raise typer.BadParameter(str(e), param_hint="OUT") from e
 
 
-@app.command("diff")
+@app.command("diff", rich_help_panel="Evaluate", short_help="Did B beat A, or is the gap noise?")
 def diff_cmd(
     a: Annotated[
         str, typer.Argument(metavar="A", help="Baseline: a JSONL file, or SWEEP_DIR:CONFIG.")
@@ -312,7 +316,11 @@ def diff_cmd(
         raise typer.Exit(DIFF_REGRESSION)
 
 
-@app.command("ladder")
+@app.command(
+    "ladder",
+    rich_help_panel="Evaluate",
+    short_help="Replay a sweep as a cost ladder; no model calls.",
+)
 def ladder_cmd(
     sweep_dir: Annotated[Path, typer.Argument(help="A finished sweep results directory.")],
     cheap: Annotated[str, typer.Option(help="Config answering what the rules leave.")],
@@ -345,7 +353,11 @@ def ladder_cmd(
         typer.echo(f"wrote {len(records)} runs to {out}")
 
 
-@app.command("ci-triage")
+@app.command(
+    "ci-triage",
+    rich_help_panel="Run the agent",
+    short_help="Diagnose a failed GitHub Actions run (read-only).",
+)
 def ci_triage_cmd(
     repo: Annotated[str | None, typer.Option(help="owner/name, with --run.")] = None,
     run: Annotated[int | None, typer.Option(help="GitHub Actions run id.")] = None,
@@ -365,7 +377,16 @@ def ci_triage_cmd(
     if raw is not None:
         case = load_ci_raw(raw)
     elif repo and run:
-        case = fetch_ci_case(repo, run, record_to=record)
+        try:
+            case = fetch_ci_case(repo, run, record_to=record)
+        except subprocess.CalledProcessError as e:
+            detail = (e.stderr or "").strip().splitlines()
+            raise typer.BadParameter(
+                f"gh could not read run {run} in {repo}"
+                + (f": {detail[-1]}" if detail else "")
+                + ". Check the run id and `gh auth status`.",
+                param_hint="--run",
+            ) from e
     else:
         raise typer.BadParameter("pass --repo and --run, or --raw")
     llm = provider_factory(provider, model, effort)()
@@ -449,7 +470,9 @@ def ci_comment(case: Case, d: Diagnosis | None, *, provider: str, outcome: Outco
     return "\n".join(lines) + "\n"
 
 
-@app.command("mcp")
+@app.command(
+    "mcp", rich_help_panel="Serve over MCP", short_help="Serve rootcause to coding agents (stdio)."
+)
 def mcp_cmd(
     scenarios: Annotated[Path, typer.Option(help="Directory of scenarios.")] = Path("scenarios"),
     provider: Provider = ProviderName.HEURISTIC,
@@ -469,9 +492,18 @@ def mcp_cmd(
     ).run()
 
 
-@app.command("telemetry-mcp")
+@app.command(
+    "telemetry-mcp",
+    rich_help_panel="Serve over MCP",
+    short_help="Serve one scenario's telemetry tools (stdio).",
+)
 def telemetry_mcp_cmd(
-    scenario: Annotated[Path, typer.Argument(help="Scenario directory.")],
+    scenario: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, file_okay=False, help="Scenario directory, e.g. scenarios/005-*."
+        ),
+    ],
     retrieval: RetrievalOpt = Retrieval.NONE,
     corpus: CorpusOpt = CORPUS,
     allow_rollback: Annotated[
@@ -484,7 +516,11 @@ def telemetry_mcp_cmd(
     telemetry_server(scenario, retrieval, corpus, rollback=allow_rollback).run()
 
 
-@app.command("telemetry-http")
+@app.command(
+    "telemetry-http",
+    rich_help_panel="Serve over MCP",
+    short_help="Serve every scenario's telemetry over HTTP.",
+)
 def telemetry_http_cmd(
     scenarios: Annotated[Path, typer.Option(help="Directory of scenarios.")] = Path("scenarios"),
     host: str = "0.0.0.0",
@@ -497,7 +533,11 @@ def telemetry_http_cmd(
     uvicorn.run(telemetry_http_app(scenarios.resolve()), host=host, port=port)
 
 
-@app.command("retrieval-eval")
+@app.command(
+    "retrieval-eval",
+    rich_help_panel="Evaluate",
+    short_help="Score postmortem search: recall@k, MRR, nDCG.",
+)
 def retrieval_eval_cmd(
     retrieval: Annotated[
         list[Retrieval] | None, typer.Option(help="Repeat for several. Default: bm25.")
@@ -692,7 +732,11 @@ def monitor_promote_cmd(
     typer.echo(done.model_dump_json(indent=2))
 
 
-@app.command("agreement")
+@app.command(
+    "agreement",
+    rich_help_panel="Watch production",
+    short_help="Does the frozen benchmark still predict production?",
+)
 def agreement_cmd(
     offline: Annotated[
         list[str],

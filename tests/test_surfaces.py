@@ -54,11 +54,10 @@ def test_eval_gate_writes_summary_and_fails_below_threshold(scenario_dir, tmp_pa
     assert strict.exit_code == 1
 
 
-def test_eval_and_compare_refuse_an_empty_scenarios_dir(tmp_path):
-    for command in ("eval", "compare"):
-        out = runner.invoke(app, [command, str(tmp_path), "--runlog", str(tmp_path / "r.sqlite")])
-        assert out.exit_code == 2, out.output
-        assert "no scenarios in" in out.output
+def test_eval_refuses_an_empty_scenarios_dir(tmp_path):
+    out = runner.invoke(app, ["eval", str(tmp_path), "--runlog", str(tmp_path / "r.sqlite")])
+    assert out.exit_code == 2, out.output
+    assert "no scenarios in" in out.output
 
 
 async def test_agent_server_runs_an_investigation(scenario_dir):
@@ -159,3 +158,23 @@ def test_ci_triage_needs_a_run_or_raw_input(tmp_path):
     out = runner.invoke(app, ["ci-triage", "--runlog", str(tmp_path / "r.sqlite")])
     assert out.exit_code != 0
     assert "--repo and --run, or --raw" in out.output
+
+
+def test_a_missing_sweep_dir_names_the_next_step(tmp_path):
+    for args in (
+        ["report", str(tmp_path)],
+        ["ladder", str(tmp_path), "--cheap", "a", "--strong", "b"],
+        ["diff", f"{tmp_path}:a", f"{tmp_path}:b"],
+    ):
+        out = runner.invoke(app, args)
+        assert out.exit_code == 2, out.output
+        assert "not a sweep results directory" in out.output
+        assert "rootcause sweep" in out.output
+
+
+def test_help_groups_commands_and_shows_the_first_run():
+    out = runner.invoke(app, ["--help"])
+    assert out.exit_code == 0, out.output
+    for panel in ("Run the agent", "Evaluate", "Watch production", "Serve over MCP"):
+        assert panel in out.output
+    assert "rootcause investigate scenarios/005-inventory-bad-deploy" in out.output

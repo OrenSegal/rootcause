@@ -282,19 +282,3 @@ class SuiteReport(BaseModel):
                 f"| ${g.cost_usd:.4f} |"
             )
         return "\n".join(lines) + "\n"
-
-
-def comparison_markdown(reports: list[SuiteReport], notes: list[str]) -> str:
-    lines = [
-        "| provider | mode | pass rate | cost | avg steps | avg tool calls | avg wall |",
-        "|---|---|---|---|---|---|---|",
-    ]
-    for r in reports:
-        n = len(r.grades) or 1
-        lines.append(
-            f"| {r.provider} | {r.mode} | {r.pass_rate:.0%} | ${r.total_cost_usd:.4f} "
-            f"| {sum(g.steps for g in r.grades) / n:.1f} "
-            f"| {sum(g.tool_calls for g in r.grades) / n:.1f} "
-            f"| {sum(g.wall_ms for g in r.grades) / n / 1000:.1f}s |"
-        )
-    return "\n".join(lines + [""] + [f"- {note}" for note in notes]) + "\n"

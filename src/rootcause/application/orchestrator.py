@@ -7,7 +7,7 @@ tools, then it decides. Why split it this way:
 - Workers run concurrently, so wall-clock time is the slowest worker, not the sum.
 - Only the orchestrator can reach a gated tool; workers can't change anything.
 Whether this beats one agent with every tool is an empirical question; the
-evals answer it (`rootcause compare`).
+evals answer it (`sweeps/loop.yaml`, `rootcause report`).
 """
 
 import asyncio

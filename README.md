@@ -4,7 +4,35 @@
 
 An eval harness for agents that diagnose failures, and a benchmark of real CI failures to run it on. Given a failed CI run, or an incident's logs, metrics, traces and deploy history, the agent returns a typed root-cause answer. The harness grades that answer against a known truth, runs every configuration several times, and reports accuracy with intervals that respect how few cases there are, next to what each correct answer cost.
 
-The loop, tool gating, crash recovery and grader are written by hand, without an agent framework, so every behaviour is visible and tested.
+## Try it
+
+You need [uv](https://docs.astral.sh/uv/). No API key is necessary. `uv run` installs the dependencies on the first call.
+
+```bash
+uv run rootcause investigate scenarios/005-inventory-bad-deploy
+uv run rootcause eval --min-pass-rate 0.05
+uv run rootcause report results/sweeps/models-and-retrieval-2026-10-15 --strict-service
+```
+
+1. The scripted baseline ("blame the last deploy before the first error") investigates one incident and gets it right.
+2. The baseline runs on all 33 scenarios. It solves 7. That is the design: in most scenarios the obvious answer is wrong.
+3. The 525-run table and the chart below come again from the committed rows.
+
+`uv run rootcause --help` groups the commands by task. [`micro/microagent.py`](micro/microagent.py) is the same idea in one file of standard-library Python: loop, approval gate, grader and interval.
+
+To put a model in the loop:
+
+| provider | what runs the loop | model access |
+|---|---|---|
+| `anthropic` | the hand-written loop | Messages API with native tool use (API key) |
+| `claude-code-loop` | the hand-written loop | one structured completion per turn through headless Claude Code |
+| `langgraph` | the same investigation as a LangGraph graph | as `claude-code-loop` |
+| `claude-code` | Claude Code's own loop, given the telemetry tools over MCP | Claude Code |
+
+```bash
+uv run rootcause eval --provider claude-code --min-pass-rate 0
+uv run rootcause sweep sweeps/models-and-retrieval.yaml --dry-run
+```
 
 ## Did the change break the build?
 
@@ -14,16 +42,15 @@ The loop, tool gating, crash recovery and grader are written by hand, without an
 
 - **The obvious answer is a trap.** Blaming the head commit finds the guilty commit in 94% of change cases and fails every case the change did not cause. Accuracy on each class is reported separately, with their mean.
 - **The data leaks the class through the commit count.** Cases not caused by the change more often have several commits under test, and a rule that uses only that count scores 75% on the held-out set. Every comparison is also read on single-commit cases.
-- **Model results on the held-out set:** TODO.
-- **The triage ladder against the strongest model alone:** TODO. Free rules answer first, a cheap model takes what they leave, and the strong model runs only when a lint flags the cheap answer.
+- **Model results on the held-out set:** not committed yet (`results/sweeps/ci-test-2026-11-23/`).
 
 ```bash
 uv run rootcause eval benchmarks/ci/dev --provider rules --min-pass-rate 0
-uv run rootcause diff results/sweeps/ci-test-2026-11-23:haiku-5.5-high-cite results/sweeps/ci-test-2026-11-23:opus-5.5-high-cite
-uv run rootcause ladder results/sweeps/ci-test-2026-11-23 --cheap haiku-5.5-high-cite --strong opus-5.5-high-cite --out ladder.jsonl
+uv run rootcause diff results/sweeps/ci-dev-brief-2026-11-23:haiku-5.5-high-cite results/sweeps/ci-dev-brief-2026-11-23:opus-5.5-high-cite
+uv run rootcause ladder results/sweeps/ci-dev-brief-2026-11-23 --cheap haiku-5.5-high-cite --strong opus-5.5-high-cite
 ```
 
-The first runs the free rules on the dev cases; they abstain when no rule fires. The second asks whether Opus beat Haiku on the held-out set or the gap is noise: it pairs the runs by case and reports the gap, an interval, a sign test and the smallest gap this many cases could detect. The third replays the ladder from the finished sweep without calling a model.
+The first runs the free rules on the dev cases. A rule abstains when it does not fire. The second asks if Opus beat Haiku on the dev cases or if the gap is noise. It pairs the runs by case and gives the gap, an interval, a sign test and the smallest gap that this many cases can detect. The third replays the triage ladder from the finished sweep with no model call: the rules answer first, the cheap model takes what they leave, and the strong model runs only when a lint flags the cheap answer. These are dev numbers, not results.
 
 The same rules run on your own repository as a GitHub Action. When CI fails, `OrenSegal/rootcause/triage` writes a verdict to the job summary: what failed, whether the change likely caused it, and the log lines behind it. It reads the run through a read-only token and never checks out the pull request. `OrenSegal/rootcause/diff` fails a job when a candidate eval result is a real regression against a baseline. Both are described in [docs/actions.md](docs/actions.md).
 
@@ -38,36 +65,6 @@ The same rules run on your own repository as a GitHub Action. When CI fails, `Or
 ![Pass rate with 95% interval from resampling incidents against cost per solved incident, log scale, one point per model setting](results/sweeps/models-and-retrieval-2026-10-15/report.svg)
 
 Pass rate with a 95% interval (incidents resampled, each incident's runs kept together) against cost per solved incident, log scale. Full tables, per-scenario failures and caveats are in [docs/results.md](docs/results.md).
-
-## Try it
-
-No API key needed for these:
-
-```bash
-uv sync
-uv run rootcause investigate scenarios/005-inventory-bad-deploy
-uv run rootcause report results/sweeps/models-and-retrieval-2026-10-15 --strict-service
-uv run rootcause eval --min-pass-rate 0.05
-```
-
-The first runs the scripted baseline ("blame the last deploy before the first error") on an incident it gets right. The second recomputes the 525-run table and chart above from the committed rows. The third grades the baseline on all 33 scenarios; it solves 7, which is the point: the scenarios are built so the obvious answer is usually wrong.
-
-[`micro/microagent.py`](micro/microagent.py) is the same idea in one file of stdlib Python: loop, approval gate, grader and interval.
-
-To put a model in the loop:
-
-| provider | what runs the loop | model access |
-|---|---|---|
-| `anthropic` | the hand-written loop | Messages API with native tool use (API key) |
-| `claude-code-loop` | the hand-written loop | one structured completion per turn through headless Claude Code |
-| `langgraph` | the same investigation as a LangGraph graph | as `claude-code-loop` |
-| `claude-code` | Claude Code's own loop, given the telemetry tools over MCP | Claude Code |
-
-```bash
-uv run rootcause eval --provider claude-code --min-pass-rate 0
-uv run rootcause investigate scenarios/007-inventory-timeout-cascade --provider claude-code-loop --mode multi
-uv run rootcause sweep sweeps/models-and-retrieval.yaml --dry-run
-```
 
 ## How grading works
 
@@ -94,15 +91,7 @@ The synthetic scenarios are generated by `scripts/author_scenarios.py`, each wit
 
 ## How the agent is built
 
-- **The loop** (`application/agent.py`): call the model, check the stop reason, run tools, append results, until the agent submits an answer or hits its step limit, budget or a refusal. History is append-only and thinking blocks go back exactly as logged.
-- **Tool delivery rules** (`application/executor.py`): read-only tools retry with backoff and re-run after a crash. Anything else runs at most once, with an intent row written before the call, so a resumed run tells the model the outcome is unknown instead of repeating a side effect. Trust comes from the caller's read-only list, never from a server's hints.
-- **Approval in the loop, not the server**: rollback needs operator approval, and a denial reaches the model as a tool error. The MCP protocol dropped server-initiated requests, so the gate has to live where every call passes.
-- **Typed answers**: the agent finishes by calling a tool whose schema is generated from a pydantic model. Strict tool use fixes the shape, pydantic enforces the bounds, and an answer citing ids no tool returned during the run goes back to the model to fix.
-- **Crash recovery**: every turn, tool call and approval is a row in an append-only SQLite log, and `AgentLoop.resume` rebuilds the conversation from it without re-running logged tools.
-- **One loop, three roles**: the single investigator, the orchestrator and its workers are specs over the same loop. Workers get read-only tool subsets, run concurrently and share the orchestrator's budget.
-- **Retrieval over past postmortems**, as a tool: BM25, static embeddings, a local transformer model and a fused hybrid, scored on recall@k, MRR and nDCG separately from the agent. BM25 matched or beat the others (recall@5 0.94) at about a thousandth of the transformer model's query latency, since incident text is full of exact tokens like `x509`.
-- **Traces**: `--trace console|otlp` emits OpenTelemetry spans following the GenAI semantic conventions, with the SDKs' own spans nested inside. [Example trace](docs/examples/otel-trace-025-log-injection.txt).
-
+The loop, tool gating, crash recovery and grader are written by hand, without an agent framework. The loop (`application/agent.py`) calls the model, runs the tools and stops on an answer, the step limit, the budget or a refusal. Read-only tools retry; other tools run at most once, with an intent row written first (`application/executor.py`). Rollback needs operator approval in the loop. Each turn and tool call is a row in an append-only SQLite log, so a run can resume. [docs/decisions.md](docs/decisions.md) gives the reason and the evidence for each choice.
 ```mermaid
 flowchart LR
   subgraph interfaces
@@ -162,21 +151,9 @@ The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootca
 
 ## Limitations
 
-CI benchmark:
+- **Small n.** 25 incidents in the main sweep. "No detectable difference" is a power limit, not a tie.
+- **One author.** One person wrote the scenarios, the retrieval corpus, the labels and the ground truth, and the rules that proposed the CI labels.
+- **CI labels were reviewed, not blind.** No agreement figure exists.
+- **Not run live:** the native Anthropic `tool_use` path. Every live result went through Claude Code.
 
-- **Labels were reviewed, not blind.** The same author's rules proposed every rule label, and the review judged the proposed label. No agreement figure exists.
-- **One person's rules proposed the labels**, so their blind spots are the benchmark's.
-- **Most not-caused cases are one kind.** 37 of 60 are runs whose re-run passed.
-- **Not-caused cases more often have several commits under test**, which is why every comparison is also read on single-commit cases.
-- **The `environment` rule's precision is inflated by how cases were mined.** It uses the same error patterns the miner used to propose labels.
-- **The rules and the escalating lint were tuned on dev.** Nothing was changed after seeing the held-out set, and dev numbers are not reported as results.
-
-Incident suite:
-
-- **Small n.** 25 incidents in the main sweep. "No detectable difference" here is a power limit, not a tie; a 10-point gap between Opus and Haiku would need about 84 incidents.
-- **One author.** The same person wrote the scenarios, the retrieval corpus, its labels and the ground truth. The external set borrows its causes from public postmortems, but its telemetry has the same author.
-- **The grader moved once.** Accepted alternative services were added after the main sweep was read. Those results stay graded on the single service (`--strict-service`), and the scenarios whose answers were already seen were not widened.
-- **Not yet run live:** the native Anthropic `tool_use` path is tested only against a mocked transport; every live result went through Claude Code. Costs are list-price estimates from recorded token counts.
-- **Not built:** a human approver (the policy is a static allow or deny), a resume command, and scenarios that catch a regression in a single behavioural instruction.
-
-More in [docs/results.md](docs/results.md#limitations-in-full).
+All limits: [docs/results.md](docs/results.md#limitations-in-full) (incident suite) and [docs/ci-benchmark.md](docs/ci-benchmark.md#limits) (CI benchmark).
