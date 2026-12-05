@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4948-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4948
+start_commit: f82587cffdfebfe0e8fb300db1bde270d04cabc0
+fail_commit: 925cc9a42a106760f3db41b70916d0252907fc0b
+fix_commit: 925cc9a42a106760f3db41b70916d0252907fc0b
+task_prompt: 'Pull request #4948, "refactor(recs): one source of truth for matching, horizons
+  and the presence rule", is open from `claude/amazing-johnson-o2v81r-ssot-cleanup` into `dev`.
+  Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 58b77976815e6d0d2f8cac1d2074fd2e4ad3efee
+branch: claude/amazing-johnson-o2v81r-ssot-cleanup
+gh_pr:
+  number: 4948
+  title: 'refactor(recs): one source of truth for matching, horizons and the presence rule'
+  base: dev
+  head: claude/amazing-johnson-o2v81r-ssot-cleanup
+  checks:
+  - name: GitGuardian Security Checks
+    state: pending

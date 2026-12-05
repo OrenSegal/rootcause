@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4554-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4554
+start_commit: e6176a4e2decc6c1d64fa2ec49818120d6a9aca7
+fail_commit: 32bd37c442eea5d13dfa4cf119bdd012c4f149cb
+fix_commit: 32bd37c442eea5d13dfa4cf119bdd012c4f149cb
+task_prompt: 'Pull request #4554, "fix(ledger): draw the rescue streak once, give price rows
+  a stable id", is open from `fix/leftovers-swift-2026-11-12` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: cd39fce2132ecba076d57b0e3112ca2beeb8ec6e
+branch: fix/leftovers-swift-2026-11-12
+gh_pr:
+  number: 4554
+  title: 'fix(ledger): draw the rescue streak once, give price rows a stable id'
+  base: dev
+  head: fix/leftovers-swift-2026-11-12
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

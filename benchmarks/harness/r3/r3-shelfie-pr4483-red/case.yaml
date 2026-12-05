@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4483-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4483
+start_commit: e949a970b65bebc278851d6e7d6af18e0a798782
+fail_commit: e692f9d8bab198896e24030a5a0adbe61f110ea0
+fix_commit: e692f9d8bab198896e24030a5a0adbe61f110ea0
+task_prompt: 'Pull request #4483, "docs: re-slice PR 4474 onto dev (kebab-case docs, prune,
+  tooling, code, wayfinder)", is open from `reslice/4474-main` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: afcb3a9539c558978c7251ccab303ee46f0467f7
+branch: reslice/4474-main
+gh_pr:
+  number: 4483
+  title: 'docs: re-slice PR 4474 onto dev (kebab-case docs, prune, tooling, code, wayfinder)'
+  base: dev
+  head: reslice/4474-main
+  checks:
+  - name: Edge Function Fleet Drift
+    state: failure

@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4553-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4553
+start_commit: 1b0100e58d4ba561eca102fff2f8da190cd1e377
+fail_commit: 05c13192532a9191a69947ffe9a573ff1e70c006
+fix_commit: 05c13192532a9191a69947ffe9a573ff1e70c006
+task_prompt: 'Pull request #4553, "fix(ci): safe-fallback safety gate, funnel doc path, scan
+  contract rows", is open from `chore/leftovers-gates-2026-11-12` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: cd39fce2132ecba076d57b0e3112ca2beeb8ec6e
+branch: chore/leftovers-gates-2026-11-12
+gh_pr:
+  number: 4553
+  title: 'fix(ci): safe-fallback safety gate, funnel doc path, scan contract rows'
+  base: dev
+  head: chore/leftovers-gates-2026-11-12
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

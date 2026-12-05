@@ -1,0 +1,32 @@
+id: r3-shelfie-pr5270-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/5270
+start_commit: 3382bcdd7c5b9242b3a15bdd87f52622f8d03ed5
+fail_commit: 5ee5f8a2a21c72c5fb0f3a06502cc2544662b374
+fix_commit: 5ee5f8a2a21c72c5fb0f3a06502cc2544662b374
+task_prompt: 'Pull request #5270, "feat: land the 2026-12-02 night lanes (Shelf to 10, dock
+  tag slot, cook outcome row, sheets, perf test)", is open from `feat/land-1202-night` into
+  `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: edbb6b2f25ec5af1bb455889c63026c3c3d47ea0
+branch: feat/land-1202-night
+gh_pr:
+  number: 5270
+  title: 'feat: land the 2026-12-02 night lanes (Shelf to 10, dock tag slot, cook outcome
+    row, sheets, perf test)'
+  base: dev
+  head: feat/land-1202-night
+  checks:
+  - name: Gate Guard
+    state: pending

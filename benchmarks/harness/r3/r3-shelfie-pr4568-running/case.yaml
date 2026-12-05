@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4568-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4568
+start_commit: 5ba5323835363574e5fb3b894133963127de0b9a
+fail_commit: 3c146f2852f94337dbde2329008372eb18e6325e
+fix_commit: 3c146f2852f94337dbde2329008372eb18e6325e
+task_prompt: 'Pull request #4568, "refactor: move 17 feature files to their owner, one shared
+  CORS preflight", is open from `refactor/untangle-2026-11-11` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: c6cd523b2376908c28f1bb36ef76af577c87b22c
+branch: refactor/untangle-2026-11-11
+gh_pr:
+  number: 4568
+  title: 'refactor: move 17 feature files to their owner, one shared CORS preflight'
+  base: dev
+  head: refactor/untangle-2026-11-11
+  checks:
+  - name: Verify docs
+    state: pending

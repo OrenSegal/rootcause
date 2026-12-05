@@ -180,6 +180,16 @@
       "good_exit": 1,
       "oracle": "killed",
       "oracle_s": 5.9
+    },
+    {
+      "id": "shelfie-scraper-pr-pytest-922f512d",
+      "repo": "OrenSegal/shelfie",
+      "kind": "test",
+      "case_hash": "2a05161387dd4fb1c2b014c3e57584d6646b93b3d3003cfe3ca6c968de432b4a",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 54.4
     }
   ]
 }

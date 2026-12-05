@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4547-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4547
+start_commit: ce2e43b8161c3bda50a9a6c4e5b3b15c913b0b35
+fail_commit: 914bc95702a3d6c87d7e1c938673ffd5d8a8ed15
+fix_commit: 914bc95702a3d6c87d7e1c938673ffd5d8a8ed15
+task_prompt: 'Pull request #4547, "chore(ai): quality and reasoning roles move to gemini-3.8-flash",
+  is open from `chore/ai-registry-gemini-3-8` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: bc187ac4fab3df70a0ad585601ca354efa2934e4
+branch: chore/ai-registry-gemini-3-8
+gh_pr:
+  number: 4547
+  title: 'chore(ai): quality and reasoning roles move to gemini-3.8-flash'
+  base: dev
+  head: chore/ai-registry-gemini-3-8
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

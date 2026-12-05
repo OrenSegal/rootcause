@@ -1,0 +1,31 @@
+id: r3-shelfie-pr5338-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/5338
+start_commit: ce827eb8c23d2951c5fd5f76ce2566795fd717c1
+fail_commit: 3b7a354db1d58fc1942002154ef5659f75314cbc
+fix_commit: 3b7a354db1d58fc1942002154ef5659f75314cbc
+task_prompt: 'Pull request #5338, "test(recipes): name the send counter total so empty_count
+  does not fire", is open from `claude/dazzling-wright-cdxod5` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: a7aa54b1dd703b3ebf98a558e523a259cf2d29c8
+branch: claude/dazzling-wright-cdxod5
+gh_pr:
+  number: 5338
+  title: 'test(recipes): name the send counter total so empty_count does not fire'
+  base: dev
+  head: claude/dazzling-wright-cdxod5
+  checks:
+  - name: Static Analysis
+    state: pending

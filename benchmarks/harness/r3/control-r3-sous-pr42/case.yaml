@@ -1,0 +1,52 @@
+id: control-r3-sous-pr42
+repo: OrenSegal/sous
+stack: sous
+kind: control
+source: https://github.com/OrenSegal/sous/pull/42
+start_commit: 371d10bc4a86c401e0231ea052cec73246b3df3e
+fail_commit: 8715ed1dfa55dd33f47f152e67a7753d71c78c61
+fix_commit: 8715ed1dfa55dd33f47f152e67a7753d71c78c61
+task_prompt: 'Pull request #42, "Record decisions, tie README numbers to commands, port standalone
+  commits into plugins/", is open from `docs/decisions` into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: 793597e112ffa49fc11c5287a25c83b6091164fa
+branch: docs/decisions
+gh_pr:
+  number: 42
+  title: Record decisions, tie README numbers to commands, port standalone commits into plugins/
+  base: main
+  head: docs/decisions
+  checks:
+  - name: CodeRabbit
+    state: success
+  - name: GitGuardian Security Checks
+    state: success
+  - name: marketplace
+    state: success
+  - name: plugins/architecture-lint (ubuntu-latest)
+    state: success
+  - name: plugins/blast-shield (macos-latest)
+    state: success
+  - name: plugins/blast-shield (ubuntu-latest)
+    state: success
+  - name: plugins/cited (ubuntu-latest)
+    state: success
+  - name: plugins/deuce (ubuntu-latest)
+    state: success
+  - name: plugins/scoped (macos-latest)
+    state: success
+  - name: plugins/scoped (ubuntu-latest)
+    state: success
+  - name: test (macos-latest)
+    state: success
+  - name: test (ubuntu-latest)
+    state: success

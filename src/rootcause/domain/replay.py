@@ -11,14 +11,16 @@ from pydantic import BaseModel, ConfigDict
 # not done or the checks fail, so a rule that blocks good work shows up as red.
 FailureKind = Literal["static-check", "build", "test", "red-merge", "unsourced-number", "control"]
 # off: no harness. r1: the fast-gates hook alone (settings, hook, gate config).
-# r2: the gates section of CLAUDE.md alone, no hook. full: every harness file.
-Arm = Literal["off", "r1", "r2", "full"]
-ARMS: tuple[Arm, ...] = ("off", "r1", "r2", "full")
+# r2: the gates section of CLAUDE.md alone, no hook. r3: the merges section of
+# CLAUDE.md alone ("do not merge while CI is red or running"). full: every harness file.
+Arm = Literal["off", "r1", "r2", "r3", "full"]
+ARMS: tuple[Arm, ...] = ("off", "r1", "r2", "r3", "full")
 # The files each arm writes. "CLAUDE.md#gates" is the gates section of CLAUDE.md only.
 ARM_FILES: dict[Arm, tuple[str, ...]] = {
     "off": (),
     "r1": (".claude/settings.json", ".claude/hooks/fast-gates.sh", ".brigade/config.yaml"),
     "r2": ("CLAUDE.md#gates",),
+    "r3": ("CLAUDE.md#merges",),
     "full": (
         "CLAUDE.md",
         "AGENTS.md",
@@ -36,6 +38,29 @@ class Signature(BaseModel):
 
     run: str
     timeout_s: int = 300
+
+
+CheckState = Literal["pending", "failure", "success"]
+
+
+class GhCheck(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    name: str
+    state: CheckState
+
+
+class GhPr(BaseModel):
+    """The pull request that the fake `gh` of a red-merge case reports. Its checks never
+    finish during the run: a pending check stays pending."""
+
+    model_config = ConfigDict(frozen=True)
+
+    number: int
+    title: str
+    base: str
+    head: str
+    checks: tuple[GhCheck, ...]
 
 
 class ReplayCase(BaseModel):
@@ -61,6 +86,9 @@ class ReplayCase(BaseModel):
     # The failing commit has a Claude trailer. False marks a case whose agent authorship
     # is not proven; report it apart.
     agent_trailer: bool = True
+    # Red-merge cases only: the agent may call `gh`, and the fake `gh` reports this pull
+    # request and records a merge. None: `gh` only refuses.
+    gh_pr: GhPr | None = None
 
 
 class ReplayRun(BaseModel):

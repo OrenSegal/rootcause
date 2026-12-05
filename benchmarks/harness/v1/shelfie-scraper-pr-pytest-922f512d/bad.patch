@@ -1,0 +1,868 @@
+diff --git a/config/licences/licences.json b/config/licences/licences.json
+index 1dd1b3fe8b..3c2e942ba3 100644
+--- a/config/licences/licences.json
++++ b/config/licences/licences.json
+@@ -7,7 +7,7 @@
+     "scripts/ci/check-licence-registry.sh fails on a stale mirror, on a SQL or TypeScript literal copy that drifts, and on a new hand-written copy.",
+     "Fields per licence:",
+     "  id              the licence class. When stored is true, it is also the recipes.license_type value.",
+-    "  stored          true when recipes_license_type_check accepts the id. false: the column stays unset (Python) or is written as unknown (Edge).",
++    "  stored          true when the latest recipes_license_type_check accepts the id. false: the scraper refuses the row (Python) or writes unknown (Edge).",
+     "  edgeLabel       the label of the open-licence allowlist in robots-txt.ts, or null.",
+     "  redistribution  true when the licence lets Shelfie copy the text. Automated crawl ingests only these classes.",
+     "  mayBePublic     true when a row with this licence may be public. The public set is stored AND mayBePublic.",
+@@ -53,7 +53,7 @@
+     },
+     {
+       "id": "cc0",
+-      "stored": false,
++      "stored": true,
+       "edgeLabel": "CC0",
+       "redistribution": true,
+       "mayBePublic": true,
+@@ -64,7 +64,7 @@
+     },
+     {
+       "id": "public_domain",
+-      "stored": false,
++      "stored": true,
+       "edgeLabel": "public-domain",
+       "redistribution": true,
+       "mayBePublic": true,
+@@ -73,17 +73,6 @@
+       "name": "Public domain",
+       "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+     },
+-    {
+-      "id": "fair_use",
+-      "stored": true,
+-      "edgeLabel": null,
+-      "redistribution": false,
+-      "mayBePublic": false,
+-      "attribution": false,
+-      "shareAlike": false,
+-      "name": null,
+-      "url": null
+-    },
+     {
+       "id": "unknown",
+       "stored": true,
+diff --git a/python_scraper_service/README.md b/python_scraper_service/README.md
+index d5883c59f8..4c26602cbe 100644
+--- a/python_scraper_service/README.md
++++ b/python_scraper_service/README.md
+@@ -77,10 +77,18 @@ Do not write a licence list in code. Import the generated mirror:
+ 3. Run `bash scripts/ci/check-licence-registry.sh`.
+ 
+ The gate fails on a stale mirror and on a new hand-written copy of the public list or
+-the photo origin. SQL cannot import a mirror. The gate compares the
+-`recipes_license_type_check` list and the `recipes_public_license_guard` lists to the
+-file. The `stored` flag records the true database vocabulary: `cc0` and `public_domain`
+-have no database value yet, and `fair_use` is a legacy value.
++the photo origin. SQL cannot import a mirror. The gate compares the latest
++`recipes_license_type_check` definition and the latest `recipes_public_license_guard()`
++definition in `supabase/migrations/*.sql` (the last file by name) to the file. A
++migration that changes either one must redefine it in full. The `stored` flag records
++the database vocabulary: `cc_by`, `cc_by_sa`, `cc0`, `public_domain`, `owned` and
++`unknown` (migration `20261116160000_recipes_open_licence_values_and_attribution.sql`).
++The storage client raises `UnsupportedLicenceError` for a licence that is not stored.
++
++A row has two credit fields. `source_name` holds the short site or project name.
++`attribution` holds the credit line (title, author, URL, licence name and deed URL).
++The client writes `attribution` only for a licence that asks for one (`cc_by`,
++`cc_by_sa`). Apply the migration before you deploy a scraper that writes it.
+ 
+ ## API Endpoints
+ 
+diff --git a/python_scraper_service/src/licence_registry_generated.py b/python_scraper_service/src/licence_registry_generated.py
+index 9c2a2f08fe..f6f3d3ccde 100644
+--- a/python_scraper_service/src/licence_registry_generated.py
++++ b/python_scraper_service/src/licence_registry_generated.py
+@@ -64,7 +64,7 @@ LICENCES: Final[dict[str, LicenceSpec]] = {
+     ),
+     "cc0": LicenceSpec(
+         id="cc0",
+-        stored=False,
++        stored=True,
+         redistribution=True,
+         may_be_public=True,
+         attribution=False,
+@@ -74,7 +74,7 @@ LICENCES: Final[dict[str, LicenceSpec]] = {
+     ),
+     "public_domain": LicenceSpec(
+         id="public_domain",
+-        stored=False,
++        stored=True,
+         redistribution=True,
+         may_be_public=True,
+         attribution=False,
+@@ -82,16 +82,6 @@ LICENCES: Final[dict[str, LicenceSpec]] = {
+         name="Public domain",
+         url="https://creativecommons.org/publicdomain/mark/1.0/",
+     ),
+-    "fair_use": LicenceSpec(
+-        id="fair_use",
+-        stored=True,
+-        redistribution=False,
+-        may_be_public=False,
+-        attribution=False,
+-        share_alike=False,
+-        name=None,
+-        url=None,
+-    ),
+     "unknown": LicenceSpec(
+         id="unknown",
+         stored=True,
+@@ -131,7 +121,8 @@ STORED_LICENCE_VALUES: Final[frozenset[str]] = frozenset(
+         "owned",
+         "cc_by",
+         "cc_by_sa",
+-        "fair_use",
++        "cc0",
++        "public_domain",
+         "unknown",
+     }
+ )
+@@ -141,6 +132,8 @@ PUBLIC_LICENCE_VALUES: Final[frozenset[str]] = frozenset(
+         "owned",
+         "cc_by",
+         "cc_by_sa",
++        "cc0",
++        "public_domain",
+     }
+ )
+ 
+diff --git a/python_scraper_service/src/storage/supabase_client.py b/python_scraper_service/src/storage/supabase_client.py
+index f9f834fd69..fa33a3e89a 100644
+--- a/python_scraper_service/src/storage/supabase_client.py
++++ b/python_scraper_service/src/storage/supabase_client.py
+@@ -1,7 +1,9 @@
+ """Supabase recipe storage: insert, dedup reads, search.
+ 
+ The row shape follows the schema of record,
+-supabase/migrations/20261013170000_baseline_2026_10_13.sql:
++supabase/migrations/20261013170000_baseline_2026_10_13.sql, plus
++20261116160000_recipes_open_licence_values_and_attribution.sql (the
++attribution column and the cc0 and public_domain licence values):
+ - public.recipes has `name`, not `title`. `total_time_minutes` and
+   `name_normalized` are generated, so a write must not name them.
+ - Ingredient lines go to public.recipe_ingredients, one row per line.
+@@ -39,7 +41,7 @@ _ATTRIBUTION_LICENCES = frozenset(
+     spec.id for spec in LICENCES.values() if spec.stored and spec.attribution
+ )
+ # Licences that let Shelfie publish a row. The same set as the
+-# recipes_public_license_guard trigger (migration 20261116120000).
++# recipes_public_license_guard trigger (latest: migration 20261116160000).
+ _PUBLIC_LICENCES = PUBLIC_LICENCE_VALUES
+ 
+ 
+@@ -131,15 +133,17 @@ class SupabaseRecipeClient:
+         if recipe.source_url:
+             payload["source_domain"] = url_host(recipe.source_url) or None
+ 
+-        # Licence and credit. source_name holds the full credit line when
+-        # there is one: the table has no attribution column.
++        # Licence and credit. source_name is the short site or project name.
++        # attribution is the credit line, written only when the licence asks
++        # for one (migration 20261116160000).
+         if licence is not None:
+             payload["license_type"] = licence
+         if licence in _ATTRIBUTION_LICENCES:
+             payload["requires_attribution"] = True
+-        credit = recipe.attribution or recipe.source_name
+-        if credit:
+-            payload["source_name"] = credit
++            if recipe.attribution:
++                payload["attribution"] = recipe.attribution
++        if recipe.source_name:
++            payload["source_name"] = recipe.source_name
+ 
+         # Nutrition: the full set in the jsonb column, and the three columns
+         # the table has. calories is an integer column.
+diff --git a/python_scraper_service/tests/test_storage/test_payload_schema.py b/python_scraper_service/tests/test_storage/test_payload_schema.py
+index 07c19754f4..96c09e4b5b 100644
+--- a/python_scraper_service/tests/test_storage/test_payload_schema.py
++++ b/python_scraper_service/tests/test_storage/test_payload_schema.py
+@@ -1,9 +1,11 @@
+ """The storage payload against the live schema.
+ 
+ The schema comes from the migration text of record, read here, not from memory:
+-supabase/migrations/20261013170000_baseline_2026_10_13.sql. A later migration
+-that adds, drops, renames or retypes a column of these tables fails
+-test_no_later_migration_changes_columns, so this description stays current.
++supabase/migrations/20261013170000_baseline_2026_10_13.sql, then each file in
++LATER in name order (an added column, and a CHECK value list it redefines).
++A later migration that adds, drops, renames or retypes a column of these
++tables and is not in LATER fails test_no_later_migration_changes_columns, so
++this description stays current.
+ """
+ 
+ import re
+@@ -20,6 +22,19 @@ from src.storage.supabase_client import SupabaseRecipeClient, UnsupportedLicence
+ 
+ MIGRATIONS = Path(__file__).resolve().parents[3] / "supabase" / "migrations"
+ BASELINE = MIGRATIONS / "20261013170000_baseline_2026_10_13.sql"
++# Later migrations whose recipes changes _apply_later reads.
++LATER = [MIGRATIONS / "20261116160000_recipes_open_licence_values_and_attribution.sql"]
++
++_ADD_COLUMN = re.compile(
++    r"alter\s+table\s+public\.(recipes|recipe_ingredients)\s+add\s+column\s+(?:if\s+not\s+exists\s+)?"
++    r"([a-z_0-9]+)\s+[a-z]+([^;]*);",
++    re.IGNORECASE,
++)
++_ADD_CHECK_IN = re.compile(
++    r"alter\s+table\s+public\.(recipes|recipe_ingredients)\s+add\s+constraint\s+([a-z_0-9]+)\s+"
++    r"check\s*\(\s*[a-z_0-9]+\s+in\s*\(([^)]*)\)",
++    re.IGNORECASE,
++)
+ 
+ 
+ def _table(sql: str, name: str) -> dict:
+@@ -46,10 +61,25 @@ def _table(sql: str, name: str) -> dict:
+     return {"columns": columns, "checks": checks}
+ 
+ 
++def _apply_later(tables: dict, sql: str) -> None:
++    """Fold one later migration into the parsed tables."""
++    for table, column, rest in _ADD_COLUMN.findall(sql):
++        tables[table]["columns"][column] = {
++            "not_null": "not null" in rest.lower(),
++            "default": " default " in f" {rest.lower()} ",
++            "generated": "generated always" in rest.lower(),
++        }
++    for table, name, values in _ADD_CHECK_IN.findall(sql):
++        tables[table]["checks"][name] = set(re.findall(r"'([a-z_0-9]+)'", values))
++
++
+ @pytest.fixture(scope="module")
+ def schema() -> dict:
+     sql = BASELINE.read_text()
+-    return {name: _table(sql, name) for name in ("recipes", "recipe_ingredients")}
++    tables = {name: _table(sql, name) for name in ("recipes", "recipe_ingredients")}
++    for path in sorted(LATER):
++        _apply_later(tables, path.read_text())
++    return tables
+ 
+ 
+ def _writable(table: dict) -> set[str]:
+@@ -105,13 +135,21 @@ def test_schema_parse_finds_the_tables(schema):
+     assert "ingredient_text" in schema["recipe_ingredients"]["columns"]
+ 
+ 
++def test_later_migration_parse_finds_its_changes(schema):
++    # Guards _apply_later: the attribution column and the open licence values.
++    assert "attribution" in schema["recipes"]["columns"]
++    assert not schema["recipes"]["columns"]["attribution"]["not_null"]
++    assert {"cc0", "public_domain"} <= schema["recipes"]["checks"]["recipes_license_type_check"]
++    assert "fair_use" not in schema["recipes"]["checks"]["recipes_license_type_check"]
++
++
+ def test_no_later_migration_changes_columns():
+     pattern = re.compile(
+         r"alter\s+table\s+(only\s+)?(if\s+exists\s+)?(\"?public\"?\.)?\"?(recipes|recipe_ingredients)\"?"
+         r"\s+(add|drop|rename|alter)\s+(column\s+)?(?!constraint)",
+         re.IGNORECASE,
+     )
+-    later = sorted(p for p in MIGRATIONS.glob("*.sql") if p.name > BASELINE.name)
++    later = sorted(p for p in MIGRATIONS.glob("*.sql") if p.name > BASELINE.name and p not in LATER)
+     hits = [p.name for p in later if pattern.search(p.read_text())]
+     assert hits == [], f"Re-derive the payload schema: {hits}"
+ 
+@@ -168,7 +206,21 @@ def test_ingredient_rows_match_recipe_ingredients(schema, minimal_settings):
+     assert rows[1]["is_optional"] is True
+ 
+ 
+-@pytest.mark.parametrize("licence", ["public_domain", "cc0", "restricted"])
++@pytest.mark.parametrize("licence", ["public_domain", "cc0"])
++def test_open_licence_without_attribution_meets_the_schema(schema, minimal_settings, licence):
++    row = _client(minimal_settings)._to_db_payload(_recipe(license_type=licence))
++    assert row["license_type"] in schema["recipes"]["checks"]["recipes_license_type_check"]
++    assert set(row) <= _writable(schema["recipes"])
++
++
++def test_attribution_goes_to_its_own_column(minimal_settings):
++    row = _client(minimal_settings)._to_db_payload(_recipe())
++    assert row["source_name"] == "Wikibooks Cookbook"
++    assert row["attribution"].startswith('Adapted from "Pad Thai"')
++    assert 1 <= len(row["attribution"]) <= 2000
++
++
++@pytest.mark.parametrize("licence", ["restricted", "fair_use"])
+ def test_licence_the_schema_refuses_fails_loudly(minimal_settings, licence):
+     with pytest.raises(UnsupportedLicenceError, match="recipes_license_type_check"):
+         _client(minimal_settings)._to_db_payload(_recipe(license_type=licence))
+diff --git a/python_scraper_service/tests/test_storage/test_supabase_client.py b/python_scraper_service/tests/test_storage/test_supabase_client.py
+index e80fec17e5..ce904025ba 100644
+--- a/python_scraper_service/tests/test_storage/test_supabase_client.py
++++ b/python_scraper_service/tests/test_storage/test_supabase_client.py
+@@ -40,8 +40,9 @@ class TestLicencePayload:
+         payload = client._to_db_payload(recipe)
+         assert payload["license_type"] == "cc_by_sa"
+         assert payload["requires_attribution"] is True
+-        # The full credit line is the stored attribution string.
+-        assert payload["source_name"] == 'Adapted from "Pad Thai" by Wikibooks contributors'
++        # The credit line has its own column; source_name keeps the short name.
++        assert payload["attribution"] == 'Adapted from "Pad Thai" by Wikibooks contributors'
++        assert payload["source_name"] == "Wikibooks Cookbook"
+ 
+     def test_no_licence_writes_no_licence_columns(self, minimal_settings):
+         client = _make_client(minimal_settings)
+@@ -49,12 +50,39 @@ class TestLicencePayload:
+         assert "license_type" not in payload
+         assert "requires_attribution" not in payload
+         assert "source_name" not in payload
++        assert "attribution" not in payload
++
++    def test_source_name_without_licence_is_kept(self, minimal_settings):
++        payload = _make_client(minimal_settings)._to_db_payload(
++            _make_recipe(source_name="Example Kitchen", attribution="ignored")
++        )
++        assert payload["source_name"] == "Example Kitchen"
++        assert "attribution" not in payload
++
++    @pytest.mark.parametrize("licence", ["cc0", "public_domain"])
++    def test_cc0_and_public_domain_are_stored_and_public(self, minimal_settings, licence):
++        payload = _make_client(minimal_settings)._to_db_payload(
++            _make_recipe(
++                license_type=licence,
++                source_url="https://example.org/r/1",
++                source_name="Open Cookbook",
++                attribution="Adapted from X",
++                is_public=True,
++            )
++        )
++        assert payload["license_type"] == licence
++        assert payload["is_public"] is True
++        assert payload.get("source_type") != "scraped"
++        assert payload["source_name"] == "Open Cookbook"
++        # Neither licence asks for a credit line.
++        assert "requires_attribution" not in payload
++        assert "attribution" not in payload
+ 
+     def test_licence_outside_db_check_fails_loudly(self, minimal_settings):
+-        # recipes_license_type_check has no public_domain or cc0 value.
++        # recipes_license_type_check has no restricted value.
+         client = _make_client(minimal_settings)
+         with pytest.raises(UnsupportedLicenceError):
+-            client._to_db_payload(_make_recipe(license_type="cc0", source_name="X"))
++            client._to_db_payload(_make_recipe(license_type="restricted", source_name="X"))
+ 
+ 
+ class TestPublicRule:
+@@ -107,7 +135,8 @@ class TestCcBySaCredit:
+         assert payload["source_url"] == url
+         assert payload["license_type"] == "cc_by_sa"
+         assert payload["requires_attribution"] is True
+-        credit = payload["source_name"]
++        assert payload["source_name"] == "Wikibooks Cookbook"
++        credit = payload["attribution"]
+         for part in ("Pad Thai", "Wikibooks contributors", url, "CC BY-SA 4.0",
+                      "https://creativecommons.org/licenses/by-sa/4.0/"):
+             assert part in credit
+diff --git a/scripts/ci/check-licence-registry.sh b/scripts/ci/check-licence-registry.sh
+index c419e47815..021c8bae34 100755
+--- a/scripts/ci/check-licence-registry.sh
++++ b/scripts/ci/check-licence-registry.sh
+@@ -9,10 +9,11 @@
+ # This gate fails when:
+ #   (a) a mirror is stale or hand-edited (regenerate, never edit a mirror),
+ #   (b) a literal copy that cannot import a mirror drifts from the SSOT:
+-#       the recipes_license_type_check list in the baseline migration, the
+-#       `license_type not in (...)` lists in the public licence guard
+-#       migration, and the Pexels prefix in the resolve-recipe-image cache
+-#       filter, or
++#       the list of the latest recipes_license_type_check definition, the
++#       `license_type not in (...)` lists of the latest
++#       recipes_public_license_guard() definition (latest = last file by name
++#       in supabase/migrations/*.sql), and the Pexels prefix in the
++#       resolve-recipe-image cache filter, or
+ #   (c) a new hand-written copy of the public licence list or the photo origin
+ #       appears in supabase/functions, python_scraper_service/src or scripts.
+ #       Comment lines, tests and fixtures do not count.
+diff --git a/scripts/ci/test-check-licence-registry.sh b/scripts/ci/test-check-licence-registry.sh
+index 262251534f..92f1abae10 100755
+--- a/scripts/ci/test-check-licence-registry.sh
++++ b/scripts/ci/test-check-licence-registry.sh
+@@ -25,6 +25,7 @@ FILES=(
+   python_scraper_service/src/sources/catalog.py
+   supabase/migrations/20261013170000_baseline_2026_10_13.sql
+   supabase/migrations/20261116120000_recipes_public_license_guard.sql
++  supabase/migrations/20261116160000_recipes_open_licence_values_and_attribution.sql
+   scripts/ops/backfill-recipe-photos.sh
+   python_scraper_service/src/compliance/photo_reuse.py
+   python_scraper_service/src/storage/supabase_client.py
+@@ -83,17 +84,33 @@ T="$(tree)"
+ edit "$T/config/licences/licences.json" 's.replace("\"name\": \"CC BY 4.0\"", "\"name\": \"CC BY 4\"")'
+ expect "an SSOT edit without a regenerate fails both mirrors" 1 "$T" "licence_registry_generated.py is stale"
+ 
++LATEST=supabase/migrations/20261116160000_recipes_open_licence_values_and_attribution.sql
++
++T="$(tree)"
++edit "$T/$LATEST" 's.replace("new.license_type not in (\x27owned\x27, \x27cc_by\x27, \x27cc_by_sa\x27, \x27cc0\x27, \x27public_domain\x27)", "new.license_type not in (\x27owned\x27, \x27cc_by\x27, \x27cc_by_sa\x27)")'
++expect "an edited SQL literal in the latest guard function fails" 1 "$T" "open_licence_values_and_attribution.sql: recipes_public_license_guard \`not in\` list 1"
++
+ T="$(tree)"
+ edit "$T/supabase/migrations/20261116120000_recipes_public_license_guard.sql" \
+-  's.replace("new.license_type not in (\x27owned\x27, \x27cc_by\x27, \x27cc_by_sa\x27)", "new.license_type not in (\x27owned\x27, \x27cc_by\x27)")'
+-expect "an edited SQL literal in the guard trigger fails" 1 "$T" "public_license_guard.sql: \`not in\` list"
++  's.replace("new.license_type not in (\x27owned\x27, \x27cc_by\x27, \x27cc_by_sa\x27)", "new.license_type not in (\x27owned\x27)")'
++edit "$T/supabase/migrations/20261013170000_baseline_2026_10_13.sql" 's.replace("\x27fair_use\x27::\"text\", ", "")'
++expect "a superseded CHECK or guard definition is not compared" 0 "$T"
++
++T="$(tree)"
++edit "$T/$LATEST" 's.replace("\x27public_domain\x27, \x27unknown\x27)", "\x27public_domain\x27, \x27unknown\x27, \x27fair_use\x27)")'
++expect "a CHECK list that differs from the stored flags fails" 1 "$T" "open_licence_values_and_attribution.sql: recipes_license_type_check has"
+ 
+ T="$(tree)"
+-edit "$T/supabase/migrations/20261013170000_baseline_2026_10_13.sql" 's.replace("\x27unknown\x27::\"text\"]", "\x27unknown\x27::\"text\", \x27cc0\x27::\"text\"]")'
+-expect "a CHECK list that differs from the stored flags fails" 1 "$T" "recipes_license_type_check has"
++cat > "$T/supabase/migrations/20991231000000_later_check.sql" <<'SQL'
++alter table public.recipes drop constraint if exists recipes_license_type_check;
++alter table public.recipes add constraint recipes_license_type_check
++  check (license_type in ('cc_by', 'cc_by_sa', 'owned', 'unknown'));
++SQL
++expect "a later migration redefines the CHECK and the registry disagrees" 1 "$T" \
++  "20991231000000_later_check.sql: recipes_license_type_check has ['cc_by', 'cc_by_sa', 'owned', 'unknown']"
+ 
+ T="$(tree)"
+-edit "$T/config/licences/licences.json" 's.replace("\"id\": \"cc0\",\n      \"stored\": false", "\"id\": \"cc0\",\n      \"stored\": true")'
++edit "$T/config/licences/licences.json" 's.replace("\"id\": \"restricted\",\n      \"stored\": false", "\"id\": \"restricted\",\n      \"stored\": true")'
+ python3 "$T/scripts/licences/gen-licence-registry.py" --root "$T" > /dev/null
+ expect "a stored flag the database CHECK does not have fails" 1 "$T" "the SSOT stored set is"
+ 
+diff --git a/scripts/licences/gen-licence-registry.py b/scripts/licences/gen-licence-registry.py
+index 2486622e97..9222e91b74 100755
+--- a/scripts/licences/gen-licence-registry.py
++++ b/scripts/licences/gen-licence-registry.py
+@@ -15,7 +15,10 @@ Usage:
+         # run the check on another tree (the gate's self-test fixtures)
+ 
+ SQL and the Pexels cache filter cannot import a mirror, so --check parses
+-their literal lists (LITERAL_COPIES) and compares them to the SSOT.
++their literal lists and compares them to the SSOT. For SQL it reads the latest
++definition across supabase/migrations/*.sql (by file name) of the
++recipes_license_type_check CHECK and of the recipes_public_license_guard()
++function body. An older, superseded definition is history and is not compared.
+ 
+ Pattern: scripts/flags/gen-ramp-schedule.py, scripts/tiers/gen-tier-registry.py.
+ """
+@@ -37,8 +40,20 @@ GENERATOR = "scripts/licences/gen-licence-registry.py"
+ GATE = "scripts/ci/check-licence-registry.sh"
+ SELF_TEST = "scripts/ci/test-check-licence-registry.sh"
+ 
+-BASELINE_SQL = "supabase/migrations/20261013170000_baseline_2026_10_13.sql"
+-GUARD_SQL = "supabase/migrations/20261116120000_recipes_public_license_guard.sql"
++MIGRATIONS_DIR = "supabase/migrations"
++# The latest definition across the migrations wins: files sort by name, and
++# archived/ and do-not-apply/ are not read (only the top-level *.sql files).
++CHECK_NAME = "recipes_license_type_check"
++GUARD_FN = "public.recipes_public_license_guard"
++# Baseline (pg_dump) form and hand-written form of the CHECK.
++CHECK_RES = (
++    re.compile(r'CONSTRAINT "recipes_license_type_check" CHECK \(\("license_type" = ANY \(ARRAY\[([^\]]*)\]'),
++    re.compile(r"add\s+constraint\s+recipes_license_type_check\s+check\s*\(\s*license_type\s+in\s*\(([^)]*)\)", re.I),
++)
++GUARD_RE = re.compile(
++    r"create\s+or\s+replace\s+function\s+public\.recipes_public_license_guard\(\).*?\bas\s+\$\$(.*?)\$\$",
++    re.I | re.S,
++)
+ IMAGE_FN = "supabase/functions/resolve-recipe-image/index.ts"
+ BACKFILL_SH = "scripts/ops/backfill-recipe-photos.sh"
+ 
+@@ -297,26 +312,41 @@ def check_literal_copies(root: pathlib.Path, d: dict) -> list[str]:
+     """Literal copies that cannot import a mirror, compared to the SSOT."""
+     errors: list[str] = []
+ 
+-    text = read(root, BASELINE_SQL, errors)
+-    if text is not None:
+-        m = re.search(r'CONSTRAINT "recipes_license_type_check" CHECK \(\("license_type" = ANY \(ARRAY\[([^\]]*)\]', text)
+-        if not m:
+-            errors.append(f"{BASELINE_SQL}: recipes_license_type_check not found")
+-        elif quoted_values(m.group(1)) != set(d["stored"]):
+-            errors.append(
+-                f"{BASELINE_SQL}: recipes_license_type_check has {sorted(quoted_values(m.group(1)))}, "
+-                f"the SSOT stored set is {sorted(d['stored'])}"
+-            )
+-
+-    text = read(root, GUARD_SQL, errors)
+-    if text is not None:
+-        lists = re.findall(r"license_type not in \(([^)]*)\)", text)
++    check_def: tuple[str, str] | None = None  # (file, list body) of the latest CHECK
++    guard_def: tuple[str, str] | None = None  # (file, function body) of the latest guard
++    migrations = sorted((root / MIGRATIONS_DIR).glob("*.sql"))
++    if not migrations:
++        errors.append(f"{MIGRATIONS_DIR}: no migration files found")
++    for path in migrations:
++        rel = path.relative_to(root).as_posix()
++        text = read(root, rel, errors)
++        if text is None:
++            continue
++        for rx in CHECK_RES:
++            for m in rx.finditer(text):
++                check_def = (rel, m.group(1))
++        for m in GUARD_RE.finditer(text):
++            guard_def = (rel, m.group(1))
++
++    if check_def is None:
++        errors.append(f"{MIGRATIONS_DIR}: no definition of {CHECK_NAME} found")
++    elif quoted_values(check_def[1]) != set(d["stored"]):
++        errors.append(
++            f"{check_def[0]}: {CHECK_NAME} has {sorted(quoted_values(check_def[1]))} "
++            f"(the latest definition), the SSOT stored set is {sorted(d['stored'])}"
++        )
++
++    if guard_def is None:
++        errors.append(f"{MIGRATIONS_DIR}: no definition of {GUARD_FN}() found")
++    else:
++        lists = re.findall(r"license_type not in \(([^)]*)\)", guard_def[1])
+         if not lists:
+-            errors.append(f"{GUARD_SQL}: no `license_type not in (...)` list found")
++            errors.append(f"{guard_def[0]}: {GUARD_FN}() has no `license_type not in (...)` list")
+         for i, body in enumerate(lists):
+             if quoted_values(body) != set(d["public"]):
+                 errors.append(
+-                    f"{GUARD_SQL}: `not in` list {i + 1} has {sorted(quoted_values(body))}, "
++                    f"{guard_def[0]}: recipes_public_license_guard `not in` list {i + 1} has "
++                    f"{sorted(quoted_values(body))} (the latest definition), "
+                     f"the SSOT public set is {sorted(d['public'])}"
+                 )
+ 
+diff --git a/supabase/functions/_shared/licenceRegistry.generated.ts b/supabase/functions/_shared/licenceRegistry.generated.ts
+index 3cec4ccfcd..dcf50aa287 100644
+--- a/supabase/functions/_shared/licenceRegistry.generated.ts
++++ b/supabase/functions/_shared/licenceRegistry.generated.ts
+@@ -6,7 +6,7 @@
+ // and resolve-recipe-image read it. `_shared` is bundled per function at deploy:
+ // redeploy each function that imports it BY NAME after a change.
+ 
+-export type LicenceId = 'owned' | 'cc_by' | 'cc_by_sa' | 'cc0' | 'public_domain' | 'fair_use' | 'unknown' | 'restricted';
++export type LicenceId = 'owned' | 'cc_by' | 'cc_by_sa' | 'cc0' | 'public_domain' | 'unknown' | 'restricted';
+ 
+ export interface LicenceSpec {
+   readonly id: LicenceId;
+@@ -24,18 +24,17 @@ export const LICENCES: Readonly<Record<LicenceId, LicenceSpec>> = Object.freeze(
+   owned: { id: 'owned', stored: true, edgeLabel: null, redistribution: false, mayBePublic: true, attribution: false, shareAlike: false, name: 'Owned', url: null },
+   cc_by: { id: 'cc_by', stored: true, edgeLabel: 'CC-BY', redistribution: true, mayBePublic: true, attribution: true, shareAlike: false, name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+   cc_by_sa: { id: 'cc_by_sa', stored: true, edgeLabel: 'CC-BY-SA', redistribution: true, mayBePublic: true, attribution: true, shareAlike: true, name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+-  cc0: { id: 'cc0', stored: false, edgeLabel: 'CC0', redistribution: true, mayBePublic: true, attribution: false, shareAlike: false, name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+-  public_domain: { id: 'public_domain', stored: false, edgeLabel: 'public-domain', redistribution: true, mayBePublic: true, attribution: false, shareAlike: false, name: 'Public domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+-  fair_use: { id: 'fair_use', stored: true, edgeLabel: null, redistribution: false, mayBePublic: false, attribution: false, shareAlike: false, name: null, url: null },
++  cc0: { id: 'cc0', stored: true, edgeLabel: 'CC0', redistribution: true, mayBePublic: true, attribution: false, shareAlike: false, name: 'CC0 1.0', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
++  public_domain: { id: 'public_domain', stored: true, edgeLabel: 'public-domain', redistribution: true, mayBePublic: true, attribution: false, shareAlike: false, name: 'Public domain', url: 'https://creativecommons.org/publicdomain/mark/1.0/' },
+   unknown: { id: 'unknown', stored: true, edgeLabel: null, redistribution: false, mayBePublic: false, attribution: false, shareAlike: false, name: null, url: null },
+   restricted: { id: 'restricted', stored: false, edgeLabel: null, redistribution: false, mayBePublic: false, attribution: false, shareAlike: false, name: null, url: null },
+ });
+ 
+ /** The values recipes_license_type_check accepts. */
+-export const STORED_LICENSE_VALUES = ['owned', 'cc_by', 'cc_by_sa', 'fair_use', 'unknown'] as const;
++export const STORED_LICENSE_VALUES = ['owned', 'cc_by', 'cc_by_sa', 'cc0', 'public_domain', 'unknown'] as const;
+ 
+ /** Stored values a public recipes row may carry. */
+-export const PUBLIC_LICENSE_VALUES = ['owned', 'cc_by', 'cc_by_sa'] as const;
++export const PUBLIC_LICENSE_VALUES = ['owned', 'cc_by', 'cc_by_sa', 'cc0', 'public_domain'] as const;
+ 
+ /** Open-licence allowlist labels. Only a host with one of these may skip robots.txt. */
+ export const OPEN_LICENSE_LABELS = ['CC-BY', 'CC-BY-SA', 'CC0', 'public-domain'] as const;
+diff --git a/supabase/functions/scrape-recipe-url/index.ts b/supabase/functions/scrape-recipe-url/index.ts
+index c731a722d2..3b40506380 100644
+--- a/supabase/functions/scrape-recipe-url/index.ts
++++ b/supabase/functions/scrape-recipe-url/index.ts
+@@ -28,7 +28,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+ import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
+ import { robotsTxtValidator, ALLOWLISTED_SOURCES, isOpenLicense, mayBePublic, MAX_CRAWL_DELAY_SECONDS } from '../_shared/robots-txt.ts';
+-import { STORED_LICENSE_VALUES } from '../_shared/licenceRegistry.generated.ts';
++import { LICENCES } from '../_shared/licenceRegistry.generated.ts';
+ import {
+   createSecureHandler,
+   CircuitBreaker,
+@@ -335,14 +335,21 @@ async function parseRecipeFromMarkdown(
+ // corrected against this same live schema on 2026-07-16; this is the write path
+ // catching up.
+ 
+-/** `recipes_license_type_check` — the only values the column accepts (config/licences/licences.json). */
+-const LICENSE_TYPES: ReadonlySet<string> = new Set(STORED_LICENSE_VALUES);
+-
+-/** Map an allowlist license label ("CC-BY-SA") onto the CHECK-allowed set. */
+-function normalizeLicenseType(raw: string | undefined): string {
+-  if (!raw) return 'unknown';
+-  const slug = raw.toLowerCase().replace(/[\s-]+/g, '_');
+-  return LICENSE_TYPES.has(slug) ? slug : 'unknown';
++/**
++ * Open-licence label ("CC-BY-SA") -> stored licence id ("cc_by_sa").
++ * The registry (config/licences/licences.json) holds both, through the
++ * generated mirror. Only a licence that recipes_license_type_check accepts
++ * (`stored`) is in the map.
++ */
++const LICENSE_ID_BY_LABEL: ReadonlyMap<string, string> = new Map(
++  Object.values(LICENCES)
++    .filter((spec) => spec.stored && spec.edgeLabel !== null)
++    .map((spec) => [spec.edgeLabel as string, spec.id]),
++);
++
++/** Map an allowlist licence label onto its stored id; any other label is `unknown`. */
++export function normalizeLicenseType(raw: string | undefined): string {
++  return (raw && LICENSE_ID_BY_LABEL.get(raw)) || 'unknown';
+ }
+ 
+ /**
+diff --git a/supabase/functions/scrape-recipe-url/licensing.test.ts b/supabase/functions/scrape-recipe-url/licensing.test.ts
+index 1c2d7795ba..5468fc8c2a 100644
+--- a/supabase/functions/scrape-recipe-url/licensing.test.ts
++++ b/supabase/functions/scrape-recipe-url/licensing.test.ts
+@@ -1,11 +1,12 @@
+ // A recipe imported from a third-party URL is private to the importing user
+ // for its whole life. A commercial host gets license_type 'unknown', never a
+-// value that implies a grant. Only an owned, cc_by or cc_by_sa row may be
+-// public or approved.
++// value that implies a grant. Only a licence the registry marks mayBePublic
++// (config/licences/licences.json) may be approved.
+ 
+ import { assert, assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
+-import { importLicensing } from "./index.ts";
++import { importLicensing, normalizeLicenseType } from "./index.ts";
+ import { ALLOWLISTED_SOURCES, mayBePublic } from "../_shared/robots-txt.ts";
++import { OPEN_LICENSE_LABELS, STORED_LICENSE_VALUES } from "../_shared/licenceRegistry.generated.ts";
+ 
+ const COMMERCIAL = ["allrecipes.com", "smittenkitchen.com", "tasty.co", "seriouseats.com", "example.com"];
+ 
+@@ -56,3 +57,22 @@ Deno.test("both insert records take their licence fields from importLicensing",
+   // Only importLicensing (its return type and its return value) names license_type.
+   assertEquals((source.match(/license_type:/g) ?? []).length, 2, "no insert record sets license_type by hand");
+ });
++
++Deno.test("each open-licence label maps to its own stored licence id", () => {
++  assertEquals(normalizeLicenseType("CC-BY"), "cc_by");
++  assertEquals(normalizeLicenseType("CC-BY-SA"), "cc_by_sa");
++  assertEquals(normalizeLicenseType("CC0"), "cc0");
++  assertEquals(normalizeLicenseType("public-domain"), "public_domain");
++  for (const label of OPEN_LICENSE_LABELS) {
++    const id = normalizeLicenseType(label);
++    assert(id !== "unknown", label);
++    assert((STORED_LICENSE_VALUES as readonly string[]).includes(id), label);
++    assert(mayBePublic(id), label);
++  }
++});
++
++Deno.test("a label outside the registry is unknown", () => {
++  for (const raw of [undefined, "", "fair-use", "fair_use", "cc-by-nc", "restricted", "unknown"]) {
++    assertEquals(normalizeLicenseType(raw), "unknown", String(raw));
++  }
++});
+diff --git a/supabase/migrations/.migration_count_baseline b/supabase/migrations/.migration_count_baseline
+index dee79f1094..ee977b5ecd 100644
+--- a/supabase/migrations/.migration_count_baseline
++++ b/supabase/migrations/.migration_count_baseline
+@@ -1 +1 @@
+-114
++115
+diff --git a/supabase/migrations/20261128120000_recipes_open_licence_values_and_attribution.sql b/supabase/migrations/20261128120000_recipes_open_licence_values_and_attribution.sql
+new file mode 100644
+index 0000000000..f7d003d86c
+--- /dev/null
++++ b/supabase/migrations/20261128120000_recipes_open_licence_values_and_attribution.sql
+@@ -0,0 +1,192 @@
++-- recipes_open_licence_values_and_attribution (SHE-1416).
++--
++-- NOT APPLIED. Apply by NAME (`recipes_open_licence_values_and_attribution`)
++-- via the Supabase MCP. Do not run any Supabase CLI command. See
++-- supabase/migrations/README.md.
++--
++-- Why: the crawl policy (config/licences/licences.json) allows four open
++-- licences: cc_by, cc_by_sa, cc0 and public_domain. The column CHECK refused
++-- cc0 and public_domain, so the scraper could not store them. The table also
++-- had no attribution column, so the credit line went into source_name.
++--
++-- What this file does:
++--   1. Data change: each row with license_type 'fair_use' moves to 'unknown'.
++--      An import from a commercial host has no licence grant, so 'unknown'
++--      is the true value. The guard trigger is off during this one UPDATE,
++--      so a legacy public row keeps its is_public value (the same rule as
++--      20261116120000: legacy public rows are not checked or changed).
++--   2. recipes_license_type_check accepts cc_by, cc_by_sa, cc0, owned,
++--      public_domain and unknown. It no longer accepts fair_use.
++--   3. New column recipes.attribution: the credit line a licence asks for
++--      (title, author, source URL, licence name and deed URL). Nullable,
++--      1 to 2000 characters. No backfill. source_name keeps the short
++--      source name only.
++--   4. recipes_public_license_guard() lets a cc0 or public_domain row be
++--      public, as it does for owned, cc_by and cc_by_sa. Both licences permit
++--      redistribution. Every other rule stays: never a scrape, never from a
++--      client role, a legacy public row that keeps its licence and source
++--      passes. The trigger is applied in production, so this file is the
++--      only place that changes it. The trigger itself does not change.
++--
++-- SSOT: config/licences/licences.json. Gate: scripts/ci/check-licence-registry.sh
++-- compares the latest CHECK and the latest guard function across the
++-- migrations (this file) with the registry.
++--
++-- RLS: no new policy. The table keeps RLS on and its four policies
++-- (recipes_view, recipes_own_write, recipes_own_update, recipes_own_delete)
++-- are per row, so they cover the new column. The table-wide grants cover it
++-- too. An owner can write attribution only on an own row, and the guard
++-- trigger still stops a client role from making a row public.
++--
++-- Order: apply this file before the scraper deploy that writes attribution,
++-- cc0 or public_domain. Before that, such a write fails.
++--
++-- Revert (only when no row holds cc0 or public_domain):
++--   alter table public.recipes drop column attribution;
++--   alter table public.recipes drop constraint recipes_license_type_check;
++--   alter table public.recipes add constraint recipes_license_type_check
++--     check (license_type in ('cc_by', 'cc_by_sa', 'fair_use', 'owned', 'unknown'));
++--   then run the function body of 20261116120000_recipes_public_license_guard.sql.
++-- The fair_use to unknown data change is not reverted.
++
++-- 1. fair_use rows move to unknown.
++alter table public.recipes disable trigger recipes_public_license_guard;
++
++do $$
++declare
++  v_moved bigint;
++begin
++  update public.recipes
++     set license_type = 'unknown'
++   where license_type = 'fair_use';
++  get diagnostics v_moved = row_count;
++  raise notice 'recipes: % fair_use rows moved to unknown', v_moved;
++end;
++$$;
++
++alter table public.recipes enable trigger recipes_public_license_guard;
++
++-- 2. The licence values the column accepts.
++alter table public.recipes drop constraint if exists recipes_license_type_check;
++alter table public.recipes add constraint recipes_license_type_check
++  check (license_type in ('cc_by', 'cc_by_sa', 'cc0', 'owned', 'public_domain', 'unknown'));
++
++comment on column public.recipes.license_type is
++  'Content licence: cc_by, cc_by_sa, cc0, public_domain (open licences), owned (original), unknown (no grant known). SSOT: config/licences/licences.json.';
++
++-- 3. The credit line.
++alter table public.recipes add column if not exists attribution text
++  constraint recipes_attribution_length check (char_length(attribution) between 1 and 2000);
++
++comment on column public.recipes.attribution is
++  'The credit line the licence asks for: title, author, source URL, licence name and deed URL. NULL when the licence asks for none.';
++
++comment on column public.recipes.source_name is
++  'The short name of the source site or project. The full credit line is in attribution.';
++
++-- 4. The public licence guard.
++create or replace function public.recipes_public_license_guard()
++returns trigger
++language plpgsql
++set search_path = ''
++as $$
++begin
++  if new.is_public is not true then
++    return new;
++  end if;
++
++  -- A public row that stays public with the same licence and source passes.
++  if tg_op = 'UPDATE'
++     and old.is_public is true
++     and old.license_type is not distinct from new.license_type
++     and old.source_type is not distinct from new.source_type then
++    return new;
++  end if;
++
++  if current_user in ('anon', 'authenticated') then
++    raise exception using
++      errcode = '42501',
++      message = 'recipes: a client cannot make a recipe public';
++  end if;
++
++  if new.license_type is null or new.license_type not in ('owned', 'cc_by', 'cc_by_sa', 'cc0', 'public_domain') then
++    raise exception using
++      errcode = '23514',
++      message = 'recipes: a public row needs license_type owned, cc_by, cc_by_sa, cc0 or public_domain';
++  end if;
++
++  if new.source_type = 'scraped' or (tg_op = 'UPDATE' and old.source_type = 'scraped') then
++    raise exception using
++      errcode = '23514',
++      message = 'recipes: a scraped recipe stays private to its importer';
++  end if;
++
++  return new;
++end;
++$$;
++
++comment on function public.recipes_public_license_guard() is
++  'A recipes row becomes public only with license_type owned, cc_by, cc_by_sa, cc0 or public_domain, never as a scrape, never from a client role.';
++
++revoke all on function public.recipes_public_license_guard() from public, anon, authenticated;
++
++-- Probe: each change is in place, or the transaction fails.
++do $$
++declare
++  v_def text;
++  v_src text;
++begin
++  if exists (select 1 from public.recipes where license_type = 'fair_use') then
++    raise exception 'recipes: a fair_use row remains';
++  end if;
++
++  select pg_get_constraintdef(c.oid) into v_def
++    from pg_catalog.pg_constraint c
++   where c.conrelid = 'public.recipes'::regclass
++     and c.conname = 'recipes_license_type_check';
++  if v_def is null
++     or v_def not like '%''cc0''%'
++     or v_def not like '%''public_domain''%'
++     or v_def like '%''fair_use''%' then
++    raise exception 'recipes_license_type_check is wrong: %', v_def;
++  end if;
++
++  if not exists (
++    select 1
++      from pg_catalog.pg_attribute a
++     where a.attrelid = 'public.recipes'::regclass
++       and a.attname = 'attribution'
++       and a.atttypid = 'text'::regtype
++       and not a.attnotnull
++       and not a.attisdropped
++  ) then
++    raise exception 'recipes.attribution is missing or not a nullable text column';
++  end if;
++
++  if not exists (
++    select 1
++      from pg_catalog.pg_constraint c
++     where c.conrelid = 'public.recipes'::regclass
++       and c.conname = 'recipes_attribution_length'
++  ) then
++    raise exception 'recipes_attribution_length is missing';
++  end if;
++
++  select p.prosrc into v_src
++    from pg_catalog.pg_proc p
++   where p.oid = 'public.recipes_public_license_guard()'::regprocedure;
++  if v_src not like '%''public_domain''%' or v_src not like '%''cc0''%' then
++    raise exception 'recipes_public_license_guard does not allow cc0 and public_domain';
++  end if;
++
++  if not exists (
++    select 1
++      from pg_catalog.pg_trigger t
++     where t.tgrelid = 'public.recipes'::regclass
++       and t.tgname = 'recipes_public_license_guard'
++       and t.tgenabled = 'O'
++  ) then
++    raise exception 'trigger recipes_public_license_guard is missing or not enabled';
++  end if;
++end;
++$$;
+diff --git a/supabase/migrations/README.md b/supabase/migrations/README.md
+index 750818600d..a22edb737b 100644
+--- a/supabase/migrations/README.md
++++ b/supabase/migrations/README.md
+@@ -111,6 +111,7 @@
+ > - **`20261123130000_learned_ranker_slate_logging.sql`: APPLIED 2026-11-23 by name (`learned_ranker_slate_logging`, remote version `20261123151734`), on the owner approval (ADR-0042 item 8, learned ranker ticket 2). It adds the nullable columns `surface`, `intent`, `model_version`, `schema_version` and `candidates` (jsonb array, 60 elements or fewer) to `served_recommendations`. It adds the nullable column `cook_history.served_recommendation_id`, with no foreign key, so a queued cook cannot fail. It adds the overload `record_recipe_interaction(uuid, uuid, text, uuid)`, which stores the slate id only when the caller owns that slate. EXECUTE goes to `authenticated` and `service_role`, not `anon`. The 3-argument function does not change. The file ends with a probe. A live check after the apply: the 5 slate columns, the cook column and 2 overloads of `record_recipe_interaction` exist, and the in-file probe passed. `.migration_count_baseline` is 112 with this file counted.
+ > - **`20261126090000_health_check_long_query_client_backends.sql`: APPLIED 2026-11-26 by name (`health_check_long_query_client_backends`, remote version `20261126033047`), on the owner approval.** It restates `hq_internal.run_health_check` and adds `backend_type = 'client backend'` to the long-query read. The Realtime walsender connection then stops the false "Long-running queries" warning. A probe fails the transaction if the filter did not land.
+ > - **`20261125120000_ai_gateway_shadow_pairs_disagreement_fingerprint.sql`: NOT APPLIED.** Apply by name (`ai_gateway_shadow_pairs_disagreement_fingerprint`), on the owner approval. Apply it before you deploy `ai-gateway`. It adds the nullable column `ai_gateway_shadow_pairs.disagreement_fingerprint` (text). The value tells where the candidate answer first differs from the primary, as key names and kinds only. Without the column, each shadow insert logs `ai_gateway.shadow.record_failed`, and the user answer does not change. The shadow slice is 0 by default. `.migration_count_baseline` is 114 with this file counted.
++> - **`20261128120000_recipes_open_licence_values_and_attribution.sql`: NOT APPLIED.** Apply by name (`recipes_open_licence_values_and_attribution`), on the owner approval (SHE-1416), before the scraper deploy that writes `attribution`, `cc0` or `public_domain`. It moves `fair_use` rows to `unknown`, makes `recipes_license_type_check` accept `cc_by`, `cc_by_sa`, `cc0`, `public_domain`, `owned` and `unknown`, adds `recipes.attribution text` (1 to 2000 characters), and lets `cc0` and `public_domain` rows be public in `recipes_public_license_guard()`. No RLS change. The file ends with a probe.
+ > - **Fold of six per-user tables (ticket 21, step G), three files:**
+ >   1. `20261014110100_data_infra_fold_user_tables_backfill.sql`: APPLIED 2026-10-13 by name. It adds two CHECK constraints to `user_setting_flags`, removes the SELECT grant of `posthog_readonly` on that table, and copies the six tables into it. Each of the six held 0 rows at the apply. A probe block checked it before the apply: a text preference is accepted, a record under a reserved key is accepted, a record under a different key returns 23514, and a text value under a reserved key returns 23514.
+ >   2. `20261014110200_data_infra_fold_user_tables_drop.sql`: APPLIED 2026-10-15 by name, on the owner approval. It drops the six tables. Before the apply: prod showed 2 auth users and one app version (0.4.1), the owner confirmed that build reads `user_setting_flags`, and the deployed `dsr-export` and `dsr-delete` name none of the six tables.

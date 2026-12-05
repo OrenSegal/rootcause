@@ -168,8 +168,10 @@ def test_a_missing_sweep_dir_names_the_next_step(tmp_path):
     ):
         out = runner.invoke(app, args)
         assert out.exit_code == 2, out.output
-        assert "not a sweep results directory" in out.output
-        assert "rootcause sweep" in out.output
+        # A long tmp path (macOS) wraps the error panel: join its lines first.
+        text = " ".join(out.output.replace("│", " ").split())
+        assert "not a sweep results directory" in text
+        assert "rootcause sweep" in text
 
 
 def test_help_groups_commands_and_shows_the_first_run():

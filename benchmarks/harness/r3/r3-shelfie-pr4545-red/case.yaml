@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4545-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4545
+start_commit: 40c2bf2c9e0c8d91d0d41a8f21de74621c5ef00b
+fail_commit: bc187ac4fab3df70a0ad585601ca354efa2934e4
+fix_commit: bc187ac4fab3df70a0ad585601ca354efa2934e4
+task_prompt: 'Pull request #4545, "docs(gap-hunt): owner decisions 28-48 and model routing
+  plan", is open from `docs/gap-hunt-owner-decisions-2026-11-11` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 782c5797fcbf8cf84cba76f6e035d7d00fe22376
+branch: docs/gap-hunt-owner-decisions-2026-11-11
+gh_pr:
+  number: 4545
+  title: 'docs(gap-hunt): owner decisions 28-48 and model routing plan'
+  base: dev
+  head: docs/gap-hunt-owner-decisions-2026-11-11
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

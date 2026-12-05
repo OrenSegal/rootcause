@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4478-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4478
+start_commit: bf6dc06fe3edf087ab5bb11c8b57fbf13a3e5064
+fail_commit: e42f4e16be9f1852bd5e004b53d379964f2f2b76
+fix_commit: e42f4e16be9f1852bd5e004b53d379964f2f2b76
+task_prompt: 'Pull request #4478, "fix(website): goshipit P1 accessibility fixes", is open
+  from `fix/goshipit-p1-website` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 7d598b8633b8d13aa1b4fb220e9bf592a9deaee2
+branch: fix/goshipit-p1-website
+gh_pr:
+  number: 4478
+  title: 'fix(website): goshipit P1 accessibility fixes'
+  base: dev
+  head: fix/goshipit-p1-website
+  checks:
+  - name: Edge Function Type Check
+    state: pending
+  - name: Lighthouse CI
+    state: pending

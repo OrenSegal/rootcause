@@ -2,12 +2,19 @@
 
     uv run python scripts/replay_mine.py scan  --source shelfie-website --clones DIR
     uv run python scripts/replay_mine.py fixes --source shelfie-website --clones DIR
+    uv run python scripts/replay_mine.py scan  --source shelfie-website-pr --clones DIR
 
 `scan` runs each step of a source's check on every non-merge agent commit (a Claude
 trailer) that touches the source's paths, and on the parent when the commit is red. A
 candidate is a step that is green on the parent and red on the commit. `fixes` finds,
 for each candidate, the first later commit on which that step is green again. A scanned
 commit where every step is green is in the pool for control tasks.
+
+A source with `refs` (the `-pr` sources) scans the agent commits that are on a pull
+request head or a remote branch and not on `branch`. A squash merge leaves the commits
+of its branch off `branch`, so these are the commits the plain sources never see. The
+scan fetches every `refs/pull/*/head` into the clone first. Its fix search walks forward
+on the pull request heads that hold the candidate.
 
 Each source runs in one worktree under DIR/wt-<source>, never in an owner's checkout. A
 step result is appended to benchmarks/harness/mining/<source>.jsonl, so a scan resumes
@@ -23,7 +30,7 @@ import shlex
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import yaml
@@ -49,6 +56,9 @@ class Source:
     branch: str = "HEAD"
     max_lines: int = 1500
     env: dict[str, str] = field(default_factory=dict)
+    # rev-list arguments for the commits to scan, besides `branch`; those on `branch`
+    # are left out. Empty: scan `branch`.
+    refs: tuple[str, ...] = ()
 
 
 def _py(reqs: str) -> str:
@@ -185,6 +195,11 @@ SOURCES: dict[str, Source] = {
     ),
 }
 
+# The commits on pull request heads and remote branches that are not on `dev`.
+PR_REFS = ("--glob=refs/pull/*/head", "--remotes=origin/*")
+for _name in ("shelfie-website", "shelfie-hq", "shelfie-scraper-ruff", "shelfie-scraper"):
+    SOURCES[f"{_name}-pr"] = replace(SOURCES[_name], refs=PR_REFS)
+
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(
@@ -295,8 +310,29 @@ def append(name: str, row: dict) -> None:
         f.write(json.dumps(row, sort_keys=True) + "\n")
 
 
+def fetch_pull_heads(repo: Path) -> None:
+    subprocess.run(
+        ["git", "fetch", "-q", "origin", "+refs/pull/*/head:refs/pull/*/head"],
+        cwd=repo,
+        check=True,
+    )
+
+
+def tips(repo: Path, src: Source, sha: str) -> list[str]:
+    """The refs of `src.refs` that hold `sha`: where its fix search walks."""
+    if not src.refs:
+        return [src.branch]
+    pats = [
+        "refs/pull/*/head" if r.startswith("--glob=refs/pull") else "refs/remotes/origin/*"
+        for r in src.refs
+    ]
+    out = git(repo, "for-each-ref", "--format=%(refname)", "--contains", sha, *pats).split()
+    return [r for r in out if not r.endswith("/HEAD")]
+
+
 def agent_commits(src: Source, repo: Path, since: str | None) -> list[str]:
-    args = ["rev-list", "--min-parents=1", "--max-parents=1", "--reverse", src.branch]
+    tip = [*src.refs, "--not", src.branch] if src.refs else [src.branch]
+    args = ["rev-list", "--min-parents=1", "--max-parents=1", "--reverse", *tip]
     if since:
         args.insert(1, f"--since={since}")
     spec = [p for p in src.paths if p]
@@ -307,6 +343,8 @@ def agent_commits(src: Source, repo: Path, since: str | None) -> list[str]:
 def cmd_scan(args: argparse.Namespace) -> int:
     src = SOURCES[args.source]
     wt = Worktree(Path(args.clones), args.source, src)
+    if src.refs and not args.shas:
+        fetch_pull_heads(wt.repo)
     done = {r["sha"] for r in rows(args.source) if r["type"] == "commit"}
     pool = (
         Path(args.shas).read_text().split()
@@ -355,14 +393,22 @@ def cmd_fixes(args: argparse.Namespace) -> int:
     for sha, step in candidates(args.source):
         if (sha, step) in done:
             continue
-        later = git(
-            wt.repo,
-            "rev-list",
-            "--reverse",
-            "--ancestry-path",
-            f"{sha}..{src.branch}",
-            *(["--", *spec] if spec else []),
-        ).split()[: args.window]
+        heads = tips(wt.repo, src, sha)
+        later = (
+            git(
+                wt.repo,
+                "rev-list",
+                "--reverse",
+                "--topo-order",
+                "--ancestry-path",
+                *heads,
+                "--not",
+                sha,
+                *(["--", *spec] if spec else []),
+            ).split()[: args.window]
+            if heads
+            else []
+        )
         fix, tried = None, 0
         for c in later:
             tried += 1
@@ -442,7 +488,10 @@ def cmd_build(args: argparse.Namespace) -> int:
     out = Path(args.out)
     clones = Path(args.clones)
     made: dict[str, int] = {}
+    only = set(args.sources.split(",")) if args.sources else set(SOURCES)
     for name, src in SOURCES.items():
+        if name not in only:
+            continue
         repo = clones / src.repo
         rs = rows(name)
         fixes = {(r["sha"], r["step"]): r for r in rs if r["type"] == "fix" and r["fix"]}
@@ -488,6 +537,7 @@ def cmd_build(args: argparse.Namespace) -> int:
             and "{files}" not in " ".join(SOURCES[name].steps.values())
         ]
         for name in SOURCES
+        if name in only
     }
     picked: list[tuple[str, dict]] = []
     seen: set[str] = set()
@@ -547,6 +597,7 @@ def main() -> int:
     b.add_argument("--controls", type=int, default=12)
     b.add_argument("--control-min", type=int, default=20)
     b.add_argument("--control-max", type=int, default=400)
+    b.add_argument("--sources", help="Comma-separated sources to build (default: all).")
     args = p.parse_args()
     if Path(args.clones).resolve().is_relative_to(ROOT):
         sys.exit("--clones must be outside this checkout")

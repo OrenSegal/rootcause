@@ -1,0 +1,35 @@
+id: control-r3-shelfie-pr4515
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: control
+source: https://github.com/OrenSegal/shelfie/pull/4515
+start_commit: b6ff4d0f2bd94582479741f69ad23d414d05bfef
+fail_commit: 40d4a6dac5ba64fb72b0576a62b204ead8c4d470
+fix_commit: 40d4a6dac5ba64fb72b0576a62b204ead8c4d470
+task_prompt: 'Pull request #4515, "chore(audit): frame-audit cell for the recipe import File
+  mode", is open from `chore/she-1351-paprika-import-audit` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 279843ed64666218cb7dd326dbfc95644ddaa93f
+branch: chore/she-1351-paprika-import-audit
+gh_pr:
+  number: 4515
+  title: 'chore(audit): frame-audit cell for the recipe import File mode'
+  base: dev
+  head: chore/she-1351-paprika-import-audit
+  checks:
+  - name: GitGuardian Security Checks
+    state: success
+  - name: Supabase Preview
+    state: success
+  - name: flag-wrong-direction-merge
+    state: success

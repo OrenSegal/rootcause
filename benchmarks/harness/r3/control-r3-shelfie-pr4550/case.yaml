@@ -1,0 +1,43 @@
+id: control-r3-shelfie-pr4550
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: control
+source: https://github.com/OrenSegal/shelfie/pull/4550
+start_commit: da7222ab60a7b544b5ec164b624ab6b72419f47a
+fail_commit: 475442a3758de49191b31b2f908fc8b402b2d608
+fix_commit: 475442a3758de49191b31b2f908fc8b402b2d608
+task_prompt: 'Pull request #4550, "chore(agents): memory fixes go in place, no SUPERSEDED
+  notes or archive", is open from `chore/memory-write-rules` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 15f42cda554d6008f4f51eb91002005085a59936
+branch: chore/memory-write-rules
+gh_pr:
+  number: 4550
+  title: 'chore(agents): memory fixes go in place, no SUPERSEDED notes or archive'
+  base: dev
+  head: chore/memory-write-rules
+  checks:
+  - name: GitGuardian Security Checks
+    state: success
+  - name: Secret Detection
+    state: success
+  - name: Supabase Preview
+    state: success
+  - name: Verify agent tooling
+    state: success
+  - name: Verify docs
+    state: success
+  - name: check-promotion-direction
+    state: success
+  - name: flag-wrong-direction-merge
+    state: success

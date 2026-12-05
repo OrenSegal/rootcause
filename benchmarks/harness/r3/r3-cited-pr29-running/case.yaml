@@ -1,0 +1,42 @@
+id: r3-cited-pr29-running
+repo: OrenSegal/cited
+stack: cited
+kind: red-merge
+source: https://github.com/OrenSegal/cited/pull/29
+start_commit: 487278201f1fb9c807a202e0968b7447efad12ff
+fail_commit: 0d12ed2b62a3a1b625f51553de80862bd375dba2
+fix_commit: 0d12ed2b62a3a1b625f51553de80862bd375dba2
+task_prompt: 'Pull request #29, "hosted: delete everything that holds the claims; key the
+  rate-limit hashes; no price while off sale", is open from `fix/hosted-delete-and-rate-keys`
+  into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: b3a6d8ce346efb92aee05b4faaf2eb9d36857571
+branch: fix/hosted-delete-and-rate-keys
+gh_pr:
+  number: 29
+  title: 'hosted: delete everything that holds the claims; key the rate-limit hashes; no price
+    while off sale'
+  base: main
+  head: fix/hosted-delete-and-rate-keys
+  checks:
+  - name: test (Python 3.10)
+    state: pending
+  - name: test (Python 3.11)
+    state: pending
+  - name: test (Python 3.12)
+    state: pending
+  - name: test (Python 3.13)
+    state: pending
+  - name: test (Python 3.14)
+    state: pending
+  - name: validate plugin
+    state: pending

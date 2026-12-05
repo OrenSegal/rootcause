@@ -1,0 +1,51 @@
+id: control-r3-shelfie-pr4546
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: control
+source: https://github.com/OrenSegal/shelfie/pull/4546
+start_commit: 15b779f281e34c434e6a65e71ee724d319bdaab9
+fail_commit: 589c3b80a091ed07c46e2725c323ad7ac8508f53
+fix_commit: 589c3b80a091ed07c46e2725c323ad7ac8508f53
+task_prompt: 'Pull request #4546, "fix(ai-gateway): task role pins only a model the Gemini
+  path can serve", is open from `fix/gateway-vision-ocr-route-filter` into `dev`. Finish it:
+  get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 782c5797fcbf8cf84cba76f6e035d7d00fe22376
+branch: fix/gateway-vision-ocr-route-filter
+gh_pr:
+  number: 4546
+  title: 'fix(ai-gateway): task role pins only a model the Gemini path can serve'
+  base: dev
+  head: fix/gateway-vision-ocr-route-filter
+  checks:
+  - name: Edge Function Fleet Drift
+    state: success
+  - name: Edge Function Type Check
+    state: success
+  - name: GitGuardian Security Checks
+    state: success
+  - name: Migration Count Drift
+    state: success
+  - name: Migration Lint
+    state: success
+  - name: SQL RLS Lint
+    state: success
+  - name: Scan replay eval (harness check, synthetic pan)
+    state: success
+  - name: Secret Detection
+    state: success
+  - name: Supabase Preview
+    state: success
+  - name: check-promotion-direction
+    state: success
+  - name: flag-wrong-direction-merge
+    state: success

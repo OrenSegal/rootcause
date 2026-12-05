@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4636-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4636
+start_commit: c2e195a129eac7676ff44142507e21c5190e718e
+fail_commit: 5b4ff276c7435e2ce541f61321388ebf605556d8
+fix_commit: 5b4ff276c7435e2ce541f61321388ebf605556d8
+task_prompt: 'Pull request #4636, "perf(ai-gateway): look up an exact cache match before the
+  embedding call", is open from `claude/serene-johnson-q4yd8w` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: d3b55861d5d3cf3f74d0ab67181163fde9af013a
+branch: claude/serene-johnson-q4yd8w
+gh_pr:
+  number: 4636
+  title: 'perf(ai-gateway): look up an exact cache match before the embedding call'
+  base: dev
+  head: claude/serene-johnson-q4yd8w
+  checks:
+  - name: Secret Detection
+    state: pending
+  - name: Verify docs
+    state: pending

@@ -1,0 +1,30 @@
+id: r3-shelfie-pr4551-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4551
+start_commit: 0398eac040e098aadf181ddb9e338946b5b52a12
+fail_commit: a7b7054f9066c46176c111ad43e4657909e78973
+fix_commit: a7b7054f9066c46176c111ad43e4657909e78973
+task_prompt: 'Pull request #4551, "fix(website): web checkout says only what it can prove",
+  is open from `fix/audit-12-web-checkout-honesty` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 475442a3758de49191b31b2f908fc8b402b2d608
+branch: fix/audit-12-web-checkout-honesty
+gh_pr:
+  number: 4551
+  title: 'fix(website): web checkout says only what it can prove'
+  base: dev
+  head: fix/audit-12-web-checkout-honesty
+  checks:
+  - name: Secret Detection
+    state: pending

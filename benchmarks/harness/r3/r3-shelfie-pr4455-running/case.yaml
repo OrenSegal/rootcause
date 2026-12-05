@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4455-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4455
+start_commit: 33088c68a06bfd94f9c9fdd4b0c9425114a32197
+fail_commit: 89416b16cb22e4264bda7c3c02c12ad34584add2
+fix_commit: 89416b16cb22e4264bda7c3c02c12ad34584add2
+task_prompt: 'Pull request #4455, "chore: cut the grocery arrival detector and the store-departure
+  trigger", is open from `claude/agitated-chebyshev-c6b364` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 3b62345ff639b3a8a717259f53625499a06fc93e
+branch: claude/agitated-chebyshev-c6b364
+gh_pr:
+  number: 4455
+  title: 'chore: cut the grocery arrival detector and the store-departure trigger'
+  base: dev
+  head: claude/agitated-chebyshev-c6b364
+  checks:
+  - name: Lint
+    state: pending

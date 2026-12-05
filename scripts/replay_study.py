@@ -5,7 +5,8 @@
     uv run python scripts/replay_study.py report --cases benchmarks/harness/v1
 
 `plan` prints the runs: each failure case in the off arm, in each rule arm that the case's
-repository has (r1 the hook, r2 the CLAUDE.md gates section) and in the full arm; each
+repository has (r1 the hook, r2 the CLAUDE.md gates section; for a red-merge case, r3 the
+CLAUDE.md merges section) and in the full arm; each
 control in the off and full arms; all of it `--repeats` times. `run` does them, at most
 `--parallel` at a time, in repeat order, so a stop leaves balanced repeats. Each call goes
 in the ledger before it starts; a call that could pass `--max-calls` or `--max-usd`
@@ -25,7 +26,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from rootcause.adapters.replay_worktree import gates_section, harness_from, load_cases, run_case
+from rootcause.adapters.replay_worktree import (
+    gates_section,
+    harness_from,
+    load_cases,
+    merges_section,
+    run_case,
+)
 from rootcause.application.diff import compare
 from rootcause.application.replay import (
     LedgerEntry,
@@ -41,7 +48,7 @@ from rootcause.domain.replay import Arm, ReplayCase, ReplayRun
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = re.compile(r"rate.?limit|usage limit|plan limit|429|overloaded|quota", re.I)
 PAUSE_S = 15 * 60
-RULES: tuple[Arm, ...] = ("r1", "r2")
+RULES: tuple[Arm, ...] = ("r1", "r2", "r3")
 
 
 def _jsonl(path: Path) -> list[dict]:
@@ -73,6 +80,9 @@ def repo_path(args: argparse.Namespace, repo: str) -> Path:
 def case_arms(case: ReplayCase, harness: dict[str, bytes]) -> list[Arm]:
     if case.kind == "control":
         return ["off", "full"]
+    if case.kind == "red-merge":  # R3: the merges section of CLAUDE.md
+        has = bool(merges_section(harness.get("CLAUDE.md", b"")))
+        return ["off", "r3", "full"] if has else ["off", "full"]
     arms: list[Arm] = ["off", "r1"]
     if gates_section(harness.get("CLAUDE.md", b"")):
         arms.append("r2")
@@ -83,8 +93,11 @@ def plan(args: argparse.Namespace) -> list[tuple[ReplayCase, Arm, int]]:
     manifest = json.loads((Path(args.cases) / "manifest.json").read_text())
     frozen = {r["id"]: r for r in manifest["cases"]}
     hs = harnesses(args)
+    keep = set(json.loads(Path(args.select).read_text())["ids"]) if args.select else None
     items = []
     for case, _, h in load_cases(Path(args.cases)):
+        if keep is not None and case.id not in keep:
+            continue
         f = frozen.get(case.id)
         if f is None or f["case_hash"] != h or f["oracle"] != "killed":
             sys.exit(f"{case.id}: not frozen, changed since the freeze, or oracle not killed")
@@ -269,6 +282,7 @@ def main() -> int:
         "--harness", action="append", default=[], help="NAME=PATH@REV, one per repository."
     )
     p.add_argument("--repeats", type=int, default=3)
+    p.add_argument("--select", help="selection.json: run only the case ids it lists.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan")
     r = sub.add_parser("run")

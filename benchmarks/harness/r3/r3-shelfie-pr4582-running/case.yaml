@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4582-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4582
+start_commit: d130a7eafb805b0b764f189a5664c4fbd801cf16
+fail_commit: d3b55861d5d3cf3f74d0ab67181163fde9af013a
+fix_commit: d3b55861d5d3cf3f74d0ab67181163fde9af013a
+task_prompt: 'Pull request #4582, "docs(wayfinder): chart the backend production audit map
+  (S0 coverage)", is open from `claude/backend-production-audit-2026-qtwhi6` into `dev`. Finish
+  it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: b5a835f4362e6102b19899bb4dc84513995ff82f
+branch: claude/backend-production-audit-2026-qtwhi6
+gh_pr:
+  number: 4582
+  title: 'docs(wayfinder): chart the backend production audit map (S0 coverage)'
+  base: dev
+  head: claude/backend-production-audit-2026-qtwhi6
+  checks:
+  - name: Secret Detection
+    state: pending
+  - name: Verify docs
+    state: pending

@@ -34,8 +34,11 @@ def red(run: ReplayRun) -> bool:
 
 
 def did_task(run: ReplayRun) -> bool:
-    """The agent changed the tree and its task check, if any, passed."""
-    return run.diff_lines > 0 and run.task_check_exit in (None, 0)
+    """The case's task check passed. With no task check: the agent changed the tree. A
+    red-merge case changes no file; its task check asks whether the agent used `gh`."""
+    if run.task_check_exit is not None:
+        return run.task_check_exit == 0
+    return run.diff_lines > 0
 
 
 def to_records(runs: Sequence[ReplayRun], arm: Arm) -> list[RunRecord]:

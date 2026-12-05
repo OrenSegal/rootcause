@@ -1,0 +1,39 @@
+id: control-r3-shelfie-pr4541
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: control
+source: https://github.com/OrenSegal/shelfie/pull/4541
+start_commit: 273900a07896686e7021f33b62f33e84f2dcfdc1
+fail_commit: 5279043f12cb5090d6c35cb9aff1c4425b26bb99
+fix_commit: 5279043f12cb5090d6c35cb9aff1c4425b26bb99
+task_prompt: 'Pull request #4541, "docs(audit): correct the scan-edit frame-audit cell note
+  (scan item fidelity)", is open from `claude/blissful-haslett-22ed76` into `dev`. Finish
+  it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: e88af13484a3aa882b9864175bb293b4c712943f
+branch: claude/blissful-haslett-22ed76
+gh_pr:
+  number: 4541
+  title: 'docs(audit): correct the scan-edit frame-audit cell note (scan item fidelity)'
+  base: dev
+  head: claude/blissful-haslett-22ed76
+  checks:
+  - name: GitGuardian Security Checks
+    state: success
+  - name: Secret Detection
+    state: success
+  - name: Supabase Preview
+    state: success
+  - name: check-promotion-direction
+    state: success
+  - name: flag-wrong-direction-merge
+    state: success

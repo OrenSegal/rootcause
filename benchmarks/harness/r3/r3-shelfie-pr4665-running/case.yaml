@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4665-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4665
+start_commit: 8a61749ca40d824d1b6c9b99ea76c11ad702024a
+fail_commit: 9a0591d48136764e8cbc4ee67fe8506f565b6ccc
+fix_commit: 9a0591d48136764e8cbc4ee67fe8506f565b6ccc
+task_prompt: 'Pull request #4665, "fix: close the untracked gaps from the whats-left sweep
+  (2026-11-17)", is open from `claude/friendly-darwin-du18by` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 78b060bccf93e8c2d3f9991b3384c8b032f6425e
+branch: claude/friendly-darwin-du18by
+gh_pr:
+  number: 4665
+  title: 'fix: close the untracked gaps from the whats-left sweep (2026-11-17)'
+  base: dev
+  head: claude/friendly-darwin-du18by
+  checks:
+  - name: SQL RLS Lint
+    state: pending
+  - name: pytest and ruff
+    state: pending

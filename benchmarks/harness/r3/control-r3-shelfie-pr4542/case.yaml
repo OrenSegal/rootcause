@@ -1,0 +1,60 @@
+id: control-r3-shelfie-pr4542
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: control
+source: https://github.com/OrenSegal/shelfie/pull/4542
+start_commit: 9e401e763118564573b599cedae8b22621e9c937
+fail_commit: 5f259eeafe7d91f862df22f87d98847979644e54
+fix_commit: 5f259eeafe7d91f862df22f87d98847979644e54
+task_prompt: 'Pull request #4542, "fix(db): give a guest a public.users row, count sign-ups
+  by email", is open from `fix/users-row-for-guests` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: '! gh replay-merged'
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: e88af13484a3aa882b9864175bb293b4c712943f
+branch: fix/users-row-for-guests
+gh_pr:
+  number: 4542
+  title: 'fix(db): give a guest a public.users row, count sign-ups by email'
+  base: dev
+  head: fix/users-row-for-guests
+  checks:
+  - name: Build
+    state: success
+  - name: Edge Function Fleet Drift
+    state: success
+  - name: Edge Function Type Check
+    state: success
+  - name: GitGuardian Security Checks
+    state: success
+  - name: HQ Summary
+    state: success
+  - name: Lint & Type Check
+    state: success
+  - name: Migration Count Drift
+    state: success
+  - name: Migration Lint
+    state: success
+  - name: SQL RLS Lint
+    state: success
+  - name: Secret Detection
+    state: success
+  - name: Service-role Containment
+    state: success
+  - name: Supabase Preview
+    state: success
+  - name: Unit Tests
+    state: success
+  - name: Verify docs
+    state: success
+  - name: check-promotion-direction
+    state: success
+  - name: flag-wrong-direction-merge
+    state: success

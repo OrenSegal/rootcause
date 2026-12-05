@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4475-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4475
+start_commit: 674d38be77efc6acb94bc8ca6c66e25be8a73223
+fail_commit: 7d598b8633b8d13aa1b4fb220e9bf592a9deaee2
+fix_commit: 7d598b8633b8d13aa1b4fb220e9bf592a9deaee2
+task_prompt: 'Pull request #4475, "SHE-954: Replace implicit state machines with ActionState",
+  is open from `claude/implicit-state-machines-audit-f3y48c` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 0c1fb5b2ff16804ce224e680e5f657581e3829af
+branch: claude/implicit-state-machines-audit-f3y48c
+gh_pr:
+  number: 4475
+  title: 'SHE-954: Replace implicit state machines with ActionState'
+  base: dev
+  head: claude/implicit-state-machines-audit-f3y48c
+  checks:
+  - name: GitGuardian Security Checks
+    state: pending

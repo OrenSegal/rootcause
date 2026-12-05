@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4461-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4461
+start_commit: 01c7813776e341511a8135d0abebcfafe5c491ea
+fail_commit: e7de3a7c9c5737cd75f14e8d2c24cb802da7ea9a
+fix_commit: e7de3a7c9c5737cd75f14e8d2c24cb802da7ea9a
+task_prompt: 'Pull request #4461, "fix: remove five URL force unwraps and add moat and launch
+  gap audit", is open from `fix/url-force-unwraps-moat-audit` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: de1f9c10e2d0d8a56830b780c9f08c95ef889a26
+branch: fix/url-force-unwraps-moat-audit
+gh_pr:
+  number: 4461
+  title: 'fix: remove five URL force unwraps and add moat and launch gap audit'
+  base: dev
+  head: fix/url-force-unwraps-moat-audit
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Xcode Build
+    state: failure

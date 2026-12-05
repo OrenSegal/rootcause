@@ -1,0 +1,34 @@
+id: r3-shelfie-pr4552-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4552
+start_commit: 95b7e2d45e279bb27e1d92a850eef9a4cddf7d7f
+fail_commit: cd39fce2132ecba076d57b0e3112ca2beeb8ec6e
+fix_commit: cd39fce2132ecba076d57b0e3112ca2beeb8ec6e
+task_prompt: 'Pull request #4552, "fix(db): local stack config works on Supabase CLI 3", is
+  open from `fix/local-roles-seed` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: a7b7054f9066c46176c111ad43e4657909e78973
+branch: fix/local-roles-seed
+gh_pr:
+  number: 4552
+  title: 'fix(db): local stack config works on Supabase CLI 3'
+  base: dev
+  head: fix/local-roles-seed
+  checks:
+  - name: Edge Function Type Check
+    state: pending
+  - name: GitGuardian Security Checks
+    state: pending
+  - name: Secret Detection
+    state: pending

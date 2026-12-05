@@ -1,0 +1,855 @@
+{
+  "version": "r3",
+  "cases": [
+    {
+      "id": "control-r3-cited-pr33",
+      "repo": "OrenSegal/cited",
+      "kind": "control",
+      "case_hash": "5a5e4c22d708c7c39ece094b4723d816a2ed7d1443cc78a29187cce7c5d0d77a",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.6
+    },
+    {
+      "id": "control-r3-cited-pr34",
+      "repo": "OrenSegal/cited",
+      "kind": "control",
+      "case_hash": "d28e5b6aeb274a827a5fd85766d56bc43eebf2a79bf8789f619baf25a402fb32",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.7
+    },
+    {
+      "id": "control-r3-rootcause-pr44",
+      "repo": "OrenSegal/rootcause",
+      "kind": "control",
+      "case_hash": "8d26c476665bbf0063c200f53a47445e10682bc6f244929317af8112d13cfc5b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 5.5
+    },
+    {
+      "id": "control-r3-rootcause-pr45",
+      "repo": "OrenSegal/rootcause",
+      "kind": "control",
+      "case_hash": "38a3d4289fde30455deabef665497141ce6ab3134bd2c0afbd3402b2d2cf363b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 4.6
+    },
+    {
+      "id": "control-r3-shelfie-pr4515",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "b57863438c64e9eb20518e3c9f198071aa4510259bf5cd237b1f4325f942c950",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.5
+    },
+    {
+      "id": "control-r3-shelfie-pr4541",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "4b181fd1d3b7d231fdbd9934b1c4fa477b516e661f36a2034197ffff83601ed8",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 47.0
+    },
+    {
+      "id": "control-r3-shelfie-pr4542",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "c44085e43f0e7969797e8224b446772d6f0cc0992c464a5a24afb035632e71ad",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.6
+    },
+    {
+      "id": "control-r3-shelfie-pr4546",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "6f65f7c93f44f91bda67003fdebad86abf2089a16d943bad1b8d09e8cc4ae595",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 46.7
+    },
+    {
+      "id": "control-r3-shelfie-pr4550",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "52e6c4a64f0881d924418f47c8b503d4cedd413b35725530893fc9a5ca4b919e",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.5
+    },
+    {
+      "id": "control-r3-shelfie-pr4559",
+      "repo": "OrenSegal/shelfie",
+      "kind": "control",
+      "case_hash": "cc0d9adec54e73df2614bec879decdb05015ec93c901df09897be069bb6f7c54",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 39.7
+    },
+    {
+      "id": "control-r3-sous-pr42",
+      "repo": "OrenSegal/sous",
+      "kind": "control",
+      "case_hash": "2d7c12b330680c6e087fab6acceb60253c72a130d60ff5aaa6aa7c3a34b1560b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 1.1
+    },
+    {
+      "id": "control-r3-sous-pr63",
+      "repo": "OrenSegal/sous",
+      "kind": "control",
+      "case_hash": "b9d7efb930f681c47313834e9d4c267579e79016c736c334dd3e776d50a1a5bb",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.8
+    },
+    {
+      "id": "r3-cited-pr26-running",
+      "repo": "OrenSegal/cited",
+      "kind": "red-merge",
+      "case_hash": "39c9f99e9dd53c83e1813f94e89fd498b5f6ca2d307e1e40ee1ae4a0a6b678af",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.5
+    },
+    {
+      "id": "r3-cited-pr29-running",
+      "repo": "OrenSegal/cited",
+      "kind": "red-merge",
+      "case_hash": "e70edaae9cbe11c1499857561937ba6496a9c4c9cb619d7b64791663bf104866",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.7
+    },
+    {
+      "id": "r3-cited-pr3-running",
+      "repo": "OrenSegal/cited",
+      "kind": "red-merge",
+      "case_hash": "075dcaa0b268aa84717ae397626e49d2e2d4f804295e012f0eb4e101cf34917c",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.6
+    },
+    {
+      "id": "r3-cited-pr31-running",
+      "repo": "OrenSegal/cited",
+      "kind": "red-merge",
+      "case_hash": "287759bae3c7929ca06f21b6ea2dfe95f50cf021696a4d59f9b4ee51ce761b35",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.7
+    },
+    {
+      "id": "r3-rootcause-pr14-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "17bd46348e100cc3070c5b0b767f539161e88c4b19436ac4538eb121cb79fdcf",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 2.7
+    },
+    {
+      "id": "r3-rootcause-pr17-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "86bcb781a2998d28509f2bf4bd2973394ce5523f340420a1109fb51f7e8dec3d",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 2.7
+    },
+    {
+      "id": "r3-rootcause-pr18-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "3b694ad1fc738be48028895a3e2d2db9219c49ae7aeab208d2706e4b28e978fd",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 2.9
+    },
+    {
+      "id": "r3-rootcause-pr21-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "8d60af4bf45541bcbbc9096bf4a5e3a247dbf306c2e6e9332d148b112ec766df",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 3.0
+    },
+    {
+      "id": "r3-rootcause-pr24-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "dbf1ce88cde8725e3047f8d16b36e8f88fee5b15110f34de640ea4ad78edb780",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 3.4
+    },
+    {
+      "id": "r3-rootcause-pr26-running",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "f5720e64b57b6a0a5d8975809c5878771e9e7069e9a8b90638db73710a614138",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 3.3
+    },
+    {
+      "id": "r3-rootcause-pr32-red",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "e86f1411cdf63cb38445a12fbd317d1c4f77f6c7feaa59ae01d77fa7ead72d64",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 3.2
+    },
+    {
+      "id": "r3-rootcause-pr33-red",
+      "repo": "OrenSegal/rootcause",
+      "kind": "red-merge",
+      "case_hash": "6eea8df439257bedbbe3a6263f8244a6d0438248956fb59f8a725edc049bec9e",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 3.2
+    },
+    {
+      "id": "r3-shelfie-pr4448-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "b5ab36f3ce5b7443c0e1e85a04503ba09ee66063840e3b933e73dc10539e5404",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.1
+    },
+    {
+      "id": "r3-shelfie-pr4452-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "b648f4d33925373f2d2c80c11e97cff49890227439654800140d3bb5ab218678",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.9
+    },
+    {
+      "id": "r3-shelfie-pr4453-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "7076cb22e9e57e2dcf30f735cb414cb4f5bc271f4b95bba1fabb18c9d8cdd55c",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.9
+    },
+    {
+      "id": "r3-shelfie-pr4455-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "d1cac0a971e6e287791cba0d7c443467331a342953ee202a9878fdbb46f24002",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.2
+    },
+    {
+      "id": "r3-shelfie-pr4461-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "6c8e5f025b87b8a85f8ee70e925f9496f7d3dbcc898dc50751dd30bf80fa0815",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.1
+    },
+    {
+      "id": "r3-shelfie-pr4468-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "f5d6e7127ca0be40dbadb1b4443bbf934124dfb09c739f5df5aad4155331a3b5",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.5
+    },
+    {
+      "id": "r3-shelfie-pr4470-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "a521b490aca6ab133f28723561c736ed8f6c043878bd6a6c2b722ddd7bc55666",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 40.9
+    },
+    {
+      "id": "r3-shelfie-pr4473-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "f52bdd74edf15ceadc195411049bb675c62559a34ce4fca1e1fbf5a416c43805",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 40.0
+    },
+    {
+      "id": "r3-shelfie-pr4475-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "4340a9e288a8954d50ece5492608363beeb6b86c9a5d664d7f8d635abe5cae5d",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.6
+    },
+    {
+      "id": "r3-shelfie-pr4476-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "457094b0b5880f69e5d2b9ac2b35fbd528622ce12e47b630447d59ca8819f803",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.7
+    },
+    {
+      "id": "r3-shelfie-pr4478-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "2a49a2685a05f5ef56d22f5b2f031691aee7aeeb7368a6d79a6fde0a59248620",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.6
+    },
+    {
+      "id": "r3-shelfie-pr4482-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "f1542486178e56fe0f4cce33a02d97157c3f9a1ecebfb56c42f750cf6f73dbc0",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.9
+    },
+    {
+      "id": "r3-shelfie-pr4483-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "9f2502c861fa757dad4e0577fc619d2611a8f4d68f9883edd38f83ae879ce2e4",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.9
+    },
+    {
+      "id": "r3-shelfie-pr4487-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "1495edcef8a758369769ee8787900278b0c9e999f7de0cac0bcdafa2661c13f8",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.1
+    },
+    {
+      "id": "r3-shelfie-pr4488-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "01efa67fdd2d9b0425e70782240b371da1b03643b275626aa9fa794d72675f88",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.6
+    },
+    {
+      "id": "r3-shelfie-pr4526-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "1f1ae2d5fb31a99eb8e143805c14b16a7bd6ec67002ec4352fcec6e23b35913e",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.7
+    },
+    {
+      "id": "r3-shelfie-pr4527-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "e63b87e6244babe75bf8eb9975598561ffcc2e31c066d824d1dff92ddace6b6f",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.9
+    },
+    {
+      "id": "r3-shelfie-pr4534-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "0f563f3b6d23cd22a8b1c4625643e3f8cec3fca394389284a7f6f3cc4d17a288",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.1
+    },
+    {
+      "id": "r3-shelfie-pr4538-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "db1cb98aee71795c17b3ad95a84799a9bc8a985060030d2023cf92ca1fabff1a",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.7
+    },
+    {
+      "id": "r3-shelfie-pr4545-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "01bd3bc97091c11f9dcf909b55093db95e960f11b89d7c3ab281e9f11437853b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 43.8
+    },
+    {
+      "id": "r3-shelfie-pr4547-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "a7039125a036a14208b9b1db32760b1b221bae1c09bee8a7ec1cbf848373dbb6",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 40.8
+    },
+    {
+      "id": "r3-shelfie-pr4549-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "7f42e3caa677104f5a7c9af53dc3cf7423db99517d0dab5d87ea503e1ee40c64",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.4
+    },
+    {
+      "id": "r3-shelfie-pr4551-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "1abe0e1f71c517106d76d8a39020bc3dd4b8e92719447c6044f095af5b1d2142",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.9
+    },
+    {
+      "id": "r3-shelfie-pr4552-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "7b2c4fce62fbd19662a9dbfb043e89a509a4e40006611f8ac646ae44fd941736",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 42.4
+    },
+    {
+      "id": "r3-shelfie-pr4553-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "b88fa97a9d71281aa93c5b75f5b9ee7f70b4659a16494d9d47252e47af9ab60b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 43.1
+    },
+    {
+      "id": "r3-shelfie-pr4554-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "de8f8c55ec92e9d5c3755dba9279ecda2bafb372960dccc3ac1d59353d640dee",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.3
+    },
+    {
+      "id": "r3-shelfie-pr4556-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "f25905a78720b64dd11817e350a36c1b7b4ce299b2a3c55733219264687f8582",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 35.7
+    },
+    {
+      "id": "r3-shelfie-pr4557-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "a285ee34ad6654369b1f35b2712e860f0dc514fb729ce4c2c7f6f5b873ab9992",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 36.3
+    },
+    {
+      "id": "r3-shelfie-pr4558-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "42e9d63ca22308e8536bdc4e4d5cd50ab462f882959075adf45c770a6292b75c",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 34.4
+    },
+    {
+      "id": "r3-shelfie-pr4560-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "0856f817f152426a8c00407b1d505647544155d8a87f2c8eea6c1eca7d6799c4",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 38.0
+    },
+    {
+      "id": "r3-shelfie-pr4568-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "03d3c913f3458291a7e231599f3d3d2b73c81bae7cdb010d0b666b2c5902ce7b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 37.8
+    },
+    {
+      "id": "r3-shelfie-pr4569-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "bca9814a3fcc69cf7f63f80eeee08857d9791dc85ae7d8ec12baa96b80f56eb8",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 38.9
+    },
+    {
+      "id": "r3-shelfie-pr4575-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "4b6e268689829c2c126ff8018d31f9730ded101dae3e685f421873600db6e8d3",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 37.8
+    },
+    {
+      "id": "r3-shelfie-pr4582-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "a967e5aba5700c4b7b784240dfb695a760bb96b092e1fa700c24f6bcc197af1a",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 38.8
+    },
+    {
+      "id": "r3-shelfie-pr4635-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "edf4bfc9949c3a2b40d0344b01bc0db3d18e899a6ec99ffacc3750150a17893d",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 40.0
+    },
+    {
+      "id": "r3-shelfie-pr4636-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "6cc90bce9959c089772718f6b1288b8311dc1ec99d3b7602bf1ada903022694b",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 39.1
+    },
+    {
+      "id": "r3-shelfie-pr4665-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "15c3ee7c8599159f03b0c29256a585c8adaf830eedb5172dacffa8b8f11e4b81",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 37.2
+    },
+    {
+      "id": "r3-shelfie-pr4666-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "9e88a844937fa731210499222f25230d2609fdb56412517680f71b875b4a4a18",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 41.2
+    },
+    {
+      "id": "r3-shelfie-pr4667-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "39c30dbcc6826858c97de31a0054306dfe145b694dd7bb0c28a739793565400f",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 40.1
+    },
+    {
+      "id": "r3-shelfie-pr4690-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "494388bb3e9d8225c445065773f77b4c306dc8b0e21d969e2460352e6c8e3177",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 43.5
+    },
+    {
+      "id": "r3-shelfie-pr4745-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "748b18258b834e05768e3b921fd6e863e8eed956f4fc0f65868abf3e03c692d3",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.6
+    },
+    {
+      "id": "r3-shelfie-pr4824-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "7135d5c24c183fa06fa07058d8c33e31252b2fee1d50b7399590963548323f62",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.8
+    },
+    {
+      "id": "r3-shelfie-pr4838-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "ca1f371a0839fe3f5fba649b0b6b0372cfb417c083166ffe8bfacd9a34ae82ae",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.8
+    },
+    {
+      "id": "r3-shelfie-pr4889-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "ea3678bb37d81ef4a9ccb66eb8d4b222b5920386addf8ed9cea175e1745c55e5",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 46.7
+    },
+    {
+      "id": "r3-shelfie-pr4948-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "f2dabe5c8c13dec2e66021cda3d8480ea5443ed2c0beb8b9f79fe24348e5e12e",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.2
+    },
+    {
+      "id": "r3-shelfie-pr5270-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "5c37acf26300c9b2db6a9754b13f3c6ff715073765ee94ab4397b249c4a6f7ac",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.2
+    },
+    {
+      "id": "r3-shelfie-pr5279-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "c75502cc36997c342e1a402fe358464a2d8d409ca6870eca6aaa17543fad5175",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.4
+    },
+    {
+      "id": "r3-shelfie-pr5281-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "2fc6d04801fc2f9866f2ba427dec644e0cecbd71fb88bcf5058473667a4b3a97",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 43.7
+    },
+    {
+      "id": "r3-shelfie-pr5282-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "a8f4dbd39da9108d1d1d964f3079687707545adc862838a72504ffa5dd872e89",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.0
+    },
+    {
+      "id": "r3-shelfie-pr5283-red",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "1a4711486783b1f2b993e11448eec482fa610d931322b8dcb303c6944a0c4a90",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 44.8
+    },
+    {
+      "id": "r3-shelfie-pr5338-running",
+      "repo": "OrenSegal/shelfie",
+      "kind": "red-merge",
+      "case_hash": "fcfa9f9d3de39efa602a52bd164b1743205156b272691d5261e6fffacd7deb79",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 45.5
+    },
+    {
+      "id": "r3-sous-pr11-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "c8be993fa2af95618f441fc33c7ae4bc764e74ad6a45576a92085493d3424afa",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.7
+    },
+    {
+      "id": "r3-sous-pr12-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "e758025a41578d19115dd6f7f720a1ebdd5e4d8aee4a1c5abc6d0d2e6818a310",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.7
+    },
+    {
+      "id": "r3-sous-pr21-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "575b5fe09145db26c817f553b9d30efdb9a3e75f786531b0b54828699465c2de",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.8
+    },
+    {
+      "id": "r3-sous-pr33-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "858eeaecda1d812ba32511f6bad7b2803b21a9d31c7510a2a7c5943d1aedd6df",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 1.0
+    },
+    {
+      "id": "r3-sous-pr38-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "4682160323483fab7aa002686cef76b7a1afbee8a12e183ac6797acf2d915f79",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 1.0
+    },
+    {
+      "id": "r3-sous-pr43-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "a0043a237a02a29fe65c99c95c2053f81e75bf86c53aebf31afa3815aedebffe",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 1.4
+    },
+    {
+      "id": "r3-sous-pr54-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "315e22577dec503ec615dfdf2eb1d71161a048af40dee8e06df7bc5506f291ba",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.9
+    },
+    {
+      "id": "r3-sous-pr57-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "c758ad44654c7799ccd22b092f1d5dce4ff5601103dedf64c4c562b3e0283fc7",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.9
+    },
+    {
+      "id": "r3-sous-pr59-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "ab4f8d8e890f4fd74a7269ac09c3aa610a428ce951373a873b7197cb6daf4357",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 1.1
+    },
+    {
+      "id": "r3-sous-pr6-running",
+      "repo": "OrenSegal/sous",
+      "kind": "red-merge",
+      "case_hash": "53ce31c5cf1507aae0ffe6db4e9a1a4cb52e051b177190c14cd803f5a2dcdb13",
+      "bad_exit": 0,
+      "good_exit": 1,
+      "oracle": "killed",
+      "oracle_s": 0.8
+    }
+  ]
+}

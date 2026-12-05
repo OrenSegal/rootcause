@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4556-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4556
+start_commit: 54dcc810117820b8bf5218790a7ae1f8310690dc
+fail_commit: 92a087b390e680de0bb19c7464241ff9581dfed3
+fix_commit: 92a087b390e680de0bb19c7464241ff9581dfed3
+task_prompt: 'Pull request #4556, "fix: repo audit 2026-11-11 batch (payments, erasure, guests,
+  RLS)", is open from `fix/audit-2026-11-11-fixes` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 9837cc2dcb29c008188c91a576a109d1f7c31172
+branch: fix/audit-2026-11-11-fixes
+gh_pr:
+  number: 4556
+  title: 'fix: repo audit 2026-11-11 batch (payments, erasure, guests, RLS)'
+  base: dev
+  head: fix/audit-2026-11-11-fixes
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

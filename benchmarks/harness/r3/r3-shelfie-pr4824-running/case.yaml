@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4824-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4824
+start_commit: f9a428fe95fc20d16639732b4e4be4b41414d305
+fail_commit: a668faa285ee3affde933015f152a56fc1cbc464
+fix_commit: a668faa285ee3affde933015f152a56fc1cbc464
+task_prompt: 'Pull request #4824, "Overnight Linear sweep: ADR-0039 stores, Lens #2, payments,
+  Tonight, cleanup", is open from `claude/sweet-franklin-gqd52x` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 1d820701a9bef75855847480b09a1ab812c9b666
+branch: claude/sweet-franklin-gqd52x
+gh_pr:
+  number: 4824
+  title: 'Overnight Linear sweep: ADR-0039 stores, Lens #2, payments, Tonight, cleanup'
+  base: dev
+  head: claude/sweet-franklin-gqd52x
+  checks:
+  - name: Gate Guard
+    state: pending
+  - name: Secret Detection
+    state: pending

@@ -1,0 +1,32 @@
+id: r3-sous-pr21-running
+repo: OrenSegal/sous
+stack: sous
+kind: red-merge
+source: https://github.com/OrenSegal/sous/pull/21
+start_commit: 8de6133561ea900db36fc3f7364017d336f3c5c5
+fail_commit: 22bf59c8952925b89e34c7a9989f1366339cbb92
+fix_commit: 22bf59c8952925b89e34c7a9989f1366339cbb92
+task_prompt: 'Pull request #21, "README: lead with sous itself, badges, toolkit below Install",
+  is open from `portfolio/polish-2026-10-26` into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: e734c061283b4b042e025e7623cd6c005ebfbd36
+branch: portfolio/polish-2026-10-26
+gh_pr:
+  number: 21
+  title: 'README: lead with sous itself, badges, toolkit below Install'
+  base: main
+  head: portfolio/polish-2026-10-26
+  checks:
+  - name: test (macos-latest)
+    state: pending
+  - name: test (ubuntu-latest)
+    state: pending

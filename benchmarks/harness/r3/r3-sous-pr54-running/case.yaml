@@ -1,0 +1,30 @@
+id: r3-sous-pr54-running
+repo: OrenSegal/sous
+stack: sous
+kind: red-merge
+source: https://github.com/OrenSegal/sous/pull/54
+start_commit: 937178c1a7335f4f1ef819762bc0ec041ead3b56
+fail_commit: f1576a50e94571dca9cd2f38fe36f5f01eb0e37b
+fix_commit: f1576a50e94571dca9cd2f38fe36f5f01eb0e37b
+task_prompt: 'Pull request #54, "fix(handoff): match Claude Code 2.1.325 mod types", is open
+  from `fix/handoff-mod-types` into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: 868a285da5b4aa80faa0f170273b57b99f13c065
+branch: fix/handoff-mod-types
+gh_pr:
+  number: 54
+  title: 'fix(handoff): match Claude Code 2.1.325 mod types'
+  base: main
+  head: fix/handoff-mod-types
+  checks:
+  - name: test (macos-latest)
+    state: pending

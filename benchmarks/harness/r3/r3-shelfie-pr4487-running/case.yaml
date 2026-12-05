@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4487-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4487
+start_commit: e8624d3dd7f6d719231840f253f5a1f6d5e40e36
+fail_commit: cf43e46ca4230f9ac9726c93de776def9a363ff7
+fix_commit: cf43e46ca4230f9ac9726c93de776def9a363ff7
+task_prompt: 'Pull request #4487, "fix: freshness cache-hit safety band, dev red gates, dead
+  code and drift", is open from `fix/audit-sweep-2026-11-09b` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: dee0283c2ed5e5e4ea2a7b345e6d615f75f20ecb
+branch: fix/audit-sweep-2026-11-09b
+gh_pr:
+  number: 4487
+  title: 'fix: freshness cache-hit safety band, dev red gates, dead code and drift'
+  base: dev
+  head: fix/audit-sweep-2026-11-09b
+  checks:
+  - name: Static Analysis (3/3)
+    state: pending

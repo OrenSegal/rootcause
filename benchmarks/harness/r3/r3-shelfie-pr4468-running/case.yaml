@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4468-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4468
+start_commit: 95e4204dcdead2fa7455ef2fdd62e3c8ff85b680
+fail_commit: aead8016b703cdc2475119c4f435710f8c1e8d9d
+fix_commit: aead8016b703cdc2475119c4f435710f8c1e8d9d
+task_prompt: 'Pull request #4468, "Plate photos stay on the device; sweep orphan uploads;
+  scaling triggers", is open from `claude/sharp-bohr-b5vo3c` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: e7de3a7c9c5737cd75f14e8d2c24cb802da7ea9a
+branch: claude/sharp-bohr-b5vo3c
+gh_pr:
+  number: 4468
+  title: Plate photos stay on the device; sweep orphan uploads; scaling triggers
+  base: dev
+  head: claude/sharp-bohr-b5vo3c
+  checks:
+  - name: Secret Detection
+    state: pending

@@ -1,0 +1,31 @@
+id: r3-shelfie-pr4838-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4838
+start_commit: e0bbef85b59db82306d52490aaa45ff87072a426
+fail_commit: f041f37431c7f6421ff9f6a0f5c8ca54c5cc9967
+fix_commit: f041f37431c7f6421ff9f6a0f5c8ca54c5cc9967
+task_prompt: 'Pull request #4838, "Wave 0 PR 1: delete the shelfCanvasHome canvas home and
+  its second flag (SHE-1536)", is open from `claude/vibrant-mendel-07zw71` into `dev`. Finish
+  it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: a668faa285ee3affde933015f152a56fc1cbc464
+branch: claude/vibrant-mendel-07zw71
+gh_pr:
+  number: 4838
+  title: 'Wave 0 PR 1: delete the shelfCanvasHome canvas home and its second flag (SHE-1536)'
+  base: dev
+  head: claude/vibrant-mendel-07zw71
+  checks:
+  - name: label
+    state: pending

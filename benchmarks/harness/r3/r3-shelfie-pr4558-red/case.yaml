@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4558-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4558
+start_commit: aaad4b56da9a78377084979b13e58d00ab8f75a3
+fail_commit: 45b3cfd2b01429faa43463f326c127488e6673a9
+fix_commit: 45b3cfd2b01429faa43463f326c127488e6673a9
+task_prompt: 'Pull request #4558, "feat(kitchen): hero card is one surface", is open from
+  `feat/kitchen-hero-card-one-surface` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 9837cc2dcb29c008188c91a576a109d1f7c31172
+branch: feat/kitchen-hero-card-one-surface
+gh_pr:
+  number: 4558
+  title: 'feat(kitchen): hero card is one surface'
+  base: dev
+  head: feat/kitchen-hero-card-one-surface
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure

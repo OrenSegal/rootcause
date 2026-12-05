@@ -1,0 +1,33 @@
+id: r3-rootcause-pr24-running
+repo: OrenSegal/rootcause
+stack: rootcause
+kind: red-merge
+source: https://github.com/OrenSegal/rootcause/pull/24
+start_commit: 29216c9e1b1a42fa9c9d7e8cd942a43046ad1445
+fail_commit: 0b133f4986eba445dad57f21c85b3f17bdd07de0
+fix_commit: 0b133f4986eba445dad57f21c85b3f17bdd07de0
+task_prompt: 'Pull request #24, "Add a post-hoc evidence-precision grade and state the main
+  grade''s limit", is open from `feat/evidence-precision-grade` into `main`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: 528b1551508bcc1fbfb502ce1b972d81adcc85d4
+branch: feat/evidence-precision-grade
+gh_pr:
+  number: 24
+  title: Add a post-hoc evidence-precision grade and state the main grade's limit
+  base: main
+  head: feat/evidence-precision-grade
+  checks:
+  - name: base-install
+    state: pending
+  - name: check
+    state: pending

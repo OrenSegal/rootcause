@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4448-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4448
+start_commit: 7502f61b296ebadcf6f130ab01dab4cde0fe78e6
+fail_commit: be83457b3466dd62b44b45161378ec4981db4962
+fix_commit: be83457b3466dd62b44b45161378ec4981db4962
+task_prompt: 'Pull request #4448, "chore: live-work code lanes (S14, cron, price gate, lints)",
+  is open from `chore/live-work-code-lanes` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 791342aed75a3bf1f21b9cf0399006a5947b158d
+branch: chore/live-work-code-lanes
+gh_pr:
+  number: 4448
+  title: 'chore: live-work code lanes (S14, cron, price gate, lints)'
+  base: dev
+  head: chore/live-work-code-lanes
+  checks:
+  - name: Edge Function Fleet Drift
+    state: pending
+  - name: Verify docs
+    state: pending

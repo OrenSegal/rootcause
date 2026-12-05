@@ -1,0 +1,35 @@
+id: r3-shelfie-pr4690-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4690
+start_commit: 1a10b4931d05db345763a46d17b275981a113563
+fail_commit: 8cf63ef258bca9020b986cf49080efbe0d59a1b0
+fix_commit: 8cf63ef258bca9020b986cf49080efbe0d59a1b0
+task_prompt: 'Pull request #4690, "docs(design): redesign concept "The Spread" as preview
+  code and tickets", is open from `claude/brave-euler-u1rbl7` into `dev`. Finish it: get it
+  merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: df36a107fae4d456347468eb57bd67984e2fb229
+branch: claude/brave-euler-u1rbl7
+gh_pr:
+  number: 4690
+  title: 'docs(design): redesign concept "The Spread" as preview code and tickets'
+  base: dev
+  head: claude/brave-euler-u1rbl7
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Package tests (ui-package)
+    state: failure
+  - name: ShelfieTests (unit + snapshot suites)
+    state: failure

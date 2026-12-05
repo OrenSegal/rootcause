@@ -1,0 +1,33 @@
+id: r3-shelfie-pr4482-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4482
+start_commit: 8e45a3d3129ab31d6e5598166d1250b7858fb598
+fail_commit: 6e2eaa8198323ad2be1f11ac1bff70fabd13a5c6
+fix_commit: 6e2eaa8198323ad2be1f11ac1bff70fabd13a5c6
+task_prompt: 'Pull request #4482, "fix(website): clear high npm audit findings, autoprefixer
+  to devDependencies", is open from `fix/goshipit-c5-f6-website` into `dev`. Finish it: get
+  it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: a96093f677c3b5bb83251ea85fb406defd6483e7
+branch: fix/goshipit-c5-f6-website
+gh_pr:
+  number: 4482
+  title: 'fix(website): clear high npm audit findings, autoprefixer to devDependencies'
+  base: dev
+  head: fix/goshipit-c5-f6-website
+  checks:
+  - name: Lint & Type Check
+    state: failure
+  - name: Test Summary
+    state: failure

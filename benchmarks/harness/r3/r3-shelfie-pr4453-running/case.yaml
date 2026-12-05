@@ -1,0 +1,32 @@
+id: r3-shelfie-pr4453-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4453
+start_commit: 83037c4976d39c7810b8f00a7725d355549c50ab
+fail_commit: 3b62345ff639b3a8a717259f53625499a06fc93e
+fix_commit: 3b62345ff639b3a8a717259f53625499a06fc93e
+task_prompt: 'Pull request #4453, "fix: circuit breaker resets on success and counts provider
+  failures only; docs match shipped behaviour", is open from `fix/potential-audit-breaker-docs`
+  into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 3b6b418812d243a538dfae9ff157969028749d1d
+branch: fix/potential-audit-breaker-docs
+gh_pr:
+  number: 4453
+  title: 'fix: circuit breaker resets on success and counts provider failures only; docs match
+    shipped behaviour'
+  base: dev
+  head: fix/potential-audit-breaker-docs
+  checks:
+  - name: Verify docs
+    state: pending

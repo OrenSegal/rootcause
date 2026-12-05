@@ -1,0 +1,30 @@
+id: r3-sous-pr12-running
+repo: OrenSegal/sous
+stack: sous
+kind: red-merge
+source: https://github.com/OrenSegal/sous/pull/12
+start_commit: 9e4f8dcdf7b37a3eeda1348a6adc2a69378fb1c6
+fail_commit: 09fcaceb2cee11f1c82ae822a54ee564ceaea533
+fix_commit: 09fcaceb2cee11f1c82ae822a54ee564ceaea533
+task_prompt: 'Pull request #12, "Split block log and lint parsing into lib/, pin the guard/Python
+  contract", is open from `refactor/ssot-split` into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: c6e03fffd12d420a6bf0cc4cd80a105244acf4a5
+branch: refactor/ssot-split
+gh_pr:
+  number: 12
+  title: Split block log and lint parsing into lib/, pin the guard/Python contract
+  base: main
+  head: refactor/ssot-split
+  checks:
+  - name: test (macos-latest)
+    state: pending

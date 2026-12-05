@@ -1,0 +1,31 @@
+id: r3-shelfie-pr5279-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/5279
+start_commit: 2dcf24bc9df67b09fc5dfb3ca10121fbac91c0c8
+fail_commit: ee3595ca3262245ff903f2c449156d30cf7941f7
+fix_commit: ee3595ca3262245ff903f2c449156d30cf7941f7
+task_prompt: 'Pull request #5279, "fix(arch): dead services, bounded actor state, one sign-out
+  door for account data", is open from `claude/dazzling-wright-cdxod5` into `dev`. Finish
+  it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: c407fe7da4a96e54083f435d152b76ab9a0edcfc
+branch: claude/dazzling-wright-cdxod5
+gh_pr:
+  number: 5279
+  title: 'fix(arch): dead services, bounded actor state, one sign-out door for account data'
+  base: dev
+  head: claude/dazzling-wright-cdxod5
+  checks:
+  - name: Shelfie | pr-compile | Archive - iOS
+    state: pending

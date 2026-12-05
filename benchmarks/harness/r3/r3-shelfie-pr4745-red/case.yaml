@@ -1,0 +1,36 @@
+id: r3-shelfie-pr4745-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4745
+start_commit: a22f834d53334ff83285222d7ed53449ef9e228c
+fail_commit: ee596369ef944fceafe1cc6ed8b544f07dcccadc
+fix_commit: ee596369ef944fceafe1cc6ed8b544f07dcccadc
+task_prompt: 'Pull request #4745, "Foodie kitchen agent: Siri vocabulary, phone-first ladder,
+  pan, Tonight, household, UX wave U1", is open from `claude/trusting-lamport-o3v24f` into
+  `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 5eb8b846cf998f194f99b068924e1fed0c0ed0cc
+branch: claude/trusting-lamport-o3v24f
+gh_pr:
+  number: 4745
+  title: 'Foodie kitchen agent: Siri vocabulary, phone-first ladder, pan, Tonight, household,
+    UX wave U1'
+  base: dev
+  head: claude/trusting-lamport-o3v24f
+  checks:
+  - name: Migration Replay + SQL Suites
+    state: failure
+  - name: Lint
+    state: pending
+  - name: Static Analysis (3/3)
+    state: pending

@@ -1,0 +1,35 @@
+id: r3-shelfie-pr4488-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4488
+start_commit: aeed731f10f10a8e4cdac52686f53caf7f85dc07
+fail_commit: 279843ed64666218cb7dd326dbfc95644ddaa93f
+fix_commit: 279843ed64666218cb7dd326dbfc95644ddaa93f
+task_prompt: 'Pull request #4488, "fix(tooling): node 26.13 workflow parse, rot-report wiring,
+  dead skill routes", is open from `fix/tooling-rot-report-routes` into `dev`. Finish it:
+  get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 43dc8f8cbce6f7f8f197b3ff56a6097d56b33118
+branch: fix/tooling-rot-report-routes
+gh_pr:
+  number: 4488
+  title: 'fix(tooling): node 26.13 workflow parse, rot-report wiring, dead skill routes'
+  base: dev
+  head: fix/tooling-rot-report-routes
+  checks:
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (1/3)
+    state: pending
+  - name: Static Analysis (2/3)
+    state: pending

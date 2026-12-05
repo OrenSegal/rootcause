@@ -1,0 +1,38 @@
+id: r3-shelfie-pr4549-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4549
+start_commit: bd95f05333139d12303829fb4580e6d885775059
+fail_commit: 5ea257092d4429cecb1ade94e3bbac36bf89917b
+fix_commit: 5ea257092d4429cecb1ade94e3bbac36bf89917b
+task_prompt: 'Pull request #4549, "fix(db): the local migration replay runs end to end", is
+  open from `fix/local-roles-seed` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 15f42cda554d6008f4f51eb91002005085a59936
+branch: fix/local-roles-seed
+gh_pr:
+  number: 4549
+  title: 'fix(db): the local migration replay runs end to end'
+  base: dev
+  head: fix/local-roles-seed
+  checks:
+  - name: Edge Function Type Check
+    state: failure
+  - name: Native CI summary
+    state: failure
+  - name: Static Analysis (3/3)
+    state: failure
+  - name: Lint
+    state: pending
+  - name: Static Analysis (2/3)
+    state: pending

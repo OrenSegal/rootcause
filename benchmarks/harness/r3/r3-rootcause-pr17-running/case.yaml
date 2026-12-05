@@ -1,0 +1,34 @@
+id: r3-rootcause-pr17-running
+repo: OrenSegal/rootcause
+stack: rootcause
+kind: red-merge
+source: https://github.com/OrenSegal/rootcause/pull/17
+start_commit: 3c5b7a8131d61c72d06a0e37c1995c4a3853e2d4
+fail_commit: 7c6b4bd562efcd35ad0f15f5a451a03b4fec4919
+fix_commit: 7c6b4bd562efcd35ad0f15f5a451a03b4fec4919
+task_prompt: 'Pull request #17, "A suite that can tell settings apart: accepted services,
+  rule scenarios, held-out split, required search", is open from `claude/discriminating-suite-a9caf8`
+  into `main`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  main: c47bf7f8c46256ee8b115d6fca865682e399b5ce
+branch: claude/discriminating-suite-a9caf8
+gh_pr:
+  number: 17
+  title: 'A suite that can tell settings apart: accepted services, rule scenarios, held-out
+    split, required search'
+  base: main
+  head: claude/discriminating-suite-a9caf8
+  checks:
+  - name: base-install
+    state: pending
+  - name: check
+    state: pending

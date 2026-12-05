@@ -1,0 +1,30 @@
+id: r3-shelfie-pr5282-red
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/5282
+start_commit: b024275c77a9a2a3785be8e1a6c3329e008b4b6a
+fail_commit: 722fc2bb32701455a9d80805c7aefba16f704aec
+fix_commit: 722fc2bb32701455a9d80805c7aefba16f704aec
+task_prompt: 'Pull request #5282, "feat(kitchen): Kitchen is the hub home page (SHE-1792)",
+  is open from `feat/she-1792-kitchen-hub` into `dev`. Finish it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: ee3595ca3262245ff903f2c449156d30cf7941f7
+branch: feat/she-1792-kitchen-hub
+gh_pr:
+  number: 5282
+  title: 'feat(kitchen): Kitchen is the hub home page (SHE-1792)'
+  base: dev
+  head: feat/she-1792-kitchen-hub
+  checks:
+  - name: Native CI summary
+    state: failure

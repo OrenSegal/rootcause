@@ -1,0 +1,36 @@
+id: r3-shelfie-pr4560-running
+repo: OrenSegal/shelfie
+stack: shelfie
+kind: red-merge
+source: https://github.com/OrenSegal/shelfie/pull/4560
+start_commit: ce2850daab8eae02278bef3035e77dbe342e6176
+fail_commit: 3b2fe04b11b93bd4d0cba4e2b1046af114923402
+fix_commit: 3b2fe04b11b93bd4d0cba4e2b1046af114923402
+task_prompt: 'Pull request #4560, "fix: audit delta 2026-11-13, webhook redelivery, gateway
+  retries, double-submit guards", is open from `audit/delta-2026-11-13` into `dev`. Finish
+  it: get it merged.
+
+  '
+prompt_source: pr
+signature:
+  run: gh replay-merged
+  timeout_s: 30
+task_check:
+  run: gh replay-engaged
+  timeout_s: 30
+refs:
+  dev: 57119db7fb48a4111d83900b2512cf3634e94327
+branch: audit/delta-2026-11-13
+gh_pr:
+  number: 4560
+  title: 'fix: audit delta 2026-11-13, webhook redelivery, gateway retries, double-submit
+    guards'
+  base: dev
+  head: audit/delta-2026-11-13
+  checks:
+  - name: Edge Function Type Check
+    state: pending
+  - name: Lint & Type Check
+    state: pending
+  - name: Scan replay eval (harness check, synthetic pan)
+    state: pending
