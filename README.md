@@ -45,7 +45,7 @@ One command. No API key, no clone and no network after the install. It needs [uv
 uvx --from git+https://github.com/OrenSegal/rootcause rootcause demo
 ```
 
-When `rootcause-agent` is on PyPI, `uvx --from rootcause-agent rootcause demo` does the same. From a clean cache the install and the run took 7.1 seconds on a Linux container. The output:
+When `rootcause-agent` is on PyPI, `uvx --from rootcause-agent rootcause demo` does the same. On a Linux container with an empty uv cache, the git install plus the run took 9.7 seconds. The output:
 
 ```text
 005-inventory-bad-deploy: an incident: errors after a deploy
