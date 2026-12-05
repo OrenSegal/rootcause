@@ -13,8 +13,10 @@ No threshold or reading here is chosen after seeing a result: they are the ones 
 
 import csv
 import json
+import re
 import subprocess
 from collections import Counter
+from math import comb
 from pathlib import Path
 
 from rootcause.application.diff import RunRecord
@@ -34,6 +36,21 @@ def commit_count_rule(row: dict[str, str]) -> RunRecord:
     else:
         passed = not single
     return RunRecord(case=row["id"], passed=passed, truth_class=row["class"])  # type: ignore[arg-type]
+
+
+def sign_p(b: int, a: int) -> float:
+    """Exact two-sided sign-test p-value on the cases where the two sides disagree."""
+    n, k = a + b, min(a, b)
+    return 1.0 if n == 0 else min(1.0, 2 * sum(comb(n, i) for i in range(k + 1)) / 2**n)
+
+
+def holm(ps: list[float]) -> list[float]:
+    order = sorted(range(len(ps)), key=ps.__getitem__)
+    out, running = [0.0] * len(ps), 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(ps) - rank) * ps[i]))
+        out[i] = running
+    return out
 
 
 def diff(a: str, b: str, *extra: str) -> str:
@@ -80,8 +97,23 @@ def main() -> None:
          ("--cases", single)),
     ]  # fmt: skip
     md = ["# Cross-validation readings", ""]
+    signs: list[tuple[str, int, int]] = []
     for title, a, b, extra in readings:
-        md += [f"## {title}", "", diff(a, b, *extra).strip(), ""]
+        out = diff(a, b, *extra).strip()
+        md += [f"## {title}", "", out, ""]
+        m = re.search(r"B better on (\d+) cases, A better on (\d+)", out)
+        if m:
+            signs.append((title, int(m[1]), int(m[2])))
+
+    # D4: the first reading is the only primary one. The others are secondary, so they are
+    # corrected together (Holm), and none of them can turn a primary null into a finding.
+    secondary = signs[1:]
+    adjusted = holm([sign_p(b, a) for _, b, a in secondary])
+    md += ["## Secondary readings, Holm-corrected", "",
+           "| reading | B better | A better | p | Holm p |", "|---|---|---|---|---|"]  # fmt: skip
+    for (title, b, a), q in zip(secondary, adjusted, strict=True):
+        md.append(f"| {title} | {b} | {a} | {sign_p(b, a):.2g} | {q:.2g} |")
+    md.append("")
 
     md += ["## Answers", "", "| config | answered | no answer | said change | said not_change |",
            "|---|---|---|---|---|"]  # fmt: skip
