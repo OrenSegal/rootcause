@@ -163,6 +163,46 @@ def investigate_cmd(
     raise typer.Exit(EXIT_CODES[result.outcome])
 
 
+DEMO = Path(__file__).resolve().parent.parent / "demo"
+DEMO_CASES = (
+    ("005-inventory-bad-deploy", ProviderName.HEURISTIC, "an incident: errors after a deploy"),
+    ("ci-dask-43458367591", ProviderName.RULES, "a real CI failure in dask/dask"),
+    ("ci-beets-39011669390", ProviderName.RULES, "a real CI failure in beetbox/beets"),
+)
+
+
+@app.command("demo")
+def demo_cmd() -> None:
+    """Investigate three bundled cases with known answers. No API key, no network, no clone.
+    Each answer is graded against the case's truth."""
+    passed = 0
+    for name, provider, what in DEMO_CASES:
+        run = asyncio.run(
+            investigate(
+                load_case(DEMO / name),
+                provider_factory(provider, "none", EffortLevel.HIGH)(),
+                events=open_events(),
+                budget_usd=1.0,
+            )
+        )
+        result, graded = run.result, run.grade
+        passed += graded.passed
+        typer.echo(f"{name}: {what}")
+        if d := result.answer:
+            typer.echo(f"  {provider}: {d.category} in {d.service}")
+            typer.echo(f"  {d.summary}")
+            typer.echo(f"  evidence: {', '.join(d.evidence)}")
+        else:
+            typer.echo(f"  {provider}: no answer ({result.outcome})")
+        typer.echo(f"  grade against the known answer: {'pass' if graded.passed else 'fail'}")
+    typer.echo(
+        f"\n{passed} of {len(DEMO_CASES)} graded pass. These cases were picked to show each "
+        "path. On the 117 held-out CI cases the rules answer 77 and abstain on the rest; the "
+        "deploy baseline solves 7 of 33 incidents.\n"
+        "Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI)."
+    )
+
+
 @app.command("eval")
 def eval_cmd(
     scenarios: ScenariosDir = Path("scenarios"),

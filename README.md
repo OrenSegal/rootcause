@@ -39,7 +39,36 @@ Pass rate with a 95% interval (incidents resampled, each incident's runs kept to
 
 ## Try it
 
-No API key needed for these:
+One command. No API key, no clone and no network after the install. It needs [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from git+https://github.com/OrenSegal/rootcause rootcause demo
+```
+
+When `rootcause-agent` is on PyPI, `uvx --from rootcause-agent rootcause demo` does the same. From a clean cache the install and the run took 7.1 seconds on a Linux container. The output:
+
+```text
+005-inventory-bad-deploy: an incident: errors after a deploy
+  heuristic: bad_code_deploy in inventory
+  Errors began after deploy d-5001 of inventory.
+  evidence: d-5001, log-0006
+  grade against the known answer: pass
+ci-dask-43458367591: a real CI failure in dask/dask
+  rules: bad_code_deploy in dask
+  rule one_commit_named: the failing log lines name files only commit 23f2677287 changed
+  evidence: 23f2677287, log-0269, log-0270
+  grade against the known answer: pass
+ci-beets-39011669390: a real CI failure in beetbox/beets
+  rules: infrastructure in beets
+  rule matrix_minority: 3 of 10 jobs of matrix 'Run' failed, and the failing lines name no file a commit under test changed
+  evidence: log-0211, log-0233, log-0255
+  grade against the known answer: pass
+
+3 of 3 graded pass. These cases were picked to show each path. On the 117 held-out CI cases the rules answer 77 and abstain on the rest; the deploy baseline solves 7 of 33 incidents.
+Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI).
+```
+
+The three cases are copies of committed cases, bundled in the package. They were picked so each answer passes. They show the paths, not the accuracy. From a clone, more commands need no key:
 
 ```bash
 uv sync
@@ -144,7 +173,7 @@ The first exposes `list_scenarios`, `investigate_incident` and `run_evals`. The 
 In CI, as an eval gate:
 
 ```yaml
-- uses: OrenSegal/rootcause@v0.3.0
+- uses: OrenSegal/rootcause@v0.4.0
   with:
     provider: heuristic
     min-pass-rate: "0.05"
