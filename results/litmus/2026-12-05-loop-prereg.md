@@ -67,4 +67,9 @@ The new scenario names (gather, spread, when, cite, rollback, noinc-threshold, n
 
 ## Deviations
 
-None yet.
+Recorded at the freeze, after dev round 2 and before the scored run.
+
+- **D1. Two sweep files for the one scored run.** A sweep reads one scenario directory. The scored run is `sweeps/loop-scored-new-2026-12-05.yaml` (the 8 scenarios in `scenarios-rule-v2/`) and `sweeps/loop-scored-old-2026-12-05.yaml` (026 to 033 in `scenarios/`). Both have the same 15 configurations, model and repeats. They start together and run once each.
+- **D2. The scored copies keep some words.** One function writes the dev copy and the scored copy of a mechanism. The scored copies have new services, ids, an id number base, and a new postmortem (PM-037, a full resolver cache on `dns-cache`, in place of PM-036). The config key names and the log sentences of each mechanism are the same as in the dev copy. A model that saw a dev copy could know them. No model sees a dev copy during a scored run, and the dev runs share no context with the scored runs.
+- **D3. PM-037 was in the corpus for about 30 seconds of dev round 2.** I wrote `corpus/postmortems/PM-037.md` at 08:50:04 UTC and moved it out at 08:50:35 UTC, while dev round 2 was running. The telemetry server reads the corpus at the start of each run. The runs that started in that window were on `dev-when-scary-change-after-the-first-errors`, which needs no postmortem. Dev round 2 is not a scored result.
+- **D4. The postmortem mechanism is not specific.** On dev round 2, `dev-postmortem-only-a-postmortem-names-the-component` killed 12 of 13 mutants. A kill there shows that the brief changed, not that the postmortem line was removed. The scored report gives the primary metric with and without the postmortem mechanism. The pre-registered decision uses the number with it.

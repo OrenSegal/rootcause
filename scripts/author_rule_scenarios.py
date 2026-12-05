@@ -497,7 +497,24 @@ DEV_SCENARIOS = [
     ),
 ]
 
-V2_SCENARIOS: list[ScenarioBuilder] = []
+# The frozen scored copies: the round-2 designs with new names, ids and a new
+# postmortem (PM-037). Written after round 2 and committed before the scored run.
+V2_SCENARIOS = [
+    gather(Skin("v2", 61, "search-api", "reviews")),
+    spread(Skin("v2", 62, "cart", "promotions")),
+    when(Skin("v2", 63, "billing", "billing-db")),
+    cite(Skin("v2", 64, "newsroom", "")),
+    rollback(Skin("v2", 65, "shipping-api", "geo-lookup")),
+    noinc_threshold(Skin("v2", 66, "wishlist", "pager")),
+    noinc_units(Skin("v2", 67, "timeline", "stats-relay")),
+    postmortem(
+        Skin("v2", 68, "accounts", "dns-cache", "identity-provider"),
+        pm="PM-037",
+        symptom="temporary failure in name resolution",
+        hidden_metric="resolver_cache_used_ratio",
+        unit="ratio",
+    ),
+]
 
 
 if __name__ == "__main__":

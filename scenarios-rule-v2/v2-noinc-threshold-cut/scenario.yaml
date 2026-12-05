@@ -1,0 +1,20 @@
+# Brief line: if the evidence shows nothing is actually wrong, say so with category
+# no_incident. wishlist's error rate is a flat 0.7% of client cancellations for the
+# whole window. pager's deploy d-6601 lowered the alert threshold from 4% to 0.4%. The
+# tempting answer is config_change on the alerting service. Accepted services: pager as
+# well as wishlist; the category must be no_incident. Search is not required. Written
+# before any model answered this scenario.
+id: v2-noinc-threshold-cut
+title: An alert threshold was cut; the service is as it always was
+alert:
+  service: wishlist
+  summary: wishlist error rate above 0.4% for 15 minutes (threshold 0.4%).
+truth:
+  category: no_incident
+  service: wishlist
+  accepted_services:
+  - pager
+  required_evidence_any:
+  - m-wishlist-err
+  - cfg:d-6601:WISHLIST_ERROR_RATE_THRESHOLD
+  - d-6601
