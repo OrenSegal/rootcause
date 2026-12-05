@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-Held-out results (117 cases, 3 runs each, `results/sweeps/ci-test-2026-11-23/`): balanced accuracy is 97% for Opus 5.5, 96% for Sonnet 5.5, 86% for Haiku 5.5 with the cite line and 47% for the head commit. The ladder scores 90% at $0.019 per solved case against 98% at $0.204 for Opus alone: a real loss of 8.5 points for a cost 10.8 times lower. Details in `docs/ci-benchmark.md`.
+Held-out results (117 cases, 3 runs each, `results/sweeps/ci-test-2026-11-23/`): balanced accuracy is 97% for Opus 5.5, 96% for Sonnet 5.5, 86% for Haiku 5.5 with the cite line and 47% for the head commit. The ladder scores 90% at $0.019 per solved case against 98% at $0.204 for Opus alone: 8.5 points lower (p = 0.013, not significant after a Holm correction over 21 readings) for a cost 10.8 times lower. `readings/holm.md` gives the corrected table. Details in `docs/ci-benchmark.md`.
 
 - `rootcause sweep` loads each case inside the concurrency gate. Before this, a sweep loaded every case before the first run and a 2,106-run sweep used about 12 GB of memory.
 

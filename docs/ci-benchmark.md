@@ -87,12 +87,18 @@ The cause: on a single-commit change case, the head commit is the guilty commit,
 
 **3. Haiku against Opus, both with the cite line.** Opus is better by +14.5 points (+10.0 to +19.4; 38 cases better, 2 worse; p < 0.001), and by +15.6 points on single-commit cases. Opus costs 19 times as much per run.
 
-**4. The ladder against Opus alone.** Opus alone is better by 8.5 points (interval 3.1 to 14.2; 12 cases better, 2 worse; p = 0.013). The ladder costs $0.0189 per solved case and Opus costs $0.2038: the ladder is 10.8 times cheaper per solved case. On single-commit cases the gap is -7.3 points with no detectable difference (p = 0.065); this design detects a gap of about 8.7 points there.
+**4. The ladder against Opus alone.** Opus alone is better by 8.5 points (interval 3.1 to 14.2; 12 cases better, 2 worse; p = 0.013). This reading does not survive the correction for 21 readings (Holm p = 0.078). Read it as a probable loss of 3 to 14 points, not as a confirmed one. The ladder costs $0.0189 per solved case and Opus costs $0.2038: the ladder is 10.8 times cheaper per solved case. On single-commit cases the gap is -7.3 points with no detectable difference (p = 0.065); this design detects a gap of about 8.7 points there.
 
 - Rules coverage on test: 77 cases answered of 117 (231 of 351 runs); 198 of the 231 answered runs are correct (86%). A not_change answer from the rules was correct in 84 of 87 runs.
 - Ladder escalations: 24 of 120 cheap answers. The escalating lint (change answer with no commit) flagged 24 Haiku runs on cases where the rules abstained, and all 24 were wrong (precision 100%, recall 96% on those cases).
 - Not registered, read for information only: Sonnet against Opus, both with the cite line, has no detectable difference (+1.1 points for Opus; 2 cases better, 1 worse). Sonnet costs 0.63 times as much per solved case.
 - Test cases every model gets wrong (at most 1 of 3 runs correct for each model): `ci-scikit-learn-44703893474` and `ci-yarl-40324913764`. Both are single-commit not_change cases. The rules get `ci-yarl-40324913764` right in 3 of 3 runs. These cases are listed for review. They are not relabelled.
+
+### Provenance and multiple readings
+
+- **Registration.** `sweeps/ci-test.yaml` was committed in b9ce6bc on 2026-11-23. The first model run started on 2026-12-04 at 23:45 UTC (`runs.sqlite`, table `runs`). Between the two commits, `labels.csv` changed only in the licence column, and two notes in `verdicts.csv` were made more accurate. No truth, split, rule, lint or brief changed.
+- **Multiple readings.** The registration has 21 readings. `readings/holm.py` recomputes each exact sign-test p-value and applies the Holm correction to the family. `readings/holm.md` gives the table. 16 readings survive. The ladder against Opus alone (p = 0.013, Holm p = 0.078) does not survive.
+- **When the two tests disagree.** `rootcause diff` says "better" only when the resampled interval excludes zero and the sign test is significant. On single-commit cases, the head commit is better than Haiku without the cite line on 53 cases and worse on 20 (Holm p = 0.0014). The interval (-20.8 to +3.1 points) includes zero, so the verdict stays "no detectable difference".
 
 ### What this does not show
 
