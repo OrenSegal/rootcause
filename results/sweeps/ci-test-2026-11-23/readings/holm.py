@@ -27,11 +27,15 @@ def readings() -> list[tuple[str, int, int, str]]:
     out = []
     for name in ("diffs.md", "ladder.md"):
         text = (HERE / name).read_text()
-        titles = re.findall(r"^## (.+)$", text, re.M) or ["ladder vs opus-cite, all",
-                                                          "ladder vs opus-cite, single-commit"]
+        titles = re.findall(r"^## (.+)$", text, re.M) or [
+            "ladder vs opus-cite, all",
+            "ladder vs opus-cite, single-commit",
+        ]
         signs = re.findall(r"B better on (\d+) cases, A better on (\d+)", text)
         verdicts = re.findall(r"\*\*Verdict: ([^.*]+)", text)
-        out += [(t, int(b), int(a), v) for t, (b, a), v in zip(titles, signs, verdicts)]
+        out += [
+            (t, int(b), int(a), v) for t, (b, a), v in zip(titles, signs, verdicts, strict=True)
+        ]
     return [r for r in out if not r[0].startswith("sonnet-cite vs opus-cite")]
 
 
@@ -44,9 +48,10 @@ def main() -> None:
     for rank, i in enumerate(order):
         running = max(running, min(1.0, (m - rank) * rows[i][4]))
         adj[i] = running
-    print(f"| reading ({m} registered) | B better | A better | p | Holm p | diff verdict | survives Holm |")
+    head = "| B better | A better | p | Holm p | diff verdict | survives Holm |"
+    print(f"| reading ({m} registered) {head}")
     print("|---|---|---|---|---|---|---|")
-    for (t, b, a, v, p), q in zip(rows, adj):
+    for (t, b, a, v, p), q in zip(rows, adj, strict=True):
         print(f"| {t} | {b} | {a} | {p:.2g} | {q:.2g} | {v} | {'yes' if q < 0.05 else 'no'} |")
 
 
