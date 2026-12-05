@@ -17,7 +17,7 @@ uv run pytest -q
 
 - Run `uv sync --locked --all-extras` first. Without the extras, `ty` reports unresolved imports that CI does not report.
 - The CI test job installs no extras (`uv sync --locked`). A test that needs an extra must skip when the extra is missing.
-- `.claude/hooks/gates.sh` runs the four static gates before `git commit` and `git push`, and blocks on failure. The hook does not run pytest. Run pytest yourself.
+- `.claude/hooks/fast-gates.sh` runs the `fast` command of `.brigade/config.yaml` (the four static gates) before `git commit` and `git push`, and blocks on failure. It does not run pytest (`verify`). Run pytest yourself. Change gate commands in `.brigade/config.yaml` only.
 
 Reason: before 2026-12-05, 8 of 12 failed CI runs were `ty` or `ruff` errors. A local run finds them in seconds.
 

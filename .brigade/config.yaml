@@ -1,0 +1,7 @@
+# Commands that prove work is done. Source: .github/workflows/ci.yml.
+# .claude/hooks/fast-gates.sh runs each `fast` before git commit and git push.
+stacks:
+  python:
+    setup: uv sync --locked --all-extras
+    fast: uv run --quiet ruff format --check . && uv run --quiet ruff check . && uv run --quiet ty check && uv run --quiet lint-imports
+    verify: uv run pytest -q
