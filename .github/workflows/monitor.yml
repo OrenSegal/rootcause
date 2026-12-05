@@ -42,7 +42,8 @@ jobs:
           mkdir -p monitor
           # A named ref, not FETCH_HEAD: the checkout's own fetch also sets FETCH_HEAD.
           if git fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger; then
-            git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
+            # The ledger, and the runs kept for `rootcause monitor promote` (raw/).
+            git archive origin/monitor-ledger | tar -x -C monitor
           else
             : > monitor/ledger.jsonl
           fi
@@ -52,7 +53,7 @@ jobs:
         run: |
           for repo in $REPOS; do
             uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
-              --provider rules --sample "$SAMPLE"
+              --provider rules --sample "$SAMPLE" --raw-dir monitor/raw
           done
       - name: Report
         id: report
@@ -75,8 +76,10 @@ jobs:
             git worktree add --orphan -b monitor-ledger "$dir"
           fi
           cp monitor/ledger.jsonl monitor/report.md "$dir/"
+          if [ -d monitor/raw ]; then cp -r monitor/raw "$dir/"; fi
           cd "$dir"
           git add ledger.jsonl report.md
+          if [ -d raw ]; then git add raw; fi
           git commit -qm "monitor: $(date -u +%Y-%m-%d)" || exit 0
           git push origin monitor-ledger
       - name: Raise the alert

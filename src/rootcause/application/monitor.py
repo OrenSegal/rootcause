@@ -47,6 +47,10 @@ class LiveVerdict(BaseModel):
     rule: str | None = None  # the rule that fired, for the rules provider
     flags: list[str] = []  # lints that flag the answer (application/lints.py)
     cost_usd: float = 0.0
+    # What the rules provider said about the same run, when a model wrote this verdict and
+    # the rules answered. None for the rules provider itself and for a rules abstention.
+    rules_class: TruthClass | None = None
+    rules_commit: str | None = None
 
 
 class LiveLabel(BaseModel):
@@ -59,13 +63,33 @@ class LiveLabel(BaseModel):
     labelled_at: datetime
     truth_class: TruthClass | None
     commit: str | None = None  # full sha of the guilty commit, for a change label
+    category: str | None = None  # the label rule's category; rows before the flywheel had none
     reason: str
+
+
+ReviewVerdict = Literal["right", "wrong", "uncertain"]
+
+
+class LiveReview(BaseModel):
+    """A person's review of the automatic label for one run (docs/flywheel.md). `verdict`
+    says whether the label was right, as in benchmarks/ci/verdicts.csv. For "wrong", the
+    reviewer states the truth in `truth_class`, `category` and `commit`."""
+
+    kind: Literal["review"] = "review"
+    repo: str
+    run_id: int
+    reviewed_at: datetime
+    verdict: ReviewVerdict
+    note: str
+    truth_class: TruthClass | None = None
+    category: str | None = None
+    commit: str | None = None
 
 
 Key = tuple[str, int]
 
 
-def key(row: LiveVerdict | LiveLabel) -> Key:
+def key(row: LiveVerdict | LiveLabel | LiveReview) -> Key:
     return row.repo, row.run_id
 
 

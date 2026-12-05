@@ -23,6 +23,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 
 from rootcause.adapters import anthropic_provider, heuristic
+from rootcause.adapters import benchmark_versions as bv
 from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters.claude_code import ClaudeCodeHarness
@@ -50,13 +51,19 @@ from rootcause.application.budget import Budget
 from rootcause.application.diff import RunRecord
 from rootcause.application.evals import Grade, SuiteReport, crash_grade, grade
 from rootcause.application.executor import ToolCall
+from rootcause.application.flywheel import QueueItem, ReviewedTruth, reviewed_truth
+from rootcause.application.flywheel import queue as review_queue
+from rootcause.application.grader_check import GraderCheck
+from rootcause.application.grader_check import check as check_grader
 from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_spec
 from rootcause.application.ladder import Attempt, Replay, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
 from rootcause.application.monitor import (
     LiveLabel,
+    LiveReview,
     LiveVerdict,
     MonitorReport,
+    ReviewVerdict,
     join,
     sampled,
 )
@@ -80,7 +87,8 @@ from rootcause.application.tracing import NullTracer
 from rootcause.application.transcript import OUTCOME, TOOL_CALL
 from rootcause.application.triage import rule_of as triage_rule
 from rootcause.domain.answers import Diagnosis, Outcome
-from rootcause.domain.scenario import Case, Scenario, TruthClass, category_class
+from rootcause.domain.scenario import Case, GroundTruth, Scenario, TruthClass, category_class
+from rootcause.domain.store import TelemetryStore
 
 PRICES = {**anthropic_provider.PRICES, **heuristic.PRICES}
 
@@ -805,10 +813,12 @@ async def monitor_pass(
     budget_usd: float = 0.5,
     gh: GhCli | None = None,
     events: EventLog | None = None,
+    raw_dir: Path | None = None,
 ) -> MonitorPass:
     """One pass of the online monitor over a repository: triage sampled new breaks, label
     the sampled verdicts whose break has resolved, append both to the ledger. Read-only
-    against GitHub; the only write is the ledger."""
+    against GitHub; the only writes are the ledger and, with `raw_dir`, each triaged run
+    as it was read, so a reviewed case can be promoted after GitHub expires the log."""
     gh = gh or GhCli()
     events = events or open_events()
     branch = mg.default_branch(gh, repo)
@@ -841,11 +851,18 @@ async def monitor_pass(
             continue
         if need_triage:
             case = case_from_raw(raw)
+            if raw_dir is not None:
+                ledger_io.save_raw(raw_dir, repo, b.run_id, raw)
             result = await triage_ci(case, provider, events=events, budget_usd=budget_usd)
             answer = result.answer
             rule = None
             if answer is not None and not isinstance(provider, RulesEngine):
                 rule = (await RulesEngine().investigate(case, events=events)).answer
+            deploy_ids = {d.id for d in case.store.deploys}
+
+            def blamed(a: Diagnosis | None, ids: set[str] = deploy_ids) -> str | None:
+                return next((e for e in (a.evidence if a else []) if e in ids), None)
+
             rows.append(
                 LiveVerdict(
                     repo=repo,
@@ -856,17 +873,12 @@ async def monitor_pass(
                     triaged_at=now,
                     outcome=result.outcome.value,
                     truth_class=category_class(answer.category) if answer else None,
-                    commit=next(
-                        (
-                            e
-                            for e in (answer.evidence if answer else [])
-                            if e in {d.id for d in case.store.deploys}
-                        ),
-                        None,
-                    ),
+                    commit=blamed(answer),
                     rule=triage_rule(answer.summary) if answer else None,
                     flags=flags(case.store, answer, result.tool_calls, rule),
                     cost_usd=result.cost_usd,
+                    rules_class=category_class(rule.category) if rule else None,
+                    rules_commit=blamed(rule) if rule else None,
                 )
             )
             n_triaged += 1
@@ -880,6 +892,7 @@ async def monitor_pass(
                         labelled_at=now,
                         truth_class=resolved.truth_class,
                         commit=resolved.commit,
+                        category=resolved.category,
                         reason=resolved.reason,
                     )
                 )
@@ -900,3 +913,171 @@ def monitor_report(
     verdicts, labels = ledger_io.read(ledger)
     return evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
                             **thresholds)  # fmt: skip
+
+
+# --- The flywheel (docs/flywheel.md) --------------------------------------------------------
+
+BENCH_CI = Path("benchmarks/ci")
+CANDIDATES = BENCH_CI / bv.CANDIDATES
+EVIDENCE_LINES = 5  # error-level log lines a not_change truth cites, as the miner does
+
+
+def monitor_queue(
+    ledger: Path, *, correct_rate: float = 0.1, rules_provider: str = "rules"
+) -> list[QueueItem]:
+    verdicts, labels = ledger_io.read(ledger)
+    return review_queue(
+        verdicts,
+        labels,
+        ledger_io.read_reviews(ledger),
+        correct_rate=correct_rate,
+        rules_provider=rules_provider,
+    )
+
+
+class Promoted(BaseModel):
+    case_id: str
+    repo: str
+    run_id: int
+    verdict: ReviewVerdict
+    truth: ReviewedTruth | None  # None: recorded, not promoted (an uncertain review)
+    scenario: str | None  # the scenario directory written, if any
+    csv: str
+
+
+def case_id_for(repo: str, run_id: int) -> str:
+    """As benchmarks/ci names its cases: ci-<repository name>-<run id>."""
+    return f"ci-{repo.rsplit('/', 1)[-1]}-{run_id}"
+
+
+def _benchmark_case(repo: str, run_id: int, raw: RawRun, truth: ReviewedTruth) -> Case | str:
+    """The reviewed case in the frozen benchmark's form, or why it cannot be built."""
+    case = case_from_raw(raw)
+    spans = list(case.store.spans)
+    root = next((sp for sp in spans if sp.parent_id is None), None)
+    if root is not None and root.status != "error":
+        # GitHub can rewrite a first attempt's conclusion once a re-run passes; the root span
+        # would then give the re-run away (scripts/freeze_ci_benchmark.repaired_traces).
+        if any(sp.status == "error" for sp in spans if sp.parent_id == root.span_id):
+            spans = [
+                sp.model_copy(update={"status": "error"}) if sp is root else sp for sp in spans
+            ]
+    if truth.truth_class == "change":
+        commit = truth.commit or ""
+        ids = [
+            d.id for d in case.store.deploys if commit.startswith(d.id) or d.id.startswith(commit)
+        ]
+        if len(commit) < 7 or len(ids) != 1:
+            return f"commit {commit[:10]} is not exactly one commit under test of this run"
+        evidence = ids
+    else:
+        evidence = [log.id for log in case.store.logs if log.level == "error"][:EVIDENCE_LINES]
+        if not evidence:
+            return "no error log line to cite for a commit-free cause"
+    scenario = case.scenario.model_copy(
+        update={
+            "id": case_id_for(repo, run_id),
+            "truth": GroundTruth.model_validate(
+                {
+                    "category": truth.category,
+                    "service": repo.rsplit("/", 1)[-1],
+                    "required_evidence_any": evidence,
+                    "grading": "class",
+                }
+            ),
+        }
+    )
+    st = case.store
+    store = TelemetryStore(logs=st.logs, metrics=st.metrics, spans=spans, deploys=st.deploys)
+    return Case(scenario=scenario, store=store)
+
+
+def monitor_promote(
+    ledger: Path,
+    run_id: int,
+    *,
+    verdict: ReviewVerdict,
+    note: str,
+    now: datetime,
+    repo: str | None = None,
+    raw_dir: Path | None = None,
+    candidates: Path = CANDIDATES,
+    truth_class: TruthClass | None = None,
+    category: str | None = None,
+    commit: str | None = None,
+) -> Promoted:
+    """Record a person's review of the automatic label for one run, and promote the case
+    with the reviewed truth to `candidates`. Nothing is written when the review cannot be
+    turned into a case: the error says why. An uncertain review is recorded in the ledger
+    and the candidates CSV, and no scenario is written."""
+    if not note.strip():
+        raise ValueError("a review needs a note: say what you checked")
+    verdicts, labels = ledger_io.read(ledger)
+    repos = sorted({v.repo for v in verdicts if v.run_id == run_id and repo in (None, v.repo)})
+    if not repos:
+        raise ValueError(f"run {run_id} has no verdict in {ledger}")
+    if len(repos) > 1:
+        raise ValueError(
+            f"run {run_id} is in several repositories ({', '.join(repos)}): pass --repo"
+        )
+    repo = repos[0]
+    label = next(
+        (lab for lab in reversed(labels) if lab.repo == repo and lab.run_id == run_id), None
+    )
+    review = LiveReview(
+        repo=repo,
+        run_id=run_id,
+        reviewed_at=now,
+        verdict=verdict,
+        note=note.strip(),
+        truth_class=truth_class,
+        category=category,
+        commit=commit,
+    )
+    cid = case_id_for(repo, run_id)
+    csv_path = candidates / "verdicts.csv"
+    row = {
+        "case_id": cid, "repo": repo, "round": "monitor", "verdict": verdict, "duplicate_of": "",
+        "table_class": "", "table_category": "", "table_commit": "", "label_source": "rule",
+        "note": review.note,
+    }  # fmt: skip
+    truth = reviewed_truth(review, label)
+    if isinstance(truth, str):
+        if verdict != "uncertain":
+            raise ValueError(truth)
+        if label is not None and label.truth_class is not None:
+            row["table_class"], row["table_commit"] = label.truth_class, (label.commit or "")[:10]
+        bv.append_row(csv_path, row)
+        ledger_io.append(ledger, [review])
+        return Promoted(
+            case_id=cid, repo=repo, run_id=run_id, verdict=verdict, truth=None, scenario=None,
+            csv=str(csv_path),
+        )  # fmt: skip
+    raw_dir = raw_dir or ledger.parent / "raw"
+    raw = ledger_io.load_raw(raw_dir, repo, run_id)
+    if raw is None:
+        raise ValueError(
+            f"no saved run for {repo}#{run_id} under {raw_dir}: "
+            "`rootcause monitor run --raw-dir` keeps each triaged run for promotion"
+        )
+    case = _benchmark_case(repo, run_id, raw, truth)
+    if isinstance(case, str):
+        raise ValueError(case)
+    out = bv.write_candidate(candidates, case, raw)
+    row |= {
+        "table_class": truth.truth_class,
+        "table_category": truth.category,
+        "table_commit": (truth.commit or "")[:10],
+        "label_source": truth.label_source,
+    }
+    bv.append_row(csv_path, row)
+    ledger_io.append(ledger, [review])
+    return Promoted(
+        case_id=cid, repo=repo, run_id=run_id, verdict=verdict, truth=truth, scenario=str(out),
+        csv=str(csv_path),
+    )  # fmt: skip
+
+
+def grader_check_dir(scenarios: Path) -> GraderCheck:
+    """Mutation-test the class grader on every case under `scenarios`."""
+    return check_grader([load_case(p) for p in discover(scenarios)])

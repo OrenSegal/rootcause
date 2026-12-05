@@ -101,6 +101,7 @@ class Resolved:
     truth_class: TruthClass | None
     commit: str | None
     reason: str
+    category: str | None = None
 
 
 def resolve(gh: GhCli, repo: str, b: Break, raw: RawRun) -> Resolved | None:
@@ -117,4 +118,6 @@ def resolve(gh: GhCli, repo: str, b: Break, raw: RawRun) -> Resolved | None:
     found = label(candidate, raw, fix["files"], fix_merged=bool(fix.get("merges")))
     if isinstance(found, str):
         return Resolved(None, None, found)
-    return Resolved(category_class(Category(found.category)), found.guilty, found.reason)
+    return Resolved(
+        category_class(Category(found.category)), found.guilty, found.reason, found.category
+    )

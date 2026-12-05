@@ -23,19 +23,33 @@ comment header) under benchmarks/ci/provenance/, which no telemetry tool reads; 
 and excluded.csv. The output depends only on the inputs, so a second run is identical.
 
 Usage: uv run python scripts/freeze_ci_benchmark.py
+
+Versions (docs/flywheel.md). The first freeze above is the seed. Each later freeze adds
+the reviewed candidates in benchmarks/ci/candidates/ and writes benchmarks/ci/v{N}/ with a
+manifest: case ids, content hashes, and a split by repository. A case never moves between
+splits of an earlier version, and a frozen case may not change. A candidate from a
+repository already in a split joins that split; a new repository goes to the held-out
+split unless --train-repo names it.
+
+    uv run python scripts/freeze_ci_benchmark.py version [--train-repo OWNER/NAME] [--dry-run]
+    uv run python scripts/freeze_ci_benchmark.py materialize --split heldout --out DIR
 """
 
+import argparse
 import csv
 import gzip
 import json
 import random
 import re
 import shutil
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from rootcause.adapters import benchmark_versions as bv
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "scenarios-ci"
@@ -347,5 +361,53 @@ def summarise(kept: list[dict[str, str]], excluded: list[tuple[str, str, str]]) 
         print(f"{s}: head commit guilty in {head} of {len(change)} change cases")
 
 
-if __name__ == "__main__":
+def version_main(args: argparse.Namespace) -> int:
+    manifest, excluded = bv.freeze_version(
+        OUT, ROOT, train_repos=args.train_repo, dry_run=args.dry_run
+    )
+    for name in ("train", "heldout"):
+        part = manifest.split(name)
+        classes = dict(Counter(c.truth_class for c in part))
+        new = sum(c.added_in == manifest.version for c in part)
+        print(
+            f"v{manifest.version} {name}: {len(part)} cases ({new} new), "
+            f"{len({c.repo for c in part})} repos, {classes}"
+        )
+    for cid, reason in excluded:
+        print(f"  not frozen: {cid}: {reason}")
+    if args.dry_run:
+        print("dry run: nothing written")
+    return 0
+
+
+def materialize_main(args: argparse.Namespace) -> int:
+    manifest = bv.read_manifest(OUT, args.version)
+    if manifest is None:
+        print("no version is frozen yet: run `version` first", file=sys.stderr)
+        return 1
+    made = bv.materialize(manifest, args.split, ROOT, args.out)
+    print(f"v{manifest.version} {args.split}: {len(made)} cases linked under {args.out}")
+    return 0
+
+
+def cli(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    sub = ap.add_subparsers(dest="command")
+    v = sub.add_parser("version", help="Freeze the next version from the reviewed candidates.")
+    v.add_argument("--train-repo", action="append", default=[], help="Put this new repo in train.")
+    v.add_argument("--dry-run", action="store_true", help="Print the plan; write nothing.")
+    m = sub.add_parser("materialize", help="Link one split of a version into a directory.")
+    m.add_argument("--version", type=int, default=None, help="Default: the latest.")
+    m.add_argument("--split", choices=("train", "heldout"), required=True)
+    m.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args(argv)
+    if args.command == "version":
+        return version_main(args)
+    if args.command == "materialize":
+        return materialize_main(args)
     main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(cli())

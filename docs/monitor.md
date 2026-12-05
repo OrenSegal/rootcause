@@ -87,3 +87,7 @@ To grade a model on live traffic, use `--provider anthropic --sample 0.2`. The m
 - **A label comes days after the verdict.** The precision check sees a regression only after the branches go green. The leading indicators move first.
 - **The GitHub API lists at most 1,000 runs for one query.** A busy repository shows only its newest runs.
 - **A model provider is triaged again, not replayed.** The monitor does not read the verdict that the triage action posted. For the rules provider, the result is the same. For a model, the result is a new sample from the same configuration.
+
+## What comes next
+
+The monitor finds misses. `docs/flywheel.md` tells you how a person reviews them and how a reviewed miss becomes a benchmark case.

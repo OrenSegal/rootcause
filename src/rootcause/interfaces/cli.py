@@ -1,6 +1,7 @@
 """Command line entry points. Built for CI: JSON on request, meaningful exit codes."""
 
 import asyncio
+import json
 import os
 from datetime import UTC, datetime, timedelta
 from importlib import metadata
@@ -12,10 +13,13 @@ import typer
 from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
+from rootcause.application.flywheel import queue_markdown
 from rootcause.application.lints import lint_markdown
+from rootcause.application.monitor import ReviewVerdict
 from rootcause.application.monitor import report_markdown as monitor_markdown
 from rootcause.application.triage import failed_jobs, failed_steps, rule_of
 from rootcause.composition import (
+    CANDIDATES,
     CORPUS,
     EffortLevel,
     Mode,
@@ -33,6 +37,8 @@ from rootcause.composition import (
     load_ci_raw,
     load_sweep_spec,
     monitor_pass,
+    monitor_promote,
+    monitor_queue,
     monitor_report,
     open_events,
     plan_sweep,
@@ -543,6 +549,10 @@ def monitor_run_cmd(
     days: Annotated[int, typer.Option(min=1, help="List runs created this many days back.")] = 49,
     max_new: Annotated[int, typer.Option(min=0, help="Triage at most this many new breaks.")] = 50,
     budget_usd: BudgetUsd = 0.5,
+    raw_dir: Annotated[
+        Path | None,
+        typer.Option(help="Keep each triaged run here, so `monitor promote` can use it later."),
+    ] = None,
 ) -> None:
     """One pass: triage sampled new failed runs, label resolved ones. Read-only on GitHub."""
     now = datetime.now(UTC)
@@ -557,6 +567,7 @@ def monitor_run_cmd(
             sample=sample,
             max_new=max_new,
             budget_usd=budget_usd,
+            raw_dir=raw_dir,
         )
     )
     typer.echo(result.model_dump_json(indent=2))
@@ -597,3 +608,83 @@ def monitor_report_cmd(
     typer.echo(report.model_dump_json(indent=2) if json_out else body)
     if fail_on_alert and report.alerting:
         raise typer.Exit(MONITOR_ALERT)
+
+
+@monitor_app.command("queue")
+def monitor_queue_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    correct_rate: Annotated[
+        float,
+        typer.Option(
+            min=0.0, max=1.0, help="Share of correct, labelled verdicts to queue as a check."
+        ),
+    ] = 0.1,
+    rules_provider: Annotated[
+        str, typer.Option(help="The provider whose verdicts count as the rules' answer.")
+    ] = "rules",
+    json_out: Annotated[bool, typer.Option("--json", help="Print the queue as JSON.")] = False,
+) -> None:
+    """Verdicts a person should review: each one the automatic label calls wrong, each one
+    that disagrees with the rules provider, and a random share of the ones labelled right.
+    Runs already reviewed are left out."""
+    items = monitor_queue(ledger, correct_rate=correct_rate, rules_provider=rules_provider)
+    if json_out:
+        typer.echo(json.dumps([i.model_dump(mode="json") for i in items], indent=2))
+    else:
+        typer.echo(queue_markdown(items))
+
+
+@monitor_app.command("promote")
+def monitor_promote_cmd(
+    run_id: Annotated[int, typer.Argument(metavar="RUN_ID", help="The failed run's id.")],
+    verdict: Annotated[
+        ReviewVerdict,
+        typer.Option(help="Was the automatic label right, wrong, or can't you tell?"),
+    ],
+    note: Annotated[str, typer.Option(help="What you checked. Required.")],
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    repo: Annotated[
+        str | None, typer.Option(help="owner/name, when the run id is in several.")
+    ] = None,
+    raw_dir: Annotated[
+        Path | None,
+        typer.Option(help="Where `monitor run --raw-dir` kept the runs. Default: LEDGER/../raw."),
+    ] = None,
+    candidates: Annotated[
+        Path, typer.Option(help="Where promoted cases and their review rows go.")
+    ] = CANDIDATES,
+    truth_class: Annotated[
+        TruthClass | None,
+        typer.Option(help="With --verdict wrong: the true class (change or not_change)."),
+    ] = None,
+    category: Annotated[
+        str | None,
+        typer.Option(
+            help="The true category: bad_code_deploy, config_change, "
+            "infrastructure or dependency_failure."
+        ),
+    ] = None,
+    commit: Annotated[
+        str | None, typer.Option(help="With a change truth: the guilty commit (7+ hex chars).")
+    ] = None,
+) -> None:
+    """Record a person's review of one run's automatic label. Right or wrong (with the
+    true class) writes the case under benchmarks/ci/candidates/ with the reviewed truth;
+    uncertain records the review only. An unreviewed label never enters the benchmark."""
+    try:
+        done = monitor_promote(
+            ledger,
+            run_id,
+            verdict=verdict,
+            note=note,
+            now=datetime.now(UTC),
+            repo=repo,
+            raw_dir=raw_dir,
+            candidates=candidates,
+            truth_class=truth_class,
+            category=category,
+            commit=commit,
+        )
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(done.model_dump_json(indent=2))
