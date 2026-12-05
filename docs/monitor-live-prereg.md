@@ -46,4 +46,4 @@ The 10.8x cost result is a replay of logged runs on the 117 held-out benchmark c
 
 ## Deviations
 
-None yet.
+- **D1, 2026-12-05, before any label with a class.** The first backfill ran on `OrenSegal/rootcause` (7 breaks in 30 days, `monitor-backfill/ledger.jsonl` on the branch `claude/legit-live-ladder`). 4 of the 7 breaks had no commit under test. On each, Haiku said `change` with no commit, the lint `change_without_commit` fired, and Opus gave the same kind of answer. Those 4 escalations cost $0.88 of the $0.90 spent. With no commit under test, no answer can name a commit, so escalation cannot help. From D1, the ladder does not escalate when no commit is under test; the Haiku answer stands, with a note. No label with a class existed when this change was made. The 7 verdicts before D1 stay in the ledger with their costs.

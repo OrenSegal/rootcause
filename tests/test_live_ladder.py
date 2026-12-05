@@ -22,7 +22,8 @@ from rootcause.composition import (
     ladder_triage,
     monitor_pass,
 )
-from rootcause.domain.scenario import TruthClass
+from rootcause.domain.scenario import Case, TruthClass
+from rootcause.domain.store import TelemetryStore
 
 ROOT = Path(__file__).resolve().parent.parent
 CASE = SCENARIOS / "023-sous-readme-table"  # a real CI failure where no rule fires
@@ -121,6 +122,21 @@ async def test_the_strong_rung_is_skipped_when_the_cheap_rung_spent_the_budget()
     )
     step = await ladder_triage(load_case(CASE), ladder, events=SqliteEventLog(), budget_usd=0.5)
     assert step.rung == "cheap" and seen == ["cheap"] and "budget" in step.result.note
+
+
+async def test_no_escalation_when_no_commit_is_under_test():
+    """Deviation D1: on a break with no commit under test the lint always fires, and the
+    strong model cannot name a commit either."""
+    seen: list[str] = []
+    ladder = LadderEngine(
+        harness("cheap", answer("bad_code_deploy", ["log-0001"]), 0.01, seen),
+        harness("strong", answer("bad_code_deploy", ["log-0001"]), 0.2, seen),
+    )
+    case = load_case(CASE)
+    s = case.store
+    empty = Case(case.scenario, TelemetryStore(s.logs, s.metrics, s.spans, []))
+    step = await ladder_triage(empty, ladder, events=SqliteEventLog(), budget_usd=1.0)
+    assert step.rung == "cheap" and seen == ["cheap"] and "no commit" in step.result.note
 
 
 async def test_the_monitor_records_rung_cost_and_commit_count(tmp_path: Path):

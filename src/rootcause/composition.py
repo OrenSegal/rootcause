@@ -508,8 +508,17 @@ async def ladder_triage(
     )
     costs = {"rules": 0.0, "cheap": round(cheap.cost_usd, 6)}
     left = budget_usd - cheap.cost_usd
-    if not triggers or left <= 0:
-        note = "" if not triggers else "escalation skipped: budget spent by the cheap rung"
+    # Deviation D1 (docs/monitor-live-prereg.md): with no commit under test, no answer can
+    # name one, so the commit lint always fires and the strong rung cannot fix it.
+    no_commits = not case.store.list_deploys()
+    if not triggers or left <= 0 or no_commits:
+        note = (
+            ""
+            if not triggers
+            else "escalation skipped: no commit under test"
+            if no_commits
+            else "escalation skipped: budget spent by the cheap rung"
+        )
         result = cheap if not note else cheap.model_copy(update={"note": note})
         return LadderStep(result=result, rung="cheap", triggers=triggers, rung_costs=costs)
     strong = await _run(
