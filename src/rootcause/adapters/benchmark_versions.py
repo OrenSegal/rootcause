@@ -20,7 +20,9 @@ import csv
 import gzip
 import json
 import shutil
+import subprocess
 from collections.abc import Iterable
+from datetime import datetime
 from pathlib import Path
 
 from rootcause.adapters.fixtures import LOGS, SCENARIO_FILE, load_scenario, write_case
@@ -235,3 +237,41 @@ def materialize(manifest: Manifest, split: Split, root: Path, out: Path) -> list
         link.symlink_to(src, target_is_directory=True)
         made.append(link)
     return made
+
+
+# --- dates and membership, for `rootcause agreement` -------------------------------------
+
+
+def version_of(bench: Path, case_ids: Iterable[str]) -> int:
+    """The first frozen version whose manifest holds every one of these cases: the version
+    a sweep over them measured. Raises VersionError when no version holds them all."""
+    wanted = set(case_ids)
+    for n in versions(bench):
+        manifest = read_manifest(bench, n)
+        assert manifest is not None
+        if wanted <= {c.id for c in manifest.cases}:
+            return n
+    raise VersionError(
+        f"no frozen version under {bench} holds all {len(wanted)} cases; "
+        f"frozen versions: {versions(bench)}"
+    )
+
+
+def frozen_at(bench: Path, version: int) -> datetime:
+    """When version N was frozen: the commit date of the commit that added its manifest.
+    The manifest itself has no date. Raises VersionError when git does not know the file
+    (not committed yet, or not a git checkout); pass the date by hand then."""
+    path = bench / f"v{version}" / MANIFEST
+    if not path.exists():
+        raise VersionError(f"no version {version}; frozen versions: {versions(bench)}")
+    out = subprocess.run(
+        ["git", "log", "--diff-filter=A", "--format=%cI", "--", path.name],
+        cwd=path.parent,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    dates = out.stdout.split()
+    if out.returncode or not dates:
+        raise VersionError(f"git has no commit that adds {path}; give its freeze date by hand")
+    return datetime.fromisoformat(dates[-1])

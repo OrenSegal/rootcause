@@ -135,6 +135,40 @@ def n_for_mde(d: Sequence[float], gap: float) -> int:
     return ceil(((1.960 + 0.842) * stdev(d) / gap) ** 2)
 
 
+def n_for_rate_gap(rate: float, gap: float) -> int:
+    """Runs needed in one window to detect a move of `gap` (a fraction) away from `rate`
+    with 80% power at 5% two-sided (normal quantiles, as `n_for_mde`). The variance is
+    taken at whichever of `rate` and `rate - gap` is nearer 0.5, so a rate of 100% still
+    needs runs."""
+    if gap <= 0:
+        raise ValueError(f"need gap > 0, got {gap}")
+    var = max(rate * (1 - rate), (rate - gap) * (1 - rate + gap))
+    return max(1, ceil(((1.960 + 0.842) * sqrt(max(var, 0.0)) / gap) ** 2))
+
+
+def kendall_tau(x: Sequence[float], y: Sequence[float]) -> float | None:
+    """Kendall's tau-b between two rankings of the same items, ties allowed. None when
+    either side is all ties (or fewer than 2 items): no ranking to agree with."""
+    if len(x) != len(y):
+        raise ValueError("both rankings need the same items")
+    conc = disc = only_x = only_y = 0
+    for i in range(len(x)):
+        for j in range(i + 1, len(x)):
+            dx, dy = x[i] - x[j], y[i] - y[j]
+            if dx == 0 and dy == 0:
+                continue
+            if dy == 0:
+                only_x += 1
+            elif dx == 0:
+                only_y += 1
+            elif (dx > 0) == (dy > 0):
+                conc += 1
+            else:
+                disc += 1
+    denom = sqrt((conc + disc + only_x) * (conc + disc + only_y))
+    return (conc - disc) / denom if denom else None
+
+
 def sign_test(d: Sequence[float]) -> tuple[int, int, float]:
     """Exact two-sided sign test on the cases that differ: (positive, negative, p)."""
     pos, neg = sum(x > 0 for x in d), sum(x < 0 for x in d)
