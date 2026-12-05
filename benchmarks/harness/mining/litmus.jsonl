@@ -1,0 +1,6 @@
+{"lines": 3325, "sha": "a9ade3c3e4b965fed825dd59099ea162b9e00253", "skip": "too large", "type": "commit"}
+{"commit": {"mypy": 0, "ruff": 0, "unittest": 0}, "lines": 36, "seconds": 13.7, "sha": "183ffc98c9bce08459433fd9dbba2949bb9f824f", "type": "commit"}
+{"commit": {"mypy": 0, "ruff": 0, "unittest": 0}, "lines": 63, "seconds": 13.2, "sha": "2869babae623f688ddb15627062dad9a6d5de436", "type": "commit"}
+{"commit": {"mypy": 0, "ruff": 0, "unittest": 0}, "lines": 34, "seconds": 14.8, "sha": "31c20f31ea7ef60821c4de6eeca4f96b7db49462", "type": "commit"}
+{"commit": {"mypy": 0, "ruff": 0, "unittest": 0}, "lines": 7, "seconds": 10.6, "sha": "4bc8593212ceeabb80db321f00a1870139347459", "type": "commit"}
+{"commit": {"mypy": 0, "ruff": 0, "unittest": 0}, "lines": 11, "seconds": 12.3, "sha": "24ee368b4ce3ea5a40c50b342b4860d91730325e", "type": "commit"}

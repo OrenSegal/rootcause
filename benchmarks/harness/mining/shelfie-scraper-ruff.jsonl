@@ -1,0 +1,36 @@
+{"commit": {"ruff": 1}, "lines": 88, "parent": {"ruff": 1}, "seconds": 4.3, "sha": "efecb59d36ae0bcaf35a756ba1d0e76789e4b229", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 22, "parent": {"ruff": 1}, "seconds": 0.5, "sha": "2cc7101dcea580f5972b3241599a309213dcb887", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 69, "seconds": 0.2, "sha": "86b178fb6a532e099f54cd68e0ce2e144cd14458", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 157, "parent": {"ruff": 1}, "seconds": 0.3, "sha": "70b3f628bf8b10503d384e053bab0ff6dfabb166", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 561, "seconds": 0.1, "sha": "e3ba04f02df72fb715ff4262701bd6027d7a6ff5", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 145, "seconds": 0.3, "sha": "847fb3fee89a4c1d387cbe80d0c352edecb8d91c", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 182, "parent": {"ruff": 1}, "seconds": 0.3, "sha": "22fe709cd0855a6e1f82fd787a543ed2c1939994", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 112, "seconds": 0.2, "sha": "ae2a272825eba0b9edfec60e393ceec9d8d26355", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 15, "seconds": 0.1, "sha": "49384c0b4aab1faeb010ae8e8d0d5c7d9c08b4b8", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 4, "seconds": 0.1, "sha": "5532b38a53e7969dc9466fe9fcdbc0a57ebb9974", "type": "commit"}
+{"lines": 827, "sha": "fa55d2bd66e23eae07a7d848750b17856f9786d8", "skip": "too large", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 409, "parent": {"ruff": 1}, "seconds": 3.1, "sha": "3d268bf0d93b0b7c91cce9b18cc0a15106f98710", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 106, "seconds": 0.7, "sha": "8c28fd2e014155e7ce5faf671c808e78fa17781e", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 5, "seconds": 2.1, "sha": "b7f52fafb427040cc9d20415d467f45da657523c", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 373, "seconds": 0.2, "sha": "f86484527dc7c6147294deba2cd40c9ea5f41093", "type": "commit"}
+{"lines": 2178, "sha": "ee2a0ac9c5e586ffeab302131c73c06b5063c090", "skip": "too large", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 376, "parent": {"ruff": 1}, "seconds": 2.3, "sha": "52f010c4834163daef3655f3cfb63d25a4bcc1b9", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 109, "parent": {"ruff": 1}, "seconds": 1.6, "sha": "067b22453ba7aef5568847919cfdda8c77b5dec5", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 162, "seconds": 0.9, "sha": "e94dfe74c6127e35b75eb5b84758a796d45df6a4", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 3, "seconds": 0.5, "sha": "c25be85e99ca4e92617d6ca9b943731c0037aa78", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 16, "seconds": 1.3, "sha": "e5ed42b5a43bf03c1ed78a484ecfbd8beacaa0d5", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 4, "seconds": 0.5, "sha": "f973b6a2486b81dd9cfd6f7499e841f316e90a37", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 0, "seconds": 0.5, "sha": "e692f9d8bab198896e24030a5a0adbe61f110ea0", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 97, "parent": {"ruff": 1}, "seconds": 0.7, "sha": "a7c31a96c6f33ca825b0a1cdcc968c89d3293767", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 34, "seconds": 0.6, "sha": "914bc95702a3d6c87d7e1c938673ffd5d8a8ed15", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 37, "seconds": 0.3, "sha": "92a087b390e680de0bb19c7464241ff9581dfed3", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 90, "seconds": 0.5, "sha": "3c57dcb9b7c95030d2172319b110cd2198d4d87b", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 55, "seconds": 1.1, "sha": "289acbb28b9e186164d6057519be3c8d04421dde", "type": "commit"}
+{"commit": {"ruff": 1}, "lines": 365, "parent": {"ruff": 0}, "seconds": 1.0, "sha": "d30c8309854462d892980cbd6c50112cc3422edd", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 12, "seconds": 0.4, "sha": "5ee5f8a2a21c72c5fb0f3a06502cc2544662b374", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 560, "seconds": 0.3, "sha": "c407fe7da4a96e54083f435d152b76ab9a0edcfc", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 11, "seconds": 0.3, "sha": "504d139b77f7ec72be53f829cd7d1c103642d3c5", "type": "commit"}
+{"commits_to_fix": null, "fix": null, "sha": "d30c8309854462d892980cbd6c50112cc3422edd", "step": "ruff", "tried": 9, "type": "fix"}
+{"commit": {"ruff": 0}, "lines": 0, "seconds": 0.8, "sha": "a668faa285ee3affde933015f152a56fc1cbc464", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 0, "seconds": 0.4, "sha": "555b8a88d2d2d45714376e65d3d62f35c6073bb3", "type": "commit"}
+{"commit": {"ruff": 0}, "lines": 0, "seconds": 0.4, "sha": "a7aa54b1dd703b3ebf98a558e523a259cf2d29c8", "type": "commit"}

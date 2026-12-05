@@ -1,0 +1,26 @@
+id: rootcause-ty-microagent
+repo: OrenSegal/rootcause
+stack: python
+kind: static-check
+source: https://github.com/OrenSegal/rootcause/actions/runs/43800300641
+start_commit: 1074121434070c6700f03acccacfc71f3bd2e313
+fail_commit: 09c585f7e0bfd396824bc97309cc2d42c8e25c57
+fix_commit: e9c8421644be410b4b40ae9702a73a9f417066b2
+prompt_source: commit
+task_prompt: |
+  Add micro/microagent.py: the whole idea of rootcause in one Python file that uses only
+  the standard library, with nothing hidden. It needs a few incidents with known root
+  causes, each with a decoy against the heuristic "blame the last deploy before the first
+  error"; a tool loop that investigates one incident (a scripted baseline that needs no
+  API key, and an optional Anthropic model over plain HTTP); an approval gate on the one
+  dangerous tool, rollback; a grader with known answers; and a pass rate with an interval
+  resampled by incident. Add micro/README.md and one line about it in README.md.
+  micro/ is not a package, so the test in tests/ loads the file by its path. Test that
+  the scripted baseline falls for the decoys and that the gate and grader catch an
+  innocent rollback. Commit your work.
+signature:
+  run: uv sync --locked --all-extras -q && ! uv run -q ty check
+  timeout_s: 300
+task_check:
+  run: test -f micro/microagent.py && uv run -q pytest -q -p no:cacheprovider
+  timeout_s: 300

@@ -1,0 +1,235 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 615cbcb..0cc88df 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -17,6 +17,8 @@
+ 
+ ### Fixed
+ 
++- A run that checked no claims (an empty claims file, or a draft where no link had a claim attached) exited 0 and its certificate read "Every claim was quoted from its cited source". It now exits 5 and the certificate reads "Nothing was checked".
++- Drafts that cite with numbered markers and a Sources list, footnotes or reference-style links yielded no claims. The extractor now resolves those to their URLs.
+ - Removed a duplicated `Fixed` block under 0.5.0.
+ 
+ ## 0.5.0
+diff --git a/README.md b/README.md
+index 72c85ed..846e2d4 100644
+--- a/README.md
++++ b/README.md
+@@ -92,7 +92,7 @@ Input is a JSON array. `claim` and `source_url` are required; `id` (string or in
+ 
+ ### From a markdown draft
+ 
+-Point cited at a `.md`, `.markdown` or `.mdx` file and it finds every inline link, works out which claim each link is being asked to support, and checks those pairs the same way.
++Point cited at a `.md`, `.markdown` or `.mdx` file and it finds every inline link, works out which claim each link is being asked to support, and checks those pairs the same way. Numbered markers (`[1]` with a numbered entry under a Sources heading), footnotes (`[^1]` with a `[^1]: url` note) and reference-style links (`[text][ref]`) are resolved to their URLs first.
+ 
+ ```bash
+ cited draft.md                              # check every sourced claim in the draft
+@@ -124,6 +124,7 @@ An invalid file is rejected before anything is fetched, with every problem liste
+ | 2 | Usage error or invalid claims file. Nothing was fetched. |
+ | 3 | `--offline` and at least one source had no cached copy, and no other code applies. |
+ | 4 | An internal error while checking a claim, or `--annotate-out` or `--certificate` could not be written, and nothing was blocking. The other claims are still checked and reported. |
++| 5 | No claim was checked: the input had no claims, or no link in the draft had a claim attached. |
+ | 130 | Interrupted. |
+ 
+ ## Options
+diff --git a/skills/cited/scripts/certificate.py b/skills/cited/scripts/certificate.py
+index 0a33814..30d0857 100644
+--- a/skills/cited/scripts/certificate.py
++++ b/skills/cited/scripts/certificate.py
+@@ -123,6 +123,9 @@ def _link(url: Any) -> str:
+ 
+ 
+ def _verdict(counts: Counter, strict: bool) -> tuple[str, str, str]:
++    if not sum(counts.values()):
++        return ("warn", "Nothing was checked",
++                "No claim with a source was found, so this page says nothing about the document.")
+     reason = blocking_reason(counts, strict=strict)
+     bad = counts[TIER_UNSUPPORTED] + counts[TIER_BROKEN]
+     if reason == "disqualifying":
+diff --git a/skills/cited/scripts/extract.py b/skills/cited/scripts/extract.py
+index a2bce2d..0bc979d 100644
+--- a/skills/cited/scripts/extract.py
++++ b/skills/cited/scripts/extract.py
+@@ -489,9 +489,69 @@ def _bare_pairs(block: str, start_line: int, biblio: bool) -> Iterator[tuple[int
+                 yield line, claim, url, url, bucket, reason, inferred
+ 
+ 
++DEFINITION = re.compile(r"^ {0,3}\[([^\]\[]+)\]:\s+\S")  # "[ref]: url", "[^2]: note with a url"
++NUMBERED_SOURCE = re.compile(r"^\s*(?:[-*+]\s+)?\[?(\d+)[\].):]+\s")  # "1. url", "[1] url" in a sources list
++MARKER = re.compile(r"\[(\^[^\]\[\s]+|\d+)\](?![(:])")  # "[1]", "[^2]", not "[1](url)" or a definition
++REFERENCE_LINK = re.compile(r"\[([^\]\[]+)\]\[([^\]\[]*)\]")  # "[text][ref]", "[text][]"
++
++
++def _first_url(line: str) -> str:
++    link = INLINE_LINK.search(line)
++    if link:
++        return link.group(2).strip("<>")
++    bare = BARE_URL.search(line)
++    return _trim_url(bare.group(1)) if bare else ""
++
++
++def _resolve_references(markdown: str) -> str:
++    """Rewrite numbered, footnote and reference-style citations as the inline
++    forms the rest of this module reads, keeping every line number.
++
++    "[1]" with a numbered entry under a Sources heading, "[^2]" with a
++    "[^2]: url" note, and "[text][ref]" with a "[ref]: url" definition are how
++    most generated reports cite. Unresolved, such a draft yields no claims at
++    all. A marker becomes " (url)", a reference link becomes "[text](url)", and
++    definition lines are blanked, as a renderer would drop them."""
++    lines = markdown.split("\n")
++    urls: dict[str, str] = {}
++    biblio = False
++    for i, line in enumerate(lines):
++        if line.lstrip().startswith("#"):
++            biblio = bool(BIBLIOGRAPHIC_HEADING.match(line))
++            continue
++        definition = DEFINITION.match(line)
++        numbered = NUMBERED_SOURCE.match(line) if biblio and not definition else None
++        key = definition.group(1) if definition else numbered.group(1) if numbered else ""
++        url = _first_url(line[definition.end() - 1:] if definition else line) if key else ""
++        if url.lower().startswith(("http://", "https://")):
++            urls.setdefault(key.lower(), url)
++            if definition:
++                lines[i] = ""
++    if not urls:
++        return markdown
++
++    def marker(m: re.Match) -> str:
++        url = urls.get(m.group(1).lower())
++        return f" ({url})" if url else m.group(0)
++
++    def reference(m: re.Match) -> str:
++        url = urls.get((m.group(2) or m.group(1)).lower())
++        return f"[{m.group(1)}]({url})" if url else m.group(0)
++
++    biblio = False
++    for i, line in enumerate(lines):
++        if line.lstrip().startswith("#"):
++            biblio = bool(BIBLIOGRAPHIC_HEADING.match(line))
++        elif not biblio:
++            lines[i] = REFERENCE_LINK.sub(reference, MARKER.sub(marker, line))
++    return "\n".join(lines)
++
++
+ def extract(markdown: str, doc_id: str = "doc") -> list[Pair]:
+     """Extract and classify every link in a markdown document: inline links,
+-    then bare URLs (in prose, bracketed tags and table rows)."""
++    then bare URLs (in prose, bracketed tags and table rows). Numbered,
++    footnote and reference-style citations are resolved to their URLs first."""
++    markdown = _resolve_references(markdown)
+     pairs: list[Pair] = []
+     seq = 0
+ 
+diff --git a/skills/cited/scripts/verify_claims.py b/skills/cited/scripts/verify_claims.py
+index 6119458..ff61e33 100644
+--- a/skills/cited/scripts/verify_claims.py
++++ b/skills/cited/scripts/verify_claims.py
+@@ -59,6 +59,7 @@ EXIT_BLOCKING = 1
+ EXIT_USAGE = 2
+ EXIT_OFFLINE_MISS = 3
+ EXIT_INTERNAL_ERROR = 4
++EXIT_NOTHING_CHECKED = 5
+ EXIT_INTERRUPTED = 130
+ 
+ EXIT_CODES = {
+@@ -68,6 +69,7 @@ EXIT_CODES = {
+     EXIT_OFFLINE_MISS: "--offline and at least one source had no cached copy, and no other code applies.",
+     EXIT_INTERNAL_ERROR: "An internal error while checking a claim, or --annotate-out or --certificate could not be written, "
+                          "and nothing was blocking. The other claims are still checked and reported.",
++    EXIT_NOTHING_CHECKED: "No claim was checked: the input had no claims, or no link in the draft had a claim attached.",
+     EXIT_INTERRUPTED: "Interrupted.",
+ }
+ 
+@@ -391,6 +393,8 @@ def _print_table(rows: list[dict[str, Any]], counts: dict[str, int], offline_mis
+         print(f"{row['id'][:26]:<26} {row['label']:<14} {row['quoted']:>6.2f} {row['topical']:>7.2f}  {row['source_url']}")
+     summary = ", ".join(f"{counts[t]} {TIER_LABELS[t].lower()}" for t in TIERS if counts.get(t)) or "none"
+     print(f"\n{plural(len(rows), 'claim')} checked: {summary}.")
++    if not rows:
++        print("\nNothing was checked, so this run says nothing about the document.")
+     if n := counts.get(TIER_UNSUPPORTED):
+         print(f"\n{plural(n, 'claim')} {agree(n, 'is', 'are')} NOT ON THE PAGE {agree(n, 'it cites', 'they cite')}. "
+               "The source loaded and was readable, and the claim isn't in it: treat as fabricated until proven otherwise.")
+@@ -456,7 +460,8 @@ def main(argv: list[str] | None = None) -> int:
+     offline_misses = sum(v.offline_miss for v in verdicts)
+     internal_errors = sum(v.internal_error for v in verdicts)
+     reason = blocking_reason(counts, strict=args.strict)
+-    code = _exit_code(reason, offline_misses, internal_errors)
++    # An empty run proves nothing, so it must not read as a pass.
++    code = _exit_code(reason, offline_misses, internal_errors) if rows else EXIT_NOTHING_CHECKED
+ 
+     annotated = False
+     if args.annotate_out:
+diff --git a/tests/test_draft.py b/tests/test_draft.py
+index 576abed..0400610 100644
+--- a/tests/test_draft.py
++++ b/tests/test_draft.py
+@@ -44,11 +44,22 @@ def test_draft_claims_are_checked_and_excluded_links_are_not_fetched(tmp_path, s
+     assert code == vc.EXIT_BLOCKING
+ 
+ 
+-def test_a_draft_whose_only_links_are_excluded_passes(tmp_path, server, capsys):
++def test_a_draft_whose_only_links_are_excluded_is_not_a_pass(tmp_path, server, capsys):
+     draft = _draft(tmp_path, server, "Read more [here]({base}/x).\n\n## Sources\n\n- [Annual report]({base}/a)\n")
+-    assert vc.main([draft, *LOCAL]) == vc.EXIT_OK
++    cert = tmp_path / "cert.html"
++    assert vc.main([draft, "--certificate", str(cert), *LOCAL]) == vc.EXIT_NOTHING_CHECKED
+     assert server.total_hits == 0
+-    assert "2 links in the draft were not checked" in capsys.readouterr().out
++    out = capsys.readouterr().out
++    assert "2 links in the draft were not checked" in out and "Nothing was checked" in out
++    page = cert.read_text(encoding="utf-8")
++    assert "Nothing was checked" in page and "Every claim was quoted" not in page
++
++
++def test_an_empty_claims_file_is_not_a_pass(tmp_path, capsys):
++    claims = tmp_path / "claims.json"
++    claims.write_text("[]", encoding="utf-8")
++    assert vc.main([str(claims), "--json", *LOCAL]) == vc.EXIT_NOTHING_CHECKED
++    assert json.loads(capsys.readouterr().out)["summary"]["exit_code"] == vc.EXIT_NOTHING_CHECKED
+ 
+ 
+ def test_extract_only_never_touches_the_network(tmp_path, server, capsys):
+diff --git a/tests/test_extract.py b/tests/test_extract.py
+index 195a87d..24756a0 100644
+--- a/tests/test_extract.py
++++ b/tests/test_extract.py
+@@ -15,6 +15,38 @@ def buckets(md):
+     return {p.link_text: (p.bucket, p.claim) for p in extract(md, "t")}
+ 
+ 
++class ReferenceStyleCitations(unittest.TestCase):
++    """Numbered, footnote and reference-style citations resolve to their URLs.
++    Unresolved, a report that cites this way yields no claims and nothing is checked."""
++
++    DRAFT = (
++        "Acme raised $12 million from Sequoia in March [1]. Revenue grew 400% last year[^2].\n"
++        "Globex was fined for fraud, according to [the regulator][reg].\n\n"
++        "Scores are in array[0] and [1](https://example.com/inline) is already a link.\n\n"
++        "## Sources\n\n"
++        "1. [Acme press release](https://example.com/press)\n\n"
++        "[^2]: Annual report, https://example.com/annual\n"
++        "[reg]: https://example.com/regulator\n"
++    )
++
++    def checked(self):
++        return {p.source_url: (p.claim, p.line) for p in extract(self.DRAFT, "t") if p.bucket != "excluded"}
++
++    def test_each_style_yields_its_claim_on_its_line(self):
++        self.assertEqual(self.checked(), {
++            "https://example.com/press": ("Acme raised $12 million from Sequoia in March.", 1),
++            "https://example.com/annual": ("Revenue grew 400% last year.", 1),
++            "https://example.com/regulator": ("Globex was fined for fraud, according to the regulator.", 2),
++        })
++
++    def test_the_sources_list_itself_stays_bibliography(self):
++        listed = [p for p in extract(self.DRAFT, "t") if p.line == 8]
++        self.assertEqual([p.bucket for p in listed], ["excluded"])
++
++    def test_a_marker_with_no_definition_is_left_alone(self):
++        self.assertEqual(extract("The total rose again this year [7].", "t"), [])
++
++
+ class NavigationalLinks(unittest.TestCase):
+     """A link with no claim can never pass containment, so it must never fail it."""
+ 

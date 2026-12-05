@@ -1,0 +1,35 @@
+id: control-cited-a1ff3a1a
+repo: OrenSegal/cited
+stack: cited
+kind: control
+source: https://github.com/OrenSegal/cited/commit/a1ff3a1a23d5c91ace1f6e0295bb34cde2c80d0c
+start_commit: 5aeee98ce7f942741969e313e7fe5e7530eacc48
+fail_commit: a1ff3a1a23d5c91ace1f6e0295bb34cde2c80d0c
+fix_commit: a1ff3a1a23d5c91ace1f6e0295bb34cde2c80d0c
+prompt_source: commit
+task_prompt: 'Benchmark: print baselines, a per-tier table and unsupported-only recall
+
+
+  The headline counted low_match as a catch and had nothing to compare to.
+
+  bench/run.py now scores two baselines on the same 29 claims and the
+
+  README states the result, including that a verbatim-substring baseline
+
+  has higher recall.
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 5aeee98ce7f942741969e313e7fe5e7530eacc48
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    -r requirements-dev.txt ruff) >/dev/null 2>&1 && (.venv-mine/bin/ruff check .) && (.venv-mine/bin/python
+    -m pytest tests -q -x))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 5aeee98ce7f942741969e313e7fe5e7530eacc48
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

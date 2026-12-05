@@ -1,0 +1,465 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 615cbcb..b469831 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -17,6 +17,11 @@
+ 
+ ### Fixed
+ 
++- A claim came back `verified` when its number matched only footnote markers (`12` against `1,2`), another currency (`€40 million` against `$40 million`) or the opposite sign (`5%` against `-5%`). A comma now joins digits only as a thousands separator, and a number the page writes only with another currency symbol or sign is reported as not on the page.
++- A claim assembled from phrases in different parts of a page came back `verified`. The quoted score now counts only word sequences found in one passage, and a name that is on the page but not near that passage sends the claim to `low_match`. Benchmark after the change: 11 of 15 absent claims flagged (was 10), 6 of 14 supported claims flagged (was 5).
++- A true claim came back `unsupported` when the page was minified HTML (text of adjacent table cells, list items, headings and paragraphs was joined with no space), used the possessive of a name (`Sequoia's` against `Sequoia`), or wrote a number as `15 per cent`, `0.50` or `.5`.
++- A response sent with `Content-Encoding: gzip` despite `Accept-Encoding: identity` had its compressed bytes scored as page text. It is now `unverified`.
++
+ - Removed a duplicated `Fixed` block under 0.5.0.
+ 
+ ## 0.5.0
+diff --git a/README.md b/README.md
+index 72c85ed..74ff869 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@
+ 
+ cited re-fetches every page a claim cites and flags claims whose words, numbers or names are not on it. It is for anyone shipping LLM answers with citations, as a Claude Code plugin or a standard-library Python 3.10+ command; part of [sous](https://github.com/OrenSegal/sous).
+ 
+-On 29 hand-labelled claims about one page, it flags 10 of the 15 that are not on it: recall 0.67, 95% bootstrap CI 0.41-0.90 ([Results](#results)). It checks containment, not truth.
++On 29 hand-labelled claims about one page, it flags 11 of the 15 that are not on it and 6 of the 14 that are: recall 0.73, 95% bootstrap CI 0.50-0.94 ([Results](#results)). It checks containment, not truth.
+ 
+ Try it from a fresh clone (fetches six live pages; exit 1 means some claims did not check out, as two should here):
+ 
+@@ -47,7 +47,7 @@ Asking the model that wrote a claim how sure it is does not catch a claim it mad
+ 
+ - **Made-up funding round.** "Acme Robotics raised a $12M Series A led by Sequoia", checked against a page that only names the company, scores `unsupported`, as does a quoted claim with the wrong number (`$12M` for `$15M`) or the wrong scale (`$40 billion` for `$40 million`). Pinned in `tests/test_tiering_core.py` ([cited#1](https://github.com/OrenSegal/cited/pull/1)).
+ - **Offline research-note eval.** `evals/catch-fabricated-citation` hands an agent a note with five claims about RFC 2606 and recorded copies of the pages. Expected: two quotes verified, the wrong year (2001 for 1999) not on the page, the paraphrase sent to a person, the citation of a nonexistent RFC reported as broken.
+-- **Labelled benchmark.** `python3 bench/run.py` (offline, no keys) scores cited on 29 hand-labelled claims about the recorded RFC 2606 page: 15 that are not on it, 14 that are. It flags 10 of the 15 (recall 0.67) and also flags 5 of the 14 supported ones (all `low_match`: paraphrases sent to a person). The five misses are a number written as a word (`six` for `four`) and four swapped lowercase words or phrases (`demo` for `example`, `valid` for `invalid`, `rejected` for `agreed`, `production DNS servers` for testing of DNS code). Precision of the flags is also 0.67 (10 of 15). With n = 29, the 95% bootstrap intervals over claims are wide: recall 0.41-0.90, precision 0.42-0.91 (`bench/run.py` prints both; 2000 resamples, seed 0). The claims and their labels were written in one commit (3a407b3) by the tool's author, with Claude as co-author; there is no second labeller. That is the precision/recall trade-off in the thresholds: the current bar sends 5 of the 14 supported claims to a person and still passes all 5 misses as `verified`. A stricter bar could catch some swaps at the cost of more real quotes sent to a person; that has not been measured. One page, one labeller, 29 claims: a regression check and a picture of the lexical approach, not an accuracy estimate for the web.
++- **Labelled benchmark.** `python3 bench/run.py` (offline, no keys) scores cited on 29 hand-labelled claims about the recorded RFC 2606 page: 15 that are not on it, 14 that are. It flags 11 of the 15 (recall 0.73) and also flags 6 of the 14 supported ones (all `low_match`: paraphrases sent to a person). The four misses are a number written as a word (`six` for `four`) and three swapped lowercase words (`demo` for `example`, `valid` for `invalid`, `rejected` for `agreed`). Precision of the flags is 0.65 (11 of 17). With n = 29, the 95% bootstrap intervals over claims are wide: recall 0.50-0.94, precision 0.41-0.88 (`bench/run.py` prints both; 2000 resamples, seed 0). The claims and their labels were written in one commit (3a407b3) by the tool's author, with Claude as co-author; there is no second labeller. That is the precision/recall trade-off in the thresholds: the current bar sends 6 of the 14 supported claims to a person and still passes all 4 misses as `verified`. Requiring a quote to sit in one passage of the page moved one absent claim and one supported claim from `verified` to `low_match` (before that rule: 10 of 15 and 5 of 14). A stricter bar could catch some swaps at the cost of more real quotes sent to a person; that has not been measured. One page, one labeller, 29 claims: a regression check and a picture of the lexical approach, not an accuracy estimate for the web.
+ - **Where it falls short.** The same RFC page let a swapped lowercase word pass as `verified`; see [Limitations](#limitations).
+ 
+ ## Install
+@@ -230,11 +230,12 @@ cited fetches URLs an agent wrote, so it treats them as hostile. Only `http` and
+ 
+ ## Limitations
+ 
+-- **The accuracy numbers are thin.** The benchmark is 29 claims about one page, written and labelled by the tool's author, so recall 0.67 has a 95% interval of 0.41-0.90 and says nothing about other sites, languages or claim styles. The 15 unsupported claims are of two kinds the author chose: edits of the page's own sentences (a swapped word, number or name) and invented facts about the RFC. Dead links, bot walls and invented URLs are covered by tests, not by this benchmark.
++- **The accuracy numbers are thin.** The benchmark is 29 claims about one page, written and labelled by the tool's author, so recall 0.73 has a 95% interval of 0.50-0.94 and says nothing about other sites, languages or claim styles. The 15 unsupported claims are of two kinds the author chose: edits of the page's own sentences (a swapped word, number or name) and invented facts about the RFC. Dead links, bot walls and invented URLs are covered by tests, not by this benchmark.
+ - **Matching is lexical.** It compares words and word sequences. It cannot tell whether a reworded claim means the same as the page, or whether a quoted line means what your artifact says.
+ - **Substituted lowercase words pass.** Only numbers, capitalized words and one-letter identifiers are checked as specifics. `"The .demo TLD is recommended for use in documentation"` checked against RFC 2606 (which says `.example`) came back `verified`, because every other word is quoted.
+ - **Numbers written as words are not checked.** `"reserves seven top level domain names"` against a page that says "four" came back `low_match`, not `unsupported`. It still blocks, but for the wrong reason.
+ - **Dates are not normalised.** Abbreviated month names and other date formats are not matched to each other. `"published in October 2023"` against a page that says "Oct. 2, 2023" came back `unsupported` (Not on page), because `October` is checked as a name the page does not use.
++- **Word order inside a passage is not checked.** `"Globex acquired Initech for $5 billion"` against a page that says Initech acquired Globex came back `verified`: the same names and nearly the same word sequences are in the same sentence. A name that is on the page but not near the quoted passage does send the claim to `low_match`.
+ - **Negation and qualifiers are invisible.** "did not raise" and "raised" share most of their words.
+ - **Numbers are checked against nearby words, and only roughly.** A number in a quoted claim must sit within a few words of a word the claim puts next to it, in the same sentence. `"founded in 2022"` on a page that says 2019 and mentions 2022 elsewhere comes back `low_match`, and so do swapped percentages. It is a heuristic, so it asks for a person and never says `unsupported`: a real claim that moves a number far from its words also lands in `low_match`, and a wrong number that happens to sit near one of the claim's words still passes.
+ - **English-centric.** The capitalized-name heuristic skips the claim's first word (so an invented name there passes) and ordinary openers such as "Moreover" in later sentences, misses lowercase brand names, and can flag an ordinary capitalized word the page does not use.
+diff --git a/SECURITY.md b/SECURITY.md
+index d0fae50..7f78ff5 100644
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -22,7 +22,7 @@ All network access goes through `skills/cited/scripts/safe_fetch.py`. The rules
+ | Addresses | Every address a hostname resolves to is checked **inside the connection**, and the socket connects only to the addresses that were checked, so a DNS answer that changes between check and connect (rebinding) is still caught. If any resolved address is non-public, the host is refused. Blocked IPv4: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10` (CGNAT, incl. Alibaba metadata), `127.0.0.0/8`, `169.254.0.0/16` (link-local, incl. AWS/GCP/Azure metadata), `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.88.99.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, `240.0.0.0/4`. Blocked IPv6: `::/96`, `64:ff9b:1::/48`, `100::/64`, `2001::/23` (incl. Teredo), `2001:db8::/32`, `2002::/16` (6to4), `3fff::/20`, `5f00::/16`, `fc00::/7` (incl. AWS IMDS `fd00:ec2::254`), `fe80::/10`, `fec0::/10`, `ff00::/8`. IPv4-mapped (`::ffff:a.b.c.d`) and NAT64 (`64:ff9b::a.b.c.d`) addresses are judged by the IPv4 address they carry. |
+ | Odd spellings | Numeric hosts in non-canonical form (`2130706433`, `0x7f000001`, `0177.0.0.1`, `127.1`) are refused outright. The names `localhost`, `*.localhost`, `*.local`, `*.internal` and `*.home.arpa` are refused before any lookup. |
+ | Redirects | At most `--max-redirects` hops. Every hop is re-checked for scheme and literal address, and its connection goes through the same address check. |
+-| Size | At most `--max-bytes` of body per page. A cut page is marked truncated, and a claim missing from a truncated page comes back `unverified`, not `unsupported`, because absence was not proven. `Accept-Encoding: identity` is sent and nothing is decompressed. |
++| Size | At most `--max-bytes` of body per page. A cut page is marked truncated, and a claim missing from a truncated page comes back `unverified`, not `unsupported`, because absence was not proven. `Accept-Encoding: identity` is sent and nothing is decompressed; a body that arrives with another `Content-Encoding` anyway is not read as text, and its claims come back `unverified`. |
+ | Time | `--timeout` bounds the connect and each socket read, and the body read is abandoned once `--timeout` seconds of wall clock have passed since the request started. Worst case per attempt is about two timeouts (a read that stalls just before the deadline), plus one connect timeout per extra resolved address. Retries (`--retries`) back off exponentially, and a long `Retry-After` is not waited for. Defaults and caps are in `cited --help`. |
+ | Content | Never executed; `page_text.py` turns the body into text. HTML is read with `html.parser`; `<script>` and `<style>` bodies are dropped; JSON-LD is parsed with `json.loads` and walked iteratively, so deep nesting cannot exhaust the stack; nothing external is loaded. An unknown or non-text charset falls back to UTF-8, then windows-1252. PDFs and other binary bodies are not parsed at all; those claims come back `unverified`. A parser failure on a hostile page degrades to tag stripping instead of crashing the run. |
+ | Third parties | A URL refused by the address policy is never sent to the Wayback Machine, which would leak an internal hostname. A Wayback snapshot URL is only fetched if it is on `archive.org`, and it goes through the same checks as any other URL. |
+diff --git a/docs/decisions.md b/docs/decisions.md
+index ab498c1..bb17b22 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -53,8 +53,8 @@ verbatim quote inside a long page scores near zero.
+ 
+ **Consequences.** Matching is lexical. Negation, qualifiers, numbers written
+ as words and swapped lowercase words are invisible to it (README
+-"Limitations"). The labelled benchmark measures that: recall 0.67 on 15
+-unsupported claims, 5 of 14 supported claims sent to a person. The README
++"Limitations"). The labelled benchmark measures that: recall 0.73 on 15
++unsupported claims, 6 of 14 supported claims sent to a person. The README
+ points to an LLM or NLI entailment check as a separate tool for judging
+ paraphrases; whether one was considered for cited itself is not recorded.
+ 
+diff --git a/skills/cited/scripts/page_text.py b/skills/cited/scripts/page_text.py
+index 2d76e07..bbcc60f 100644
+--- a/skills/cited/scripts/page_text.py
++++ b/skills/cited/scripts/page_text.py
+@@ -91,6 +91,15 @@ def _ldjson_strings(raw: str) -> str:
+     return " ".join(found)
+ 
+ 
++# Tags that end a line of text. Minified HTML has no whitespace between them,
++# so without a break "<td>2023</td><td>15%</td>" would read "202315%".
++_BREAKING_TAGS = frozenset({
++    "address", "article", "aside", "blockquote", "br", "caption", "dd", "details", "div", "dl", "dt", "figcaption",
++    "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol",
++    "option", "p", "pre", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "title", "tr", "ul",
++})
++
++
+ class _TextExtractor(HTMLParser):
+     """Visible text, plus meta descriptions and JSON-LD string values: the
+     latter two are what a JavaScript-rendered page still exposes to a plain
+@@ -103,6 +112,8 @@ class _TextExtractor(HTMLParser):
+         self._in_ldjson = False
+ 
+     def handle_starttag(self, tag: str, attrs: Any) -> None:
++        if tag in _BREAKING_TAGS:
++            self._chunks.append(" ")
+         if tag == "script":
+             attr_map = dict(attrs)
+             self._in_ldjson = (attr_map.get("type") or "").strip().lower() == "application/ld+json"
+@@ -117,6 +128,8 @@ class _TextExtractor(HTMLParser):
+                 self._chunks.append(f" {content} ")
+ 
+     def handle_endtag(self, tag: str) -> None:
++        if tag in _BREAKING_TAGS:
++            self._chunks.append(" ")
+         if tag in ("script", "style"):
+             self._skip = False
+             self._in_ldjson = False
+diff --git a/skills/cited/scripts/safe_fetch.py b/skills/cited/scripts/safe_fetch.py
+index 00f69af..3c12970 100644
+--- a/skills/cited/scripts/safe_fetch.py
++++ b/skills/cited/scripts/safe_fetch.py
+@@ -404,6 +404,11 @@ def fetch_page(url: str, timeout: float, policy: FetchPolicy | None = None, *,
+         return FetchResult(error=f"fetch failed: {type(exc).__name__}: {exc}", transient=True)
+ 
+     raw_type = headers.get("Content-Type") or ""
++    encoding = (headers.get("Content-Encoding") or "identity").strip().lower()
++    if encoding != "identity":
++        # We asked for identity and decompress nothing: these bytes are not the page's text.
++        return FetchResult(status=status, final_url=final_url, content_type=f"{raw_type or 'unknown type'}, "
++                           f"Content-Encoding: {encoding}", kind="binary", truncated=truncated)
+     kind = classify(headers.get_content_type() if raw_type else "", body)
+     charset = headers.get_content_charset() if raw_type else None
+     extra = {"body": body, "charset": charset} if keep_body else {}
+diff --git a/skills/cited/scripts/tiering_core.py b/skills/cited/scripts/tiering_core.py
+index 5b9ec91..e0b2dba 100644
+--- a/skills/cited/scripts/tiering_core.py
++++ b/skills/cited/scripts/tiering_core.py
+@@ -105,13 +105,23 @@ def _ngrams(words: list[str], size: int) -> set[tuple[str, ...]]:
+     return {tuple(words[i:i + size]) for i in range(len(words) - size + 1)}
+ 
+ 
++# A comma joins digits only as a thousands separator ("1,000", never the
++# footnote markers "1,2"), and a decimal may start with its point (".5").
++_NUMBER = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)*|(?<![\w.])\.\d+"
++
++
+ def _normalize_number(number: str) -> str:
+-    """ "1,000" and "1000" are one number, as are "15.0" and "15". """
+-    return re.sub(r"\.0+$", "", number.replace(",", ""))
++    """ "1,000" and "1000" are one number, as are "15.0" and "15", "0.50" and "0.5", ".5" and "0.5". """
++    number = number.replace(",", "")
++    if number.startswith("."):
++        number = "0" + number
++    if re.fullmatch(r"\d+\.\d+", number):
++        number = number.rstrip("0").rstrip(".")
++    return number
+ 
+ 
+ def _numbers(text: str) -> set[str]:
+-    return {_normalize_number(n) for n in re.findall(r"\d+(?:[.,]\d+)*", str(text or ""))}
++    return {_normalize_number(n) for n in re.findall(_NUMBER, str(text or ""))}
+ 
+ 
+ _SCALE_WORDS = {
+@@ -128,8 +138,8 @@ def _quantities(text: str) -> set[str]:
+     become "40 million". A bare number check can't tell $40 million from
+     $40 billion; this can."""
+     found = set()
+-    pattern = r"(\d+(?:[.,]\d+)*)\s*(%|[A-Za-z]+)\b|(\d+(?:[.,]\d+)*)\s*(%)"
+-    for m in re.finditer(pattern, str(text or "")):
++    pattern = rf"({_NUMBER})\s*(%|[A-Za-z]+)\b|({_NUMBER})\s*(%)"
++    for m in re.finditer(pattern, re.sub(r"(?i)\bper cent\b", "percent", str(text or ""))):
+         num, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+         scale = _SCALE_WORDS.get(unit.lower())
+         if scale:
+@@ -164,6 +174,35 @@ _SENTENCE_OPENERS = frozenset({
+ })
+ 
+ 
++_MARKED_NUMBER = re.compile(rf"(?<![\w.])([-\u2212])?([$\u20ac\u00a3\u00a5\u20b9])?\s?({_NUMBER})")
++
++
++def _marks(text: str) -> dict[str, set[tuple[bool, str]]]:
++    """Each number in `text` with how it is written there: (negative, currency symbol)."""
++    found: dict[str, set[tuple[bool, str]]] = {}
++    for minus, symbol, number in _MARKED_NUMBER.findall(str(text or "")):
++        found.setdefault(_normalize_number(number), set()).add((bool(minus), symbol))
++    return found
++
++
++def _mismarked_numbers(claim: str, page_text: str) -> list[str]:
++    """Numbers the page has, but only with the other sign or another currency:
++    "5%" against "-5%", "\u20ac40 million" against "$40 million". A page that also
++    writes the number bare ("40 million dollars") is not held to a symbol."""
++    page = _marks(page_text)
++    out = []
++    for number, marks in _marks(claim).items():
++        on_page = page.get(number)
++        if not on_page:
++            continue
++        for negative, symbol in sorted(marks):
++            if negative not in {n for n, _ in on_page}:
++                out.append(f"{'-' if negative else ''}{number} (the page has {'' if negative else '-'}{number})")
++            elif symbol and not {symbol, ""} & {s for _, s in on_page}:
++                out.append(f"{symbol}{number}")
++    return out
++
++
+ def missing_specifics(claim: str, page_text: str) -> list[str]:
+     """Numbers (with their scale word), capitalized names and one-letter
+     identifiers like "Series B" in the claim that do not appear on the page.
+@@ -180,15 +219,23 @@ def missing_specifics(claim: str, page_text: str) -> list[str]:
+     page_lower = " " + " ".join(_words(page_text)) + " "
+     missing += sorted(i for i in _letter_identifiers(claim)
+                       if " " + " ".join(_words(i)) + " " not in page_lower)
+-    page_words = set(_words(page_text))
++    missing += [m for m in _mismarked_numbers(claim, page_text) if m not in missing]
++    # "Sequoia's" and "Sequoia" are the same name.
++    page_words = {w.removesuffix("'s") for w in _words(page_text)}
++    missing += [n for n in _names(claim) if n.lower().removesuffix("'s") not in page_words and n not in missing]
++    return missing
++
++
++def _names(claim: str) -> list[str]:
++    """Capitalized tokens standing in for names, in order, each once."""
++    names: dict[str, None] = {}
+     for i, sentence in enumerate(_SENTENCE_BREAK.split(str(claim or ""))):
+         tokens = re.findall(r"[A-Za-z][A-Za-z']*", sentence)
+         skip_first = i == 0 or (tokens and (tokens[0].lower() in _STOPWORDS or tokens[0].lower() in _SENTENCE_OPENERS))
+         for token in tokens[1:] if skip_first else tokens:
+-            if len(token) >= 2 and token[0].isupper() and token.lower() not in page_words:
+-                if token not in missing:
+-                    missing.append(token)
+-    return missing
++            if len(token) >= 2 and token[0].isupper():
++                names[token] = None
++    return list(names)
+ 
+ 
+ # A word this close to a number, in the same sentence, is taken to be about it.
+@@ -200,9 +247,9 @@ def _number_windows(text: str) -> list[tuple[str, list[str]]]:
+     """Each number in `text`, with the words around it in its sentence."""
+     found = []
+     for sentence in _SENTENCE_BREAK.split(str(text or "")):
+-        tokens = re.findall(r"\d+(?:[.,]\d+)*|[A-Za-z][A-Za-z']*", sentence)
++        tokens = re.findall(rf"{_NUMBER}|[A-Za-z][A-Za-z']*", sentence)
+         for i, token in enumerate(tokens):
+-            if token[0].isdigit():
++            if not token[0].isalpha():
+                 near = tokens[max(0, i - _NUMBER_WINDOW):i] + tokens[i + 1:i + 1 + _NUMBER_WINDOW]
+                 found.append((_normalize_number(token), [w for w in near if w[0].isalpha()]))
+     return found
+@@ -234,12 +281,50 @@ def numbers_out_of_context(claim: str, page_text: str) -> list[str]:
+     return out
+ 
+ 
++def _best_passage(claim_words: list[str], page_words: list[str], size: int) -> tuple[float, int, int]:
++    """(share, start, end): the stretch of the page, no longer than the claim
++    plus a quarter, that holds the most of the claim's n-grams, and the share
++    of them it holds. A quotation sits in one place; n-grams gathered from all
++    over a page are a claim stitched together from its vocabulary."""
++    wanted = _ngrams(claim_words, size)
++    hits = [(i, gram) for i in range(len(page_words) - size + 1)
++            if (gram := tuple(page_words[i:i + size])) in wanted]
++    if not hits:
++        return 0.0, 0, 0
++    reach = len(claim_words) + max(4, len(claim_words) // 4)
++    best, inside, lo = (0, 0, 0), {}, 0
++    for pos, gram in hits:
++        inside[gram] = inside.get(gram, 0) + 1
++        while pos + size - hits[lo][0] > reach:
++            inside[hits[lo][1]] -= 1
++            if not inside[hits[lo][1]]:
++                del inside[hits[lo][1]]
++            lo += 1
++        if len(inside) > best[0]:
++            best = (len(inside), hits[lo][0], pos + size)
++    return best[0] / len(wanted), best[1], best[2]
++
++
++def names_away_from_quote(claim: str, page_text: str) -> list[str]:
++    """Capitalized names in the claim that are on the page, but not in or just
++    around the passage the claim quotes: "Alice Chen was fired for fraud" on a
++    page where Alice Chen was hired and someone else was fired for fraud.
++    Heuristic, like numbers_out_of_context: it can only ask for a human."""
++    claim_words, page_words = _words(claim), _words(page_text)
++    share3, lo3, hi3 = _best_passage(claim_words, page_words, 3)
++    share2, lo2, hi2 = _best_passage(claim_words, page_words, 2)
++    lo, hi = (lo3, hi3) if share3 >= 0.8 * share2 else (lo2, hi2)
++    margin = max(4, len(claim_words) // 2)
++    nearby = set(page_words[max(0, lo - margin):hi + margin])
++    return [n for n in _names(claim) if n.lower() not in nearby and n.lower().removesuffix("'s") not in nearby]
++
++
+ def claim_signals(claim: str, page_text: str) -> tuple[float, float]:
+     """Return (quoted, topical), each 0-1, measuring how much of `claim` is
+     present in `page_text`.
+ 
+     `quoted` is n-gram containment — the fraction of the claim's word
+-    sequences found on the page. High only for real quotation.
++    sequences found in one passage of the page. High only for real quotation.
+     `topical` is the fraction of the claim's distinctive (non-stopword)
+     terms found on the page. Survives rewording, but proves only that the
+     claim talks about what the page talks about.
+@@ -250,15 +335,9 @@ def claim_signals(claim: str, page_text: str) -> tuple[float, float]:
+     if not claim_words or not page_words:
+         return 0.0, 0.0
+ 
+-    def containment(size: int) -> float:
+-        wanted = _ngrams(claim_words, size)
+-        if not wanted:
+-            return 0.0
+-        return len(wanted & _ngrams(page_words, size)) / len(wanted)
+-
+     # Trigrams are the cleanest quotation proof; bigrams are discounted because
+     # they collide by chance far more often on a large page.
+-    quoted = max(containment(3), 0.8 * containment(2))
++    quoted = max(_best_passage(claim_words, page_words, 3)[0], 0.8 * _best_passage(claim_words, page_words, 2)[0])
+ 
+     distinctive = {w for w in claim_words if len(w) > 3 and w not in _STOPWORDS}
+     topical = len(distinctive & set(page_words)) / len(distinctive) if distinctive else 0.0
+@@ -286,6 +365,12 @@ def tier_for_claim(claim: str, page_text: str) -> tuple[str, str, float, float]:
+                     "Claim's numbers are on the page but not next to the claim's words: "
+                     + ", ".join(stray) + "; needs human review",
+                     quoted, topical)
++        apart = names_away_from_quote(claim, page_text)
++        if apart:
++            return (TIER_LOW_MATCH,
++                    "Claim's names are on the page but not next to the passage it quotes: "
++                    + ", ".join(apart) + "; needs human review",
++                    quoted, topical)
+         return TIER_VERIFIED, "", quoted, topical
+     if topical >= SUPPORTED_THRESHOLD:
+         return TIER_LOW_MATCH, "Claim shares vocabulary with the page but is not quoted from it; needs human review", quoted, topical
+diff --git a/tests/test_bench.py b/tests/test_bench.py
+index dd287cb..7422e1f 100644
+--- a/tests/test_bench.py
++++ b/tests/test_bench.py
+@@ -9,6 +9,6 @@ ROOT = Path(__file__).resolve().parent.parent
+ 
+ def test_bench_numbers_match_readme():
+     out = subprocess.run([sys.executable, str(ROOT / "bench/run.py")], capture_output=True, text=True, check=True).stdout
+-    assert "caught 10 of 15 absent claims" in out
+-    assert "flagged 5 of 14 supported claims" in out
+-    assert "flags 10 of the 15" in (ROOT / "README.md").read_text()
++    assert "caught 11 of 15 absent claims" in out
++    assert "flagged 6 of 14 supported claims" in out
++    assert "flags 11 of the 15" in (ROOT / "README.md").read_text()
+diff --git a/tests/test_fetch_security.py b/tests/test_fetch_security.py
+index 0301bbd..94ddaa7 100644
+--- a/tests/test_fetch_security.py
++++ b/tests/test_fetch_security.py
+@@ -182,6 +182,21 @@ def test_redirect_chain_is_capped(server):
+ 
+ # ── Size, time, content ────────────────────────────────────────────────────
+ 
++def test_compressed_body_sent_despite_identity_is_not_read_as_text(server):
++    import gzip
++    server.add("/gz", body=gzip.compress(b"<p>" + bytes(range(256)) * 40 + b"</p>"),
++               headers={"Content-Type": "text/html", "Content-Encoding": "gzip"})
++    result = safe_fetch.fetch_page(server.url("/gz"), 5, _local_policy())
++    assert result.status == 200
++    assert (result.kind, result.text) == ("binary", "")  # check_source reports binary as unverified
++
++
++def test_adjacent_block_tags_do_not_glue_their_text(server):
++    server.add("/min", body="<table><tr><td>2023</td><td>15%</td></tr></table><ul><li>Sequoia</li><li>Benchmark</li></ul>"
++                            "<h1>Acme raises $12M</h1><p>Sequoia led<br>the round</p><p>docu<b>ment</b>ation</p>")
++    text = safe_fetch.fetch_page(server.url("/min"), 5, _local_policy()).text
++    assert text == "2023 15% Sequoia Benchmark Acme raises $12M Sequoia led the round documentation"
++
+ def test_response_size_is_capped_and_flagged(server):
+     server.add("/big", body="<p>" + "filler words here " * 100_000 + "</p>")
+     result = safe_fetch.fetch_page(server.url("/big"), 5, _local_policy(max_bytes=50_000))
+diff --git a/tests/test_tiering_core.py b/tests/test_tiering_core.py
+index 02764e3..1a1b1e6 100644
+--- a/tests/test_tiering_core.py
++++ b/tests/test_tiering_core.py
+@@ -1,3 +1,5 @@
++import pytest
++
+ from tiering_core import (
+     TIER_BROKEN,
+     TIER_DISQUALIFYING,
+@@ -159,9 +161,9 @@ def test_year_borrowed_from_elsewhere_on_the_page_needs_review():
+ def test_terse_claim_cannot_lean_on_the_page_subject_for_context():
+     # "Acme Robotics" sits next to 2022 on the page, but it is what the whole
+     # page is about, so it says nothing about what happened in 2022.
++    # Its words are not in one passage either, so it is not treated as quoted at all.
+     tier, note, _, _ = tier_for_claim("Acme Robotics founded in 2022", ACQUISITION_PAGE)
+     assert tier == TIER_LOW_MATCH
+-    assert "2022" in note
+ 
+ 
+ def test_swapped_percentages_need_review():
+@@ -230,3 +232,68 @@ def test_invented_name_opening_a_later_sentence_is_flagged():
+ 
+     assert "Sequoia" in missing_specifics(
+         "Beta Corp acquired Acme Robotics in 2022. Sequoia led the round.", ACQUISITION_PAGE)
++
++
++# ── Wrong verdicts found by attacking the checker ───────────────────────────
++
++REST_OF_PAGE = (" The quarterly letter to shareholders also covers hiring, office moves, the product roadmap for the "
++                "coming year, notes on governance, a summary of the annual meeting and the dividend schedule.")
++
++
++def _tier(claim, page):
++    return tier_for_claim(claim, page + REST_OF_PAGE)[0]
++
++
++def test_footnote_markers_are_not_read_as_one_number():
++    assert _tier("The team hired 12 engineers in the third quarter.",
++                 "The team hired engineers in the third quarter (see notes 1,2).") == TIER_UNSUPPORTED
++    assert _tier("Revenue grew 15% in the third quarter.", "Revenue grew 1,5% in the third quarter.") == TIER_UNSUPPORTED
++    assert _tier("The fund manages 1,250,000 accounts for savers.",
++                 "The fund manages 1250000 accounts for savers.") != TIER_UNSUPPORTED
++
++
++def test_another_currency_is_not_the_same_amount():
++    assert _tier("Acme raised \u20ac40 million in new funding from investors.",
++                 "Acme raised $40 million in new funding from investors.") == TIER_UNSUPPORTED
++    assert _tier("Acme raised $40 million in new funding.", "Acme raised 40 million dollars in new funding.") == TIER_VERIFIED
++    assert _tier("Acme raised $40M in new funding.", "Acme raised US$40m in new funding.") == TIER_VERIFIED
++
++
++def test_a_dropped_minus_sign_is_not_the_same_number():
++    assert _tier("Operating margin was 5% for the full fiscal year.",
++                 "Operating margin was -5% for the full fiscal year.") == TIER_UNSUPPORTED
++    assert _tier("Revenue rose every year in 2019-2024 at the firm.",
++                 "Revenue rose every year in 2019-2024 at the firm.") == TIER_VERIFIED
++
++
++def test_claim_stitched_from_two_sentences_needs_review():
++    page = ("Alice Chen was hired as chief executive in January. "
++            "Later, Bob Diaz was fired for fraud by the board in March.")
++    tier, note, _, _ = tier_for_claim("Alice Chen was fired for fraud by the board in March.", page + REST_OF_PAGE)
++    assert tier == TIER_LOW_MATCH and "Chen" in note
++    assert _tier("Bob Diaz was fired for fraud by the board in March.", page) == TIER_VERIFIED
++
++
++def test_phrases_from_distant_parts_of_a_page_are_not_a_quote():
++    page = ("The board met in March to review the budget." + REST_OF_PAGE * 3
++            + " Staff were fired for fraud at a supplier last year.")
++    assert _tier("The board fired staff in March for fraud at a supplier.", page) == TIER_LOW_MATCH
++
++
++@pytest.mark.xfail(strict=True, reason="word order inside one passage is not checked; see README Limitations")
++def test_swapped_subject_and_object_is_not_verified():
++    assert _tier("Globex acquired Initech for $5 billion in cash and stock in 2020.",
++                 "Initech acquired Globex for $5 billion in cash and stock in 2020.") != TIER_VERIFIED
++
++
++def test_possessive_form_of_a_name_on_the_page_is_the_same_name():
++    assert _tier("The round was led by Sequoia's growth fund this spring.",
++                 "The round was led by Sequoia and its growth fund this spring.") == TIER_VERIFIED
++    assert _tier("The round was led by Benchmark's growth fund this spring.",
++                 "The round was led by Sequoia and its growth fund this spring.") == TIER_UNSUPPORTED
++
++
++def test_number_spellings_that_mean_the_same():
++    assert _tier("Revenue grew 15% in the third quarter.", "Revenue grew 15 per cent in the third quarter.") == TIER_VERIFIED
++    assert _tier("The rate was cut by 0.5 points this month.", "The rate was cut by 0.50 points this month.") == TIER_VERIFIED
++    assert _tier("The rate was cut by 0.5% this month by the bank.", "The rate was cut by .5% this month by the bank.") == TIER_VERIFIED

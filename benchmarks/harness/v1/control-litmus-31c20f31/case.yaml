@@ -1,0 +1,26 @@
+id: control-litmus-31c20f31
+repo: OrenSegal/litmus
+stack: litmus
+kind: control
+source: https://github.com/OrenSegal/litmus/commit/31c20f31ea7ef60821c4de6eeca4f96b7db49462
+start_commit: 4ab1a59c8bf5007ecfd4845a1c707d8d90faa4d9
+fail_commit: 31c20f31ea7ef60821c4de6eeca4f96b7db49462
+fix_commit: 31c20f31ea7ef60821c4de6eeca4f96b7db49462
+prompt_source: commit
+task_prompt: '
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 4ab1a59c8bf5007ecfd4845a1c707d8d90faa4d9
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    pyyaml) >/dev/null 2>&1 && (uvx -q ruff@0.9.9 check litmus tests examples) && (uvx -q
+    mypy@1.11.2) && (.venv-mine/bin/python -m unittest discover -s tests -t .))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 4ab1a59c8bf5007ecfd4845a1c707d8d90faa4d9
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

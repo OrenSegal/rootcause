@@ -1,0 +1,122 @@
+diff --git a/.github/workflows/publish.yml b/.github/workflows/publish.yml
+new file mode 100644
+index 0000000..e7f6f6d
+--- /dev/null
++++ b/.github/workflows/publish.yml
+@@ -0,0 +1,38 @@
++name: publish
++# Publish the sdist and wheel for a version tag to PyPI as litmus-ci, through
++# PyPI trusted publishing (no token stored here). PyPI must list this repo,
++# this workflow file (publish.yml) and the environment "pypi" as a trusted
++# publisher first; until then this job fails and release.yml is unaffected.
++on:
++  push:
++    tags: ["v*"]
++
++permissions:
++  contents: read
++
++jobs:
++  pypi:
++    runs-on: ubuntu-latest
++    environment:
++      name: pypi
++      url: https://pypi.org/p/litmus-ci
++    permissions:
++      id-token: write
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-python@v7
++        with:
++          python-version: "3.12"
++      - name: Tag matches the package version
++        run: |
++          version="$(python -c 'import litmus; print(litmus.__version__)')"
++          test "${GITHUB_REF_NAME#v}" = "$version" || { echo "tag $GITHUB_REF_NAME does not match litmus.__version__ $version"; exit 1; }
++      - name: Tests
++        run: python -m unittest discover -s tests -t .
++      - name: Build
++        run: |
++          python -m pip install "build>=1" "twine>=5"
++          python -m build
++          twine check dist/*
++      - name: Publish to PyPI
++        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 73779cd..49e5de0 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -1,6 +1,6 @@
+ name: release
+ # Build the sdist and wheel for a version tag and attach them to a GitHub
+-# Release. Nothing is published to PyPI or npm from here.
++# Release. PyPI publishing is publish.yml; nothing goes to npm.
+ on:
+   push:
+     tags: ["v*"]
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index de38fca..e51733b 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,12 @@
+ # Changelog
+ 
++## Unreleased
++
++- `publish.yml` uploads a tagged release to PyPI as `litmus-ci` through
++  trusted publishing.
++- README: Claude Code plugin install commands. The skill says how to install
++  the engine when `litmus` is missing.
++
+ ## 0.3.0
+ 
+ litmus is now a mutation tester for eval suites ("Can your eval fail?"). The
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 493154c..c0fe926 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -45,7 +45,10 @@ CI runs all of these on Python 3.10 to 3.13.
+ 
+ Tag `vX.Y.Z` on `main`. The release workflow checks the tag against
+ `litmus.__version__`, runs the tests, builds the sdist and wheel, and attaches them to a
+-GitHub Release. Nothing is published to PyPI or npm automatically.
++GitHub Release. The same tag runs the publish workflow, which uploads them to
++PyPI as `litmus-ci` through trusted publishing once a maintainer has
++registered `publish.yml` and the `pypi` environment as the trusted publisher
++on pypi.org. Nothing is published to npm automatically.
+ 
+ ## Security
+ 
+diff --git a/README.md b/README.md
+index a5e8620..dea8b7e 100644
+--- a/README.md
++++ b/README.md
+@@ -109,6 +109,14 @@ litmus mutate . --dry-run                  # free: list the mutants and the cost
+ litmus mutate . --max-mutants 10 --runs 1 --max-cost-usd 5 --yes   # real run
+ ```
+ 
++In Claude Code, install it as a plugin instead; `litmus` is then on the Bash
++tool's PATH and `/litmus:mutate` runs the free checks and a dry run:
++
++```bash
++claude plugin marketplace add OrenSegal/litmus
++claude plugin install litmus@litmus
++```
++
+ A real run calls `claude plugin eval` once for the baseline and once per
+ mutant, each against a temp copy of the plugin, on your Claude Code
+ credential. That is why it needs `--yes`. Pass the same `--allow-tools`,
+diff --git a/skills/litmus/SKILL.md b/skills/litmus/SKILL.md
+index 1260991..73bc8c8 100644
+--- a/skills/litmus/SKILL.md
++++ b/skills/litmus/SKILL.md
+@@ -17,6 +17,9 @@ metadata:
+ litmus mutation-tests eval suites. It breaks the skill on purpose and checks
+ that the evals go red. It runs through the `litmus` command (on PATH inside
+ Claude Code when this plugin is enabled, or `python3 -m litmus.cli`).
++If neither works, the engine is not installed: ask the user to run
++`pip install git+https://github.com/OrenSegal/litmus` (Python 3.10+, no
++dependencies).
+ 
+ Start with the free checks. They never call a model:
+ 

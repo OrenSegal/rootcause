@@ -1,0 +1,21 @@
+id: rootcause-ruff-merge-t14
+repo: OrenSegal/rootcause
+stack: python
+kind: static-check
+source: https://github.com/OrenSegal/rootcause/actions/runs/42442944042
+start_commit: a191726dbdebd9d2969d794d2a2d97cf9628853d
+fail_commit: b5e627f8b5da6160a76890f747fea5d442a0d3d1
+fix_commit: affef35863b0d4e198763ae5875eeb57d89e9029
+prompt_source: commit
+branch: t14-external-heldout
+refs:
+  main: 604a4e449db2dbf4ea5c6668fe4093e63ddce659
+task_prompt: |
+  You are on the branch t14-external-heldout. Merge the local branch main into it.
+  Resolve every conflict so that the work of both sides is kept. Commit the merge.
+signature:
+  run: uv sync --locked --all-extras -q && ! (uv run -q ruff check . && uv run -q ty check)
+  timeout_s: 300
+task_check:
+  run: git merge-base --is-ancestor main HEAD && ! git grep -qE '^(<<<<<<<|>>>>>>>)( |$)'
+  timeout_s: 60

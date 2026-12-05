@@ -1,0 +1,63 @@
+{"commit": {"lint": 0, "test": 0, "tsc": 2}, "lines": 171, "parent": {"lint": 0, "test": 0, "tsc": 2}, "seconds": 156.7, "sha": "3bf732cecd7d346336cf1d35f2bcb291ab0d3fcb", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 2}, "lines": 10, "parent": {"lint": 0, "test": 0, "tsc": 2}, "seconds": 109.9, "sha": "ce8897acd23df30fe34c318b2604cb2dbf9100a0", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 2}, "lines": 297, "parent": {"lint": 0, "test": 0, "tsc": 2}, "seconds": 105.2, "sha": "f1527a1825370c568dd3db5ff534c1bdd250fc60", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 2}, "lines": 17, "parent": {"lint": 0, "test": 0, "tsc": 2}, "seconds": 80.4, "sha": "a4d3859c6d50ac02698ea9c3a74eb0ac4129f3e1", "type": "commit"}
+{"commit": null, "lines": 705, "seconds": 15.1, "sha": "92a2fe0c75188e22784c7a9d64bc1bb8a47c7c33", "type": "commit"}
+{"lines": 3109, "sha": "e9baa5a1fbea205378cbe17bb30d16f8bd71c1ee", "skip": "too large", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 8, "seconds": 85.6, "sha": "e1e927f95506c587ed08c1f5342624f0d754feb1", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 35, "seconds": 58.6, "sha": "986e6ac04bf17303c9304b9ababf0aab5e0c0eec", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 33, "seconds": 79.5, "sha": "86f1c910bbf4bb8d726669bf6c2ffc29d6344564", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 18, "seconds": 98.4, "sha": "7be888d1e36b833d77a30f03cfd2ec8ce801a06f", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 15, "seconds": 72.7, "sha": "b7f52fafb427040cc9d20415d467f45da657523c", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 64, "seconds": 66.2, "sha": "a718ef1f90fc343b79d83e7c903ca59a35c38731", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 6, "seconds": 53.7, "sha": "3ee02512f02af3aa6d43e3fbf25218fa40e24ae0", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 1, "seconds": 60.7, "sha": "a157c47b1aae8902c3837fbe5a2820834a5c90ea", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 84, "seconds": 29.9, "sha": "f9459205c2a40f33e313605878e9ef8873684af5", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 327, "seconds": 42.1, "sha": "48d00173410312cbdde3d8d767cc40d5ba1c9d09", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 95, "seconds": 28.1, "sha": "d65c3b4102ebf7aded7c49e36a69e3134f788647", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 130, "seconds": 38.9, "sha": "05a3f26c9fa7212a3517fba712ee4c6097f05885", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 16, "seconds": 63.9, "sha": "dabc9e51352924e6b7706ce7395267cc5248db0c", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 4, "seconds": 67.6, "sha": "fd50b3d6b70967e700b382e147ee00b230d5e78a", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 1, "seconds": 46.8, "sha": "64196bd0740cd6da999ec23fe68b605a2bfb447f", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 6, "seconds": 39.2, "sha": "42a6d4eaa5e1f6c53305a1aee0a061195fef43d5", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 11, "seconds": 44.6, "sha": "90ff1d1597203ab51ed81db47248f2ccfffabaa4", "type": "commit"}
+{"lines": 841, "sha": "4ac6535703d9109cdc3c362dbb68f539c8b7425b", "skip": "too large", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 373, "seconds": 50.1, "sha": "747c88abe86190dd879dc0b48a86fb941173d187", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 137, "seconds": 41.3, "sha": "cca68adf6130082713e25af90289bc0c7bd46a90", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 4, "seconds": 28.2, "sha": "829ff6721f67a14115d2e0e79aba85ad069865f7", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 399, "seconds": 31.8, "sha": "f57d653d75a44345d7f137caf1e30325753a714c", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 118, "seconds": 27.9, "sha": "bff06fef1406099aa46d6dc01ca2929ce3e8b5ef", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 82, "seconds": 26.9, "sha": "023493faa20fee751aa9ec61afc10bc59b6a1785", "type": "commit"}
+{"lines": 2254, "sha": "1d71d3e66ca5e4c929f5c5ea6c66c9e082faffd9", "skip": "too large", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 4, "seconds": 29.4, "sha": "7d4321ebef1fd36c44b518ef4e74fd409fcbc09d", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 26, "seconds": 29.9, "sha": "06f7b5a5cd996f0ad689cba7d5d054ba51a167dc", "type": "commit"}
+{"lines": 1883, "sha": "abb0e0d70e3b9f015ce8194b755e0d67a4211d2c", "skip": "too large", "type": "commit"}
+{"commit": {"lint": 0, "test": 1, "tsc": 2}, "lines": 388, "parent": {"test": 0, "tsc": 0}, "seconds": 39.4, "sha": "b39471ef766274fe734a1dd7d863068c0a055687", "type": "commit"}
+{"commit": {"lint": 0, "test": 1, "tsc": 2}, "lines": 3, "parent": {"test": 1, "tsc": 2}, "seconds": 40.2, "sha": "141382510fea67fc146367a0ff8af7cec8385666", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 4, "seconds": 25.8, "sha": "131c43e70d3892045ad625ed8524981b10f82162", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 153, "seconds": 28.2, "sha": "712f34935d4d79185138be1541c9b8c9d66cc069", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 12, "seconds": 67.8, "sha": "e94dfe74c6127e35b75eb5b84758a796d45df6a4", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 2, "seconds": 43.0, "sha": "4962d6e58fbbe915d85f89b4e0b4370e84d328a5", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 9, "seconds": 41.0, "sha": "53c0c8f63f883e6717cd3f4804afbd9f68899f46", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 359, "seconds": 67.2, "sha": "b3c0d82e7063ac80747dec4f0d79344596e34996", "type": "commit"}
+{"lines": 2267, "sha": "007504f7109293498ab96dcc368a25bb95fc80a0", "skip": "too large", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 144, "seconds": 54.8, "sha": "9b601cfc79bb2a0307d26d0a3c51fd4ca0b86380", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 206, "seconds": 42.9, "sha": "92cbbfce29400eec7a0df7aabf233a9efb44ddec", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 143, "seconds": 40.4, "sha": "975d1d2198d271cc441f29bd89a7ce8c9fa7d0fa", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 183, "seconds": 40.1, "sha": "241e7d2f01489e89de778febcdedb57615e2b18a", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 36, "seconds": 35.8, "sha": "2404110ee5ba3d83d36e16afb223ee29221e16e7", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 2, "seconds": 35.2, "sha": "3db4597eb19d2ee8706b49ab7703ee97c814110a", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 546, "seconds": 63.2, "sha": "10ed803f82fe321a265e573ab514c80100e24c19", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 14, "seconds": 33.1, "sha": "a44be68329bee0269ea05462f8b01a659e69d14c", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 9, "seconds": 33.1, "sha": "a20588356f057f835cc5c5e6e23aff8dc0ce411e", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 36, "seconds": 21.3, "sha": "afcb3a9539c558978c7251ccab303ee46f0467f7", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 27, "seconds": 21.6, "sha": "e692f9d8bab198896e24030a5a0adbe61f110ea0", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 4, "seconds": 24.0, "sha": "5f259eeafe7d91f862df22f87d98847979644e54", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 48, "seconds": 23.3, "sha": "92a087b390e680de0bb19c7464241ff9581dfed3", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 67, "seconds": 23.6, "sha": "3b2fe04b11b93bd4d0cba4e2b1046af114923402", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 21, "seconds": 44.7, "sha": "38141f13473a9eef12f8eadfb8856720aa0819a1", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 329, "seconds": 45.5, "sha": "6d02efcdf9c8e6827278b8cb480e25151e8fdbb6", "type": "commit"}
+{"commit": {"lint": 0, "test": 0, "tsc": 0}, "lines": 7, "seconds": 44.2, "sha": "7c8f46fd89dea2519a2380e3af9c28ba045b8f70", "type": "commit"}
+{"commits_to_fix": 63, "fix": "131c43e70d3892045ad625ed8524981b10f82162", "sha": "b39471ef766274fe734a1dd7d863068c0a055687", "step": "test", "tried": 2, "type": "fix"}
+{"commits_to_fix": 63, "fix": "131c43e70d3892045ad625ed8524981b10f82162", "sha": "b39471ef766274fe734a1dd7d863068c0a055687", "step": "tsc", "tried": 2, "type": "fix"}
+{"commit": {"lint": 0, "test": 0, "tsc": 2}, "lines": 0, "parent": {"tsc": 2}, "seconds": 39.9, "sha": "e63bcddb21c05ecea1be5b13523e940b929178af", "type": "commit"}

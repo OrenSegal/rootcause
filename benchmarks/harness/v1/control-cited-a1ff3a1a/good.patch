@@ -1,0 +1,114 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index b469831..2ac194f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -11,6 +11,8 @@
+ 
+ ### Changed
+ 
++- `bench/run.py` also prints the tier of every claim by label, recall counting `unsupported` alone with its interval, and two baselines on the same claims (flag everything; flag unless the claim is a verbatim substring of the page). The README first screen and Results state them, including that the verbatim baseline's recall is higher.
++
+ - `bench/run.py` also prints 95% bootstrap intervals over claims for recall and precision (2000 resamples, seed 0).
+ - `hosted/`: pages and certificates carry an inline favicon (the CSP now allows `img-src data:`), the landing page has a meta description, and 404 pages link back to the form.
+ - `hosted/`: with `CITED_PAYMENT_LINK` unset, Buy links are hidden instead of pointing at a `STRIPE_PAYMENT_LINK_TODO` placeholder.
+diff --git a/README.md b/README.md
+index 74ff869..42444d1 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@
+ 
+ cited re-fetches every page a claim cites and flags claims whose words, numbers or names are not on it. It is for anyone shipping LLM answers with citations, as a Claude Code plugin or a standard-library Python 3.10+ command; part of [sous](https://github.com/OrenSegal/sous).
+ 
+-On 29 hand-labelled claims about one page, it flags 11 of the 15 that are not on it and 6 of the 14 that are: recall 0.73, 95% bootstrap CI 0.50-0.94 ([Results](#results)). It checks containment, not truth.
++On 29 hand-labelled claims about one page, it flags 11 of the 15 that are not on it and 6 of the 14 that are: recall 0.73, 95% bootstrap CI 0.50-0.94. Only 7 of the 15 come back `unsupported`; the other 4 land in `low_match`, the same tier as the 6 supported claims. A baseline that flags every claim that is not a verbatim substring of the page catches all 15 and flags 7 of the 14, so on this set its recall is higher than cited's at about the same precision ([Results](#results)). It checks containment, not truth.
+ 
+ Try it from a fresh clone (fetches six live pages; exit 1 means some claims did not check out, as two should here):
+ 
+@@ -47,7 +47,7 @@ Asking the model that wrote a claim how sure it is does not catch a claim it mad
+ 
+ - **Made-up funding round.** "Acme Robotics raised a $12M Series A led by Sequoia", checked against a page that only names the company, scores `unsupported`, as does a quoted claim with the wrong number (`$12M` for `$15M`) or the wrong scale (`$40 billion` for `$40 million`). Pinned in `tests/test_tiering_core.py` ([cited#1](https://github.com/OrenSegal/cited/pull/1)).
+ - **Offline research-note eval.** `evals/catch-fabricated-citation` hands an agent a note with five claims about RFC 2606 and recorded copies of the pages. Expected: two quotes verified, the wrong year (2001 for 1999) not on the page, the paraphrase sent to a person, the citation of a nonexistent RFC reported as broken.
+-- **Labelled benchmark.** `python3 bench/run.py` (offline, no keys) scores cited on 29 hand-labelled claims about the recorded RFC 2606 page: 15 that are not on it, 14 that are. It flags 11 of the 15 (recall 0.73) and also flags 6 of the 14 supported ones (all `low_match`: paraphrases sent to a person). The four misses are a number written as a word (`six` for `four`) and three swapped lowercase words (`demo` for `example`, `valid` for `invalid`, `rejected` for `agreed`). Precision of the flags is 0.65 (11 of 17). With n = 29, the 95% bootstrap intervals over claims are wide: recall 0.50-0.94, precision 0.41-0.88 (`bench/run.py` prints both; 2000 resamples, seed 0). The claims and their labels were written in one commit (3a407b3) by the tool's author, with Claude as co-author; there is no second labeller. That is the precision/recall trade-off in the thresholds: the current bar sends 6 of the 14 supported claims to a person and still passes all 4 misses as `verified`. Requiring a quote to sit in one passage of the page moved one absent claim and one supported claim from `verified` to `low_match` (before that rule: 10 of 15 and 5 of 14). A stricter bar could catch some swaps at the cost of more real quotes sent to a person; that has not been measured. One page, one labeller, 29 claims: a regression check and a picture of the lexical approach, not an accuracy estimate for the web.
++- **Labelled benchmark.** `python3 bench/run.py` (offline, no keys) scores cited on 29 hand-labelled claims about the recorded RFC 2606 page: 15 that are not on it, 14 that are. It flags 11 of the 15 (recall 0.73) and also flags 6 of the 14 supported ones (all `low_match`: paraphrases sent to a person). The four misses are a number written as a word (`six` for `four`) and three swapped lowercase words (`demo` for `example`, `valid` for `invalid`, `rejected` for `agreed`). Precision of the flags is 0.65 (11 of 17). With n = 29, the 95% bootstrap intervals over claims are wide: recall 0.50-0.94, precision 0.41-0.88 (`bench/run.py` prints both; 2000 resamples, seed 0). The claims and their labels were written in one commit (3a407b3) by the tool's author, with Claude as co-author; there is no second labeller. That is the precision/recall trade-off in the thresholds: the current bar sends 6 of the 14 supported claims to a person and still passes all 4 misses as `verified`. Requiring a quote to sit in one passage of the page moved one absent claim and one supported claim from `verified` to `low_match` (before that rule: 10 of 15 and 5 of 14). A stricter bar could catch some swaps at the cost of more real quotes sent to a person; that has not been measured. Read by tier: `unsupported` holds 7 absent claims and no supported ones (recall 0.47, interval 0.20-0.73); `low_match` holds 4 absent and 6 supported; `verified` holds 4 absent and 8 supported. Against two baselines on the same claims: flagging everything has recall 1.00 and precision 0.52; flagging every claim that is not a verbatim substring of the page (case, punctuation and whitespace ignored) has recall 1.00, flags 7 of the 14 supported claims and has precision 0.68. cited has recall 0.73, flags 6 of 14, precision 0.65. So on this set the verbatim baseline catches more and costs one more supported claim sent to a person; what cited adds over it is the split between `unsupported` and `low_match`, and one paraphrase passed. `bench/run.py` prints all of this. One page, one labeller, 29 claims: a regression check and a picture of the lexical approach, not an accuracy estimate for the web.
+ - **Where it falls short.** The same RFC page let a swapped lowercase word pass as `verified`; see [Limitations](#limitations).
+ 
+ ## Install
+@@ -230,7 +230,7 @@ cited fetches URLs an agent wrote, so it treats them as hostile. Only `http` and
+ 
+ ## Limitations
+ 
+-- **The accuracy numbers are thin.** The benchmark is 29 claims about one page, written and labelled by the tool's author, so recall 0.73 has a 95% interval of 0.50-0.94 and says nothing about other sites, languages or claim styles. The 15 unsupported claims are of two kinds the author chose: edits of the page's own sentences (a swapped word, number or name) and invented facts about the RFC. Dead links, bot walls and invented URLs are covered by tests, not by this benchmark.
++- **The accuracy numbers are thin.** The benchmark is 29 claims about one page, written and labelled by the tool's author, so recall 0.73 has a 95% interval of 0.50-0.94, is below a verbatim-substring baseline on the same claims, and says nothing about other sites, languages or claim styles. The 15 unsupported claims are of two kinds the author chose: edits of the page's own sentences (a swapped word, number or name) and invented facts about the RFC. Dead links, bot walls and invented URLs are covered by tests, not by this benchmark.
+ - **Matching is lexical.** It compares words and word sequences. It cannot tell whether a reworded claim means the same as the page, or whether a quoted line means what your artifact says.
+ - **Substituted lowercase words pass.** Only numbers, capitalized words and one-letter identifiers are checked as specifics. `"The .demo TLD is recommended for use in documentation"` checked against RFC 2606 (which says `.example`) came back `verified`, because every other word is quoted.
+ - **Numbers written as words are not checked.** `"reserves seven top level domain names"` against a page that says "four" came back `low_match`, not `unsupported`. It still blocks, but for the wrong reason.
+diff --git a/bench/run.py b/bench/run.py
+index 932e460..5c8e6b6 100644
+--- a/bench/run.py
++++ b/bench/run.py
+@@ -6,9 +6,15 @@ blocks (unsupported, low_match, broken). Run: python3 bench/run.py
+ 
+ The 95% intervals resample the 29 claims with replacement (2000 resamples, seed 0).
+ Claims share one page and one labeller, so they understate the real uncertainty.
++
++Two baselines are scored on the same claims, so the numbers can be read against
++something: flagging every claim, and flagging every claim that is not a verbatim
++substring of the page (case, punctuation and whitespace ignored).
+ """
++import collections
+ import json
+ import random
++import re
+ import subprocess
+ import sys
+ from pathlib import Path
+@@ -66,3 +72,34 @@ lo, hi = bootstrap(recall)
+ print(f"recall 95% bootstrap CI {lo:.2f}-{hi:.2f}")
+ lo, hi = bootstrap(precision)
+ print(f"precision 95% bootstrap CI {lo:.2f}-{hi:.2f}")
++
++print("\ntier by label:")
++tiers = collections.Counter((g["on_page"], by_id[g["id"]]["tier"]) for g in gold)
++for tier in ("unsupported", "low_match", "verified"):
++    print(f"  {tier:<12} not on page {tiers[(False, tier)]:>2}   on page {tiers[(True, tier)]:>2}")
++
++# `unsupported` is the tier the tool calls the fabrication signal; low_match only asks for a person.
++outcomes = [(g["on_page"], by_id[g["id"]]["tier"] == "unsupported") for g in gold]
++hard = sum(f for on_page, f in outcomes if not on_page)
++lo, hi = bootstrap(recall)
++print(f"\nunsupported only: {hard} of {absent} absent claims (recall {hard / absent:.2f}, 95% bootstrap CI {lo:.2f}-{hi:.2f}), "
++      f"{sum(f for on_page, f in outcomes if on_page)} of {present} supported claims")
++
++
++def squash(text):
++    return " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower()).split())
++
++
++pages = {}
++for path in CACHE.glob("*.json"):
++    entry = json.loads(path.read_text())
++    if entry.get("kind") == "page":
++        pages[entry["url"]] = squash(entry["data"]["text"])
++print("\nbaselines on the same claims (recall, supported claims flagged, precision):")
++for name, flag in (("cited", lambda g: by_id[g["id"]]["blocking"]),
++                   ("flag unless verbatim", lambda g: squash(g["claim"]) not in pages[g["source_url"]]),
++                   ("flag everything", lambda g: True)):
++    b_tp = sum(1 for g in gold if not g["on_page"] and flag(g))
++    b_fp = sum(1 for g in gold if g["on_page"] and flag(g))
++    print(f"  {name:<21} {b_tp} of {absent} ({b_tp / absent:.2f})   {b_fp} of {present} ({b_fp / present:.2f})   "
++          f"{b_tp / (b_tp + b_fp):.2f}")
+diff --git a/tests/test_bench.py b/tests/test_bench.py
+index 7422e1f..a5e004f 100644
+--- a/tests/test_bench.py
++++ b/tests/test_bench.py
+@@ -11,4 +11,9 @@ def test_bench_numbers_match_readme():
+     out = subprocess.run([sys.executable, str(ROOT / "bench/run.py")], capture_output=True, text=True, check=True).stdout
+     assert "caught 11 of 15 absent claims" in out
+     assert "flagged 6 of 14 supported claims" in out
+-    assert "flags 11 of the 15" in (ROOT / "README.md").read_text()
++    assert "unsupported only: 7 of 15 absent claims (recall 0.47, 95% bootstrap CI 0.20-0.73), 0 of 14" in out
++    assert "flag unless verbatim  15 of 15 (1.00)   7 of 14 (0.50)   0.68" in out
++    assert "flag everything       15 of 15 (1.00)   14 of 14 (1.00)   0.52" in out
++    readme = (ROOT / "README.md").read_text()
++    assert "flags 11 of the 15" in readme
++    assert "catches all 15 and flags 7 of the 14" in readme

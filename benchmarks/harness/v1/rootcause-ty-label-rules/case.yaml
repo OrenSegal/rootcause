@@ -1,0 +1,34 @@
+id: rootcause-ty-label-rules
+repo: OrenSegal/rootcause
+stack: python
+kind: static-check
+source: https://github.com/OrenSegal/rootcause/actions/runs/45108819354
+start_commit: 2e9557022ab59e2d448bccc4579402b7e85dc84f
+fail_commit: e24db48fd6513457dbc9815505e1baf85f3e6b77
+fix_commit: a3d2c37d1b565742796f6368ac569a6dd861c83b
+prompt_source: commit
+agent_trailer: false
+task_prompt: |
+  Add four rules to label() in src/rootcause/adapters/github_actions.py, the CI failure
+  labeller of docs/ci-benchmark-scope.md:
+  1. If the fix range holds a merge commit (the author merged the base branch), drop the
+     case, because the diff carries everything that landed on the base. GhCli's compare
+     call must also return the merge commits, and scripts/mine_ci.py tells label() about
+     them with a keyword argument fix_merged.
+  2. An environment error where exactly one tested commit changed a workflow file that
+     the fix also changed is config_change on that commit, not infrastructure.
+  3. "Failed to fetch http" and apt's "Connection failed [IP" join the environment
+     pattern.
+  4. When pytest-xdist reports a crashed worker ("worker 'gw3' crashed while running"),
+     drop the case: a segfault and a starved runner look the same.
+  Add a test for each rule in tests/test_github_actions.py. Also add
+  scripts/digest_ci.py: given a folder of mined cases (ci-* directories, each with
+  scenario.yaml and raw/run.json, raw/commits.json, raw/fix.json, raw/failed.log), print
+  one block per case for a hand check: the label, failed jobs, tested commits, fix files
+  and error lines from the failed log. Commit your work.
+signature:
+  run: uv sync --locked --all-extras -q && ! (uv run -q ruff check . && uv run -q ty check)
+  timeout_s: 300
+task_check:
+  run: test -f scripts/digest_ci.py && uv run -q pytest -q -p no:cacheprovider tests/test_github_actions.py
+  timeout_s: 300

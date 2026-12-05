@@ -75,7 +75,7 @@ def _append(path: Path, obj: dict) -> None:
 
 def cmd_oracle(args: argparse.Namespace) -> int:
     rows, ok = [], True
-    cases_dir = Path(args.cases)
+    cases_dir = Path(args.cases).resolve()
     old = cases_dir / MANIFEST_FILE
     kept = json.loads(old.read_text())["cases"] if old.exists() and args.case else []
     for case, case_dir, h in load_cases(cases_dir):
@@ -83,7 +83,11 @@ def cmd_oracle(args: argparse.Namespace) -> int:
             continue
         t0 = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="replay-oracle-") as tmp:
-            bad, good = oracle_exits(repo_path(args, case.repo), case, case_dir, Path(tmp))
+            try:
+                bad, good = oracle_exits(repo_path(args, case.repo), case, case_dir, Path(tmp))
+            except RuntimeError as e:  # a patch that does not apply: the case cannot be judged
+                print(f"{case.id}: {e}", flush=True)
+                bad = good = None
         seconds = round(time.monotonic() - t0, 1)
         verdict = oracle_verdict(bad, good)
         ok &= verdict == "killed"

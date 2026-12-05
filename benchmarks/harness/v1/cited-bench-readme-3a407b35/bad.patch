@@ -1,0 +1,260 @@
+diff --git a/README.md b/README.md
+index b25cb60..10edf36 100644
+--- a/README.md
++++ b/README.md
+@@ -23,6 +23,7 @@ Asking the model that wrote a claim how sure it is does not catch a claim it mad
+ 
+ - **Made-up funding round.** "Acme Robotics raised a $12M Series A led by Sequoia", checked against a page that only names the company, scores `unsupported`, as does a quoted claim with the wrong number (`$12M` for `$15M`) or the wrong scale (`$40 billion` for `$40 million`). Pinned in `tests/test_tiering_core.py` ([cited#1](https://github.com/OrenSegal/cited/pull/1)).
+ - **Offline research-note eval.** `evals/catch-fabricated-citation` hands an agent a note with five claims about RFC 2606 and recorded copies of the pages. Expected: two quotes verified, the wrong year (2001 for 1999) not on the page, the paraphrase sent to a person, the citation of a nonexistent RFC reported as broken.
++- **Labelled benchmark.** `python3 bench/run.py` (offline, no keys) scores cited on 29 hand-labelled claims about the recorded RFC 2606 page: 15 that are not on it, 14 that are. It flags 10 of the 15 (recall 0.67) and also flags 5 of the 14 supported ones (all `low_match`: paraphrases sent to a person). The five misses are a number written as a word (`six` for `four`), a swapped lowercase word, a changed verb (`rejected` for `agreed`) and two swapped lowercase terms. One page, one author, 29 claims: a regression check and an honest picture of the lexical approach, not an accuracy estimate for the web.
+ - **Where it falls short.** The same RFC page let a swapped lowercase word pass as `verified`; see [Limitations](#limitations).
+ 
+ ## Install
+diff --git a/bench/claims.json b/bench/claims.json
+new file mode 100644
+index 0000000..e920397
+--- /dev/null
++++ b/bench/claims.json
+@@ -0,0 +1,176 @@
++[
++  {
++    "id": "supported-01",
++    "claim": "To safely satisfy these needs, four domain names are reserved as listed and described below.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-02",
++    "claim": "\".test\" is recommended for use in testing of current or new DNS related code.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-03",
++    "claim": "\".example\" is recommended for use in documentation or as examples.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-04",
++    "claim": "The \".localhost\" TLD has traditionally been statically defined in host DNS implementations as having an A record pointing to the loop back IP address.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-05",
++    "claim": "RFC 2606 was published in June 1999.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-06",
++    "claim": "RFC 2606 was written by Eastlake and Panitz.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-07",
++    "claim": "IANA has agreed to the four top level domain name reservations specified in this document.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-08",
++    "claim": "The second level domain names example.com, example.net and example.org are reserved for use as examples.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-09",
++    "claim": "The RFC is a Best Current Practice document titled Reserved Top Level DNS Names.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-10",
++    "claim": "Test and experimental software can escape and end up being run against the global operational DNS.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-11",
++    "claim": "Confusion and conflict can be caused by the use of a current or future top level domain name in experimentation or testing.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-12",
++    "claim": "The reserved names exist to reduce the likelihood of conflict and confusion.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-13",
++    "claim": "RFC 2606 reserves four top level names that testers and documentation writers can use safely.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "supported-14",
++    "claim": "Even documentation examples can end up coded and released, or cause conflicts if the name later gets real use.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": true
++  },
++  {
++    "id": "absent-01",
++    "claim": "RFC 2606 was published in June 2001.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-02",
++    "claim": "RFC 2606 was written by Postel and Mockapetris.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-03",
++    "claim": "To safely satisfy these needs, six domain names are reserved as listed and described below.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-04",
++    "claim": "\".test\" is recommended for use in production DNS servers.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-05",
++    "claim": "\".demo\" is recommended for use in documentation or as examples.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-06",
++    "claim": "\".invalid\" is intended for use in online construction of domain names that are sure to be valid.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-07",
++    "claim": "The second level domain names example.com, example.net and example.edu are reserved for use as examples.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-08",
++    "claim": "RFC 2606 was published by Google in June 1999.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-09",
++    "claim": "IANA has rejected the four top level domain name reservations specified in this document.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-10",
++    "claim": "The RFC reserves 12 top level domain names for private testing.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-11",
++    "claim": "RFC 2606 requires every registrar to delete all .test domains within 30 days.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-12",
++    "claim": "The ICANN board approved RFC 2606 in a vote of 9 to 2.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-13",
++    "claim": "The \".localhost\" TLD has traditionally been defined as having an A record pointing to the public Cloudflare resolver.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-14",
++    "claim": "Reserved Top Level DNS Names was superseded by RFC 6761 in 2013.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  },
++  {
++    "id": "absent-15",
++    "claim": "The RFC says the .example TLD must never appear in documentation.",
++    "source_url": "https://www.rfc-editor.org/rfc/rfc2606.txt",
++    "on_page": false
++  }
++]
+diff --git a/bench/run.py b/bench/run.py
+new file mode 100644
+index 0000000..d7e172b
+--- /dev/null
++++ b/bench/run.py
+@@ -0,0 +1,40 @@
++"""Score cited against hand-labelled claims on a recorded page, with no network.
++
++Each entry in claims.json carries `on_page`: True if a careful reader would say the
++page supports the claim, False if it does not. cited "flags" a claim when its tier
++blocks (unsupported, low_match, broken). Run: python3 bench/run.py
++"""
++import json
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++CACHE = ROOT / "evals/catch-fabricated-citation/fixtures/source-cache"
++gold = json.loads((ROOT / "bench/claims.json").read_text())
++proc = subprocess.run(
++    [sys.executable, str(ROOT / "skills/cited/scripts/verify_claims.py"), str(ROOT / "bench/claims.json"),
++     "--json", "--offline", "--cache", str(CACHE)],
++    capture_output=True, text=True)
++report = json.loads(proc.stdout)
++by_id = {r["id"]: r for r in report["results"]}
++tp = fp = fn = tn = 0
++for g in gold:
++    r = by_id[g["id"]]
++    flagged = r["blocking"]
++    if g["on_page"]:
++        if flagged:
++            fp += 1
++            print(f"false positive  {r['tier']:<12} {g['claim']}")
++        else:
++            tn += 1
++    elif flagged:
++        tp += 1
++    else:
++        fn += 1
++        print(f"false negative  {r['tier']:<12} {g['claim']}")
++absent, present = tp + fn, fp + tn
++print(f"\nclaims: {len(gold)} ({absent} not on page, {present} on page)")
++print(f"caught {tp} of {absent} absent claims (recall {tp / absent:.2f})")
++print(f"flagged {fp} of {present} supported claims (false-positive rate {fp / present:.2f})")
++print(f"precision of flags: {tp / (tp + fp):.2f}" if tp + fp else "precision: n/a")
+diff --git a/tests/test_bench.py b/tests/test_bench.py
+new file mode 100644
+index 0000000..9450f5c
+--- /dev/null
++++ b/tests/test_bench.py
+@@ -0,0 +1,14 @@
++"""bench/run.py is the numbers the README quotes; fail if they drift."""
++
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++
++
++def test_bench_numbers_match_readme():
++    out = subprocess.run([sys.executable, str(ROOT / "bench/run.py")], capture_output=True, text=True, check=True).stdout
++    assert "caught 10 of 15 absent claims" in out
++    assert "flagged 5 of 14 supported claims" in out
++    assert "10 of 15" in (ROOT / "README.md").read_text()

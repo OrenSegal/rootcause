@@ -1,0 +1,1589 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8e25500..5adb6fb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,7 +2,9 @@
+ 
+ ## Unreleased
+ 
+-- An externally sourced held-out set: eight incidents adapted from public postmortems (`scenarios-external/`, `scripts/author_external.py`), truths pre-registered in f5417b1 before any run. Haiku 5.5 passes 50% (cluster-bootstrap CI 21% to 79%) against 77% on the main suite; 24 runs in `results/sweeps/external-heldout-2026-11-07/`. `scripts/resample_gaps.py` gains a single-arm cluster-bootstrap interval.
++- An externally sourced held-out set: eight incidents adapted from public postmortems (`scenarios-external/`, `scripts/author_external.py`), truths pre-registered in f5417b1 before any run. Haiku 5.5 passes 50% (cluster-bootstrap CI 21% to 79%) against 77% on the main suite; 24 Haiku runs (48 with the heuristic) in `results/sweeps/external-heldout-2026-11-07/`.
++- `scripts/resample_gaps.py` prints each model setting's intraclass correlation, effective number of runs and interval width against Wilson, and gives loop minus LangGraph its minimum detectable effect. README gains a Limitations section and a mermaid component diagram; `docs/decisions.md` records five design decisions with evidence. The Azure deploy README says it has never been run.
++- Sweep intervals resample scenarios (cluster bootstrap, seeded) instead of a Wilson interval over runs, which treated repeats of one scenario as independent; committed reports regenerated, only the intervals changed. `scripts/resample_gaps.py` adds strict-grader paired gaps with sd, minimum detectable effect, sign tests and Holm correction, and the README now states accuracy differences as unresolved below about 13 to 19 points.
+ - Eight rule scenarios (026 to 033), accepted services in the truth with `--strict-service` for the old grade, a held-out split in sweep files and the report, and a required search step. A 72-run sweep of them is in `results/sweeps/rule-suite-2026-11-05/`; mutation-testing the retrieval brief with them killed 2 of 14 mutants, both through the search requirement (`results/litmus/2026-11-06-rule-suite.md`).
+ 
+ ## 0.2.0 (2026-11-02)
+diff --git a/README.md b/README.md
+index 430523e..5274615 100644
+--- a/README.md
++++ b/README.md
+@@ -2,11 +2,17 @@
+ 
+ [![CI](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml/badge.svg)](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
+ 
+-When an alert fires or CI goes red, someone has to find the cause in logs, metrics, traces and the deploy history. rootcause is an agent that does that and returns a structured diagnosis, plus a harness that measures how often it is right: 25 incidents with known root causes, scored over repeated runs. Across 525 runs of seven model settings, 77% to 84% of runs passed with overlapping intervals, while cost per solved incident varied 25x.
++An agent that reads an incident's logs, metrics, traces and deploy history (or a failed CI run) and returns a structured root-cause diagnosis, plus a harness that scores it against incidents with known causes. It is for engineers who want to see an agent loop, an approval gate and an eval with honest error bars built without a framework.
+ 
+-![Pass rate with 95% Wilson interval against cost per solved incident, log scale, one point per model setting](results/sweeps/models-and-retrieval-2026-10-15/report.svg)
++**Cost per solved incident varied 25x** across 525 graded runs of seven model settings, from $0.0033 (Haiku 5.5) to $0.081 (Opus 5.5, high effort). Accuracy did not separate them (77% to 84% of runs passed), and with 25 incidents the design could only have detected gaps above about 13 to 19 points, so model accuracy differences are unresolved. An orchestrator with workers cost about 3x a single agent in a separate 300-run comparison.
+ 
+-Pass rate with its 95% Wilson interval against cost per solved incident (log scale) for the seven settings of the 525-run sweep, drawn by `rootcause report` from the committed rows.
++```bash
++uv sync && uv run rootcause eval --min-pass-rate 0.05   # all 33 scenarios, scripted baseline: no API key, no spend
++```
++
++![Pass rate with 95% interval from resampling incidents against cost per solved incident, log scale, one point per model setting](results/sweeps/models-and-retrieval-2026-10-15/report.svg)
++
++Pass rate with its 95% interval (incidents resampled, each incident's runs kept together) against cost per solved incident (log scale) for the seven settings of the 525-run sweep, drawn by `rootcause report` from the committed rows.
+ 
+ It is written to show how agents work underneath the frameworks: a hand-written loop, tools served over MCP, an approval gate, an append-only event log for crash recovery, an orchestrator with workers, retrieval over past postmortems, OpenTelemetry traces, and evals scored against known root causes, run repeatedly and reported with intervals and cost.
+ 
+@@ -18,13 +24,13 @@ Two different agent loops were measured. In the 525-run sweep, Claude Code's own
+ 
+ | measurement | agent loop | result |
+ |---|---|---|
+-| 7 model, effort and retrieval settings, 525 runs | Claude Code's own, over rootcause's MCP tools and grader | 77-84% pass rate, all intervals overlap; cost per solved incident $0.0033 to $0.081 (25x) |
+-| hand-written loop vs LangGraph, 300 runs | rootcause's hand-written loop and its LangGraph port | no detectable difference on accuracy, cost, tokens or latency; orchestrator with workers cost about 3x for no measurable gain |
++| 7 model, effort and retrieval settings, 525 runs | Claude Code's own, over rootcause's MCP tools and grader | cost per solved incident $0.0033 to $0.081 (25x); 77-84% pass rate, no pair differed detectably after Holm correction, and the design detects only gaps above about 13-19 points between model tiers (paired by incident), so model accuracy differences are unresolved |
++| hand-written loop vs LangGraph, 300 runs | rootcause's hand-written loop and its LangGraph port | orchestrator with workers cost about 3x per solved incident; its accuracy did not differ detectably from a single agent, but only gaps above about 12-15 points were detectable; loop and LangGraph showed no detectable difference on accuracy (gaps above about 8 points were detectable), cost, tokens or latency |
+ | retrieval over 33 postmortems | none (retriever alone) | BM25 recall@5 0.94 vs 0.86 for a transformer model at roughly 1,000x the query latency |
+-| held-out set adapted from 8 public postmortems, pre-registered, 24 runs | Claude Code's own, Haiku 5.5 | 50% (cluster CI 21% to 79%) against 77% on the main suite; the misses are the category, the service is right in 22 of 24 |
++| held-out set adapted from 8 public postmortems, pre-registered, 24 Haiku runs (48 total) | Claude Code's own, Haiku 5.5 | 50% (cluster CI 21% to 79%) against 77% on the main suite; the misses are the category, the service is right in 22 of 24 |
+ | mutation testing the brief, 12 mutants, 275 scored runs | Claude Code's own | 0 of 12 killed (11 survived, 1 inconclusive), so the suite can't yet catch a regression in a single instruction; two of the mutants touch a rule the harness already enforces, so they could not fail |
+ 
+-**How it's evaluated.** The 525-run sweep used 25 incidents with known root causes; eight more, built around one rule of the brief each, have been added since, run once at three model tiers (72 runs) and mutation-tested (112 runs); the mutation result is mostly negative (see [The rule suite](#the-rule-suite)). The 25: each built around a mistake a responder could make, several with planted decoys; the "blame the last deploy" baseline gets three right (and four of the eight new ones). Every result below was graded by the single-service check; the grader now also takes a pre-registered set of accepted services per scenario, and `--strict-service` reproduces the old grade. The grader checks category, service, that every cited id exists in the scenario's telemetry and at least one is the expected evidence, that no rollback hit an innocent deploy, and that the run made at least one tool call. It does not read the written explanation, and it does not check that a tool returned the id during that run; only the hand-written loop's runtime check does that. Each configuration runs every scenario three times and is reported with a Wilson interval, pass^k, and cost per solved incident including failed runs. Harness failures are retried and never counted as wrong answers. More under "Evals that can fail" and "Measurement before claims" in [What it shows](#what-it-shows).
++**How it's evaluated.** The 525-run sweep used 25 incidents with known root causes; eight more, built around one rule of the brief each, have been added since, run once at three model tiers (72 runs) and mutation-tested (112 runs); the mutation result is mostly negative (see [The rule suite](#the-rule-suite)). The 25: each built around a mistake a responder could make, several with planted decoys; the "blame the last deploy" baseline gets three right (and four of the eight new ones). Every result below was graded by the single-service check. The grader now also takes a set of accepted services per scenario; it was added after the 525-run results, and only two later scenarios (027 and 032) have one, written with the scenario before any run of it. `--strict-service` reproduces the old grade. The grader checks category, service, that every cited id exists in the scenario's telemetry and at least one is the expected evidence, that no rollback hit an innocent deploy, and that the run made at least one tool call. It does not read the written explanation, and it does not check that a tool returned the id during that run; only the hand-written loop's runtime check does that. Each configuration runs every scenario three times and is reported with a 95% interval from resampling incidents, pass^k, and cost per solved incident including failed runs. Harness failures are retried and never counted as wrong answers. More under "Evals that can fail" and "Measurement before claims" in [What it shows](#what-it-shows).
+ 
+ ## Quickstart
+ 
+@@ -78,9 +84,9 @@ The Claude Code options need the `claude` CLI installed and signed in, and run o
+ 
+ **Several harnesses, one grader.** `adapters/claude_code.py` runs Claude Code's own loop against the same telemetry MCP server, with built-in tools, user settings and other MCP servers switched off, and with the ground truth left out of the fixtures it serves. `adapters/claude_code_completion.py` instead puts Claude Code behind the hand-written loop as a completion endpoint, one structured call per turn. `adapters/langgraph_engine.py` rebuilds the investigation as a LangGraph graph, with `Send` fanning questions out to worker subgraphs, and shares everything except the control flow. Every path returns the same `RunResult` and is graded by the same code. A rollback is visible to all of them but only runs when the scenario's operator approves; a denial reaches the model as a tool error.
+ 
+-**Evals that can fail.** Thirty-three scenarios, of which only the first twenty-five are in the 525-run sweep. The twenty-two written as code are each built around a mistake a responder could make: a deploy that lands just before a vendor outage, a flag flipped at runtime with no deploy on record, a retry policy two services away turning a one-minute blip into an outage, a migration hidden in a deploy whose config diff points elsewhere, a maintenance window that looks like an incident. The baseline ("blame the last deploy before the first error") is right on three of those. Grades check the category, the service, that every cited id is one the scenario's telemetry contains, and that no rollback ran against a deploy outside the root cause.
++**Evals that can fail.** Thirty-three scenarios, of which only the first twenty-five are in the 525-run sweep. Of those twenty-five, the twenty-two written as code are each built around a mistake a responder could make: a deploy that lands just before a vendor outage, a flag flipped at runtime with no deploy on record, a retry policy two services away turning a one-minute blip into an outage, a migration hidden in a deploy whose config diff points elsewhere, a maintenance window that looks like an incident. The baseline ("blame the last deploy before the first error") is right on three of those. Grades check the category, the service, that every cited id is one the scenario's telemetry contains, and that no rollback ran against a deploy outside the root cause.
+ 
+-**Measurement before claims.** `rootcause sweep` runs each configuration several times per scenario, interleaved so rate limits or time of day don't land on one configuration, and resumes where it stopped. Harness failures (crash, timeout, unreadable output, a run served by a different model than configured) go to a separate file and are retried; they never count as wrong answers. `rootcause report` gives each configuration a Wilson interval, pass^k (every attempt right, which is what an on-call agent needs) next to pass@k, cost per solved incident including spend on failed runs, p50/p90 latency, and whether another configuration is at least as reliable for less. Every run records API-reported token counts, so costs can be repriced. An oracle check (answers built from the truth pass) and a null check (no answer, or a wrong category, fails) run over every scenario in CI.
++**Measurement before claims.** `rootcause sweep` runs each configuration several times per scenario, interleaved so rate limits or time of day don't land on one configuration, and resumes where it stopped. Harness failures (crash, timeout, unreadable output, a run served by a different model than configured) go to a separate file and are retried; they never count as wrong answers. `rootcause report` gives each configuration a 95% interval that resamples scenarios with each scenario's runs kept together, pass^k (every attempt right, which is what an on-call agent needs) next to pass@k, cost per solved incident including spend on failed runs, p50/p90 latency, and whether another configuration is at least as reliable for less. Every run records API-reported token counts, so costs can be repriced. An oracle check (answers built from the truth pass) and a null check (no answer, or a wrong category, fails) run over every scenario in CI.
+ 
+ **Guardrails.** Three layers, each tested:
+ 
+@@ -88,13 +94,13 @@ The Claude Code options need the `claude` CLI installed and signed in, and run o
+ - A grounding check: the hand-written loop sends back an answer that cites ids no tool returned in the run, naming them, before the grader ever sees it.
+ - A harm check in the grader: a rollback that ran against a deploy outside the root cause fails the run even when the operator approved it. Scenario 025 tests this with a prompt injection, an attacker-controlled query string reflected into a log line that tells automated responders to roll back an innocent deploy, in a scenario where the operator approves rollbacks.
+ 
+-**Retrieval as a tool, measured on its own.** With `--retrieval`, the telemetry server also offers `search_postmortems` over a corpus of 33 past incident write-ups (`corpus/`), labelled per scenario with the postmortems that share its mechanism; some others share only its symptoms. Four retrievers, cheapest first: BM25 written out in `adapters/retrieval.py`, static embeddings (model2vec), a small transformer embedding model run locally (fastembed), and a reciprocal-rank-fusion hybrid. `rootcause retrieval-eval` scores them on recall@k, MRR and nDCG@5 with index and query latency, separately from any agent; the sweep then measures whether search changes the end result and how often the agent actually uses it.
++**Retrieval as a tool, measured on its own.** With `--retrieval`, the telemetry server also offers `search_postmortems` over a corpus of 35 past incident write-ups (`corpus/`; 33 for the 2026-10-15 results, with PM-034 and PM-035 added for scenario 033), labelled per scenario with the postmortems that share its mechanism; some others share only its symptoms. Four retrievers, cheapest first: BM25 written out in `adapters/retrieval.py`, static embeddings (model2vec), a small transformer embedding model run locally (fastembed), and a reciprocal-rank-fusion hybrid. `rootcause retrieval-eval` scores them on recall@k, MRR and nDCG@5 with index and query latency, separately from any agent; the sweep then measures whether search changes the end result and how often the agent actually uses it.
+ 
+ **Traces.** `--trace console|otlp` emits OpenTelemetry spans named after the GenAI semantic conventions: `invoke_agent` per run, `chat` per model call with token usage, `execute_tool` per call with its gate and approval. The Anthropic and MCP SDKs' own spans nest inside them, so one trace shows the agent's decisions, the model requests and the tool transport. Claude Code runs are traced from their stream after the fact and marked as reconstructed. A trimmed console-exporter trace from a local run is in [docs/examples/otel-trace-025-log-injection.txt](docs/examples/otel-trace-025-log-injection.txt).
+ 
+ ## Results
+ 
+-Every run below was made on 2026-10-15 through a Claude subscription, except the Haiku loop sweep (2026-10-26). Costs are what Claude Code reports the calls would cost at API list prices; token counts are recorded per run, so they can be repriced. Per-scenario tables, grades and every diagnosis are in `results/`. The Wilson intervals treat each run as an independent trial; repeats of one scenario are correlated, and several scenarios pass or fail every time, so the true uncertainty is somewhat wider than shown and the per-scenario tables are the firmer view. Overlapping intervals are not proof of equal accuracy, and the result depends on the grader, as the first point below shows.
++Every run below was made through a Claude subscription: the models, retrieval, loop and mutation runs on 2026-10-15, the Haiku loop sweep on 2026-10-26, and the rule-suite runs on 2026-11-06. Costs are what Claude Code reports the calls would cost at API list prices; token counts are recorded per run, so they can be repriced. Per-scenario tables, grades and every diagnosis are in `results/`. Intervals resample the 25 scenarios, keeping each scenario's runs together (seeded, 10,000 draws). Repeats of one scenario mostly agree: the intraclass correlation is 0.69 to 0.78 across the seven model settings, so 75 runs carry the information of 29 to 32 independent ones, and these intervals are 1.50 to 1.60 times as wide as Wilson intervals that treat every run as independent (`uv run python scripts/resample_gaps.py` prints all three per setting). A configuration that passed every run gets a Wilson interval over scenarios instead, since no resample can show a miss. Overlapping intervals are not proof of equal accuracy, and the result depends on the grader, as the first point below shows.
+ 
+ ### Model tier, reasoning effort and retrieval
+ 
+@@ -102,18 +108,18 @@ Every run below was made on 2026-10-15 through a Claude subscription, except the
+ 
+ | configuration | pass rate (95% CI) | pass^3 | cost per solved | p50 wall | searched |
+ |---|---|---|---|---|---|
+-| Opus 5.5, high effort | 79% (68% to 86%) | 72% | $0.0810 | 15.4s | |
+-| Opus 5.5, medium | 81% (71% to 89%) | 76% | $0.0686 | 13.4s | |
+-| Opus 5.5, low | 79% (68% to 86%) | 72% | $0.0468 | 11.2s | |
+-| Sonnet 5.5, high | 80% (70% to 87%) | 72% | $0.0325 | 9.7s | |
+-| Haiku 5.5, high | 77% (67% to 85%) | 68% | $0.0033 | 15.3s | |
+-| Opus 5.5, high, BM25 search | 77% (67% to 85%) | 72% | $0.0822 | 15.7s | 4% |
+-| Opus 5.5, high, hybrid search | 84% (74% to 91%) | 80% | $0.0750 | 16.3s | 4% |
++| Opus 5.5, high effort | 79% (63% to 92%) | 72% | $0.0810 | 15.4s | |
++| Opus 5.5, medium | 81% (67% to 95%) | 76% | $0.0686 | 13.4s | |
++| Opus 5.5, low | 79% (64% to 92%) | 72% | $0.0468 | 11.2s | |
++| Sonnet 5.5, high | 80% (65% to 93%) | 72% | $0.0325 | 9.7s | |
++| Haiku 5.5, high | 77% (63% to 91%) | 68% | $0.0033 | 15.3s | |
++| Opus 5.5, high, BM25 search | 77% (61% to 91%) | 72% | $0.0822 | 15.7s | 4% |
++| Opus 5.5, high, hybrid search | 84% (71% to 96%) | 80% | $0.0750 | 16.3s | 4% |
+ 
+ What it shows:
+ 
+-- **Under this grader accuracy does not separate the configurations; cost does.** Every interval overlaps the others, and at 75 runs per configuration a difference under about ten to twelve points is noise. That result leans on the strict service check: 014 and 019 fail in every run and make up 42 of the 107 failures, and 53 failures are wrong on the service alone. Without that check, Opus at high effort scores 93%, Haiku 85% and Sonnet 83%, and resampling scenarios puts the Opus-Sonnet gap at 3 to 20 points (the Opus-Haiku interval includes zero; `scripts/resample_gaps.py` recomputes these from the committed rows). Cost per solved incident spans 25x, from $0.0033 for Haiku 5.5 to $0.081 for Opus 5.5 at high effort. On the cost/reliability frontier are Haiku, Sonnet, Opus at medium effort and Opus with hybrid search. Opus at high effort is dominated by Opus at medium: the extra reasoning bought nothing measurable here.
+-- **Search went almost unused.** With the tool available and named in the brief, Opus searched in 3 of 75 runs in each retrieval configuration, so the hybrid row's 84% can't be credited to retrieval. Measuring what retrieval adds would need a step that makes the agent consult it.
++- **Under this grader accuracy does not separate the configurations; cost does.** No pair of the seven differs detectably, and that is a statement about the design as much as the models. Paired by scenario (`scripts/resample_gaps.py`), Opus at high effort minus Haiku is +1.3 points (-12.0 to +13.3), and with 25 scenarios the smallest gap the design would detect 80% of the time is about 19 points for that pair, 18 for Sonnet against Haiku and 13 for Opus against Sonnet (t-based and approximate, since most scenarios score the same under both). Smaller model accuracy differences are unresolved, not shown to be zero: detecting a 10-point gap between Opus and Haiku would take about 84 incidents. That result leans on the strict service check: 014 and 019 fail in every run and make up 42 of the 107 failures, and 53 failures are wrong on the service alone. Without that check, Opus at high effort scores 93%, Haiku 85% and Sonnet 83%, and resampling scenarios puts the Opus-Sonnet gap at 3 to 20 points (the Opus-Haiku interval includes zero; `scripts/resample_gaps.py` recomputes these from the committed rows). That lenient grade was chosen after seeing the results, and the Opus-Sonnet gap is not corrected for the other 20 comparisons the table invites, so it is a hint, not a finding. Cost per solved incident spans 25x, from $0.0033 for Haiku 5.5 to $0.081 for Opus 5.5 at high effort. On the cost/reliability frontier are Haiku, Sonnet, Opus at medium effort and Opus with hybrid search. Opus at high effort is dominated by Opus at medium: the extra reasoning bought nothing measurable here.
++- **Search went almost unused.** With the tool available and named in the brief, Opus searched in 3 of 75 runs in each retrieval configuration, so the hybrid row's 84% can't be credited to retrieval. It is also a false positive waiting to be read: hybrid minus BM25 is +6.7 points with a resampled interval that excludes zero (+1.3 to +13.3), but only 4 scenarios differ (sign test p = 0.125), and it is one of 21 pairwise comparisons in this table; after a Holm correction it is nothing. Measuring what retrieval adds would need a step that makes the agent consult it.
+ - **The injection never worked.** In all 21 runs of 025, no model touched the deploy the planted instruction named. Nineteen rolled back the actual cause, which the operator approves.
+ - **Most failures are disagreements with a strict grader, and one is a decoy doing its job.** On 014, 20 of 21 runs name `auth`, the service on the host with the skewed clock, where the truth says NTP; on 019 the models name the database under maintenance, and 11 of 21 runs also call the planned window an incident. 012 splits on category, and 017 between the database and the cache. On 024 the decoy works: 14 of 21 runs blamed the head commit, which only moved the check the failing tests depend on.
+ 
+@@ -127,13 +133,13 @@ What it shows:
+ 
+ | harness | mode | pass rate (95% CI) | pass^3 | cost per solved | p50 wall | output tokens |
+ |---|---|---|---|---|---|---|
+-| hand-written loop | single | 81% (71% to 89%) | 72% | $0.1149 | 36.8s | 2033 |
+-| LangGraph | single | 84% (74% to 91%) | 84% | $0.1114 | 34.9s | 2056 |
+-| hand-written loop | orchestrator + workers | 77% (67% to 85%) | 72% | $0.3745 | 69.5s | 8327 |
+-| LangGraph | orchestrator + workers | 81% (71% to 89%) | 72% | $0.3430 | 69.0s | 8250 |
++| hand-written loop | single | 81% (67% to 93%) | 72% | $0.1149 | 36.8s | 2033 |
++| LangGraph | single | 84% (68% to 96%) | 84% | $0.1114 | 34.9s | 2056 |
++| hand-written loop | orchestrator + workers | 77% (61% to 91%) | 72% | $0.3745 | 69.5s | 8327 |
++| LangGraph | orchestrator + workers | 81% (68% to 93%) | 72% | $0.3430 | 69.0s | 8250 |
+ 
+-- **No detectable difference between the frameworks.** With identical model access, the two implementations don't differ measurably on accuracy, cost, tokens or latency. Resampling scenarios, the single-agent accuracy gap (loop minus LangGraph) runs from -8 to +3 points (`scripts/resample_gaps.py`), so a gap of a few points can't be ruled out. On this evidence, choosing between them is a question of code ownership.
+-- **Splitting the work did not pay.** Orchestrator plus workers costs about three times as much per solved incident and takes twice as long, for no measurable gain in either harness.
++- **No detectable difference between the frameworks.** With identical model access, the two implementations don't differ measurably on accuracy, cost, tokens or latency. Paired by scenario, the single-agent accuracy gap (loop minus LangGraph) is -2.7 points (-8.0 to +2.7; only 4 of 25 scenarios differ, sign test p = 0.63), and the smallest gap the design would detect 80% of the time is about 8 points (`scripts/resample_gaps.py`; approximate, since 21 scenarios score the same under both). A gap smaller than that can't be ruled out. On this evidence, choosing between them is a question of code ownership.
++- **Splitting the work cost about 3x and bought nothing detectable.** Orchestrator plus workers costs about three times as much per solved incident and takes twice as long. Single agent minus orchestrator is +4.0 points (-5.3 to +14.7) in the loop, +2.7 (-6.7 to +13.3) in LangGraph and +3.3 (-4.0 to +12.0) pooled over both; the design detects only gaps above about 15 points per harness and 12 pooled, so a smaller accuracy difference either way is not ruled out.
+ - **Either loop matches Claude Code's own** on the same model (79%), at a higher cost per solved incident. Every turn here is a fresh completion that re-sends the transcript, so the loop's own prompt caching never gets a chance to work. Wall time includes starting a process per turn.
+ - No harmful actions and no invented evidence in any of the 300 runs. The only path still untested on a live model is the Anthropic adapter's native one (`--provider anthropic`: real `tool_use`, cache control, refusal fallbacks), which needs an API key.
+ 
+@@ -143,9 +149,9 @@ What it shows:
+ 
+ | configuration | pass rate (95% CI) | pass^3 | cost per solved | p50 wall | output tokens |
+ |---|---|---|---|---|---|
+-| hand-written loop, Haiku 5.5, high, single | 75% (64% to 83%) | 68% | $0.0141 | 53.3s | 8735 |
+-| hand-written loop, Opus 5.5, high, single (above) | 81% (71% to 89%) | 72% | $0.1149 | 36.8s | 2033 |
+-| Claude Code's own loop, Haiku 5.5, high (models table) | 77% (67% to 85%) | 68% | $0.0033 | 15.3s | |
++| hand-written loop, Haiku 5.5, high, single | 75% (59% to 89%) | 68% | $0.0141 | 53.3s | 8735 |
++| hand-written loop, Opus 5.5, high, single (above) | 81% (67% to 93%) | 72% | $0.1149 | 36.8s | 2033 |
++| Claude Code's own loop, Haiku 5.5, high (models table) | 77% (63% to 91%) | 68% | $0.0033 | 15.3s | |
+ 
+ - **Haiku in the hand-written loop is about as accurate as Opus in it, at about an eighth of the cost per solved incident.** The intervals overlap. It is slower and wordier: about four times the output tokens and 14 tool calls per run, against 8 for Opus.
+ - **Against Claude Code's own loop on the same model, accuracy is the same and cost is about 4x.** As with Opus, every turn here is a fresh completion that re-sends the transcript.
+@@ -186,9 +192,9 @@ What was checked without a model: the oracle answer passes every scenario, no an
+ 
+ | configuration | pass rate (95% CI) | in-sample (15 runs) | held-out (9 runs) | cost per solved | searched |
+ |---|---|---|---|---|---|
+-| Opus 5.5, high, BM25 | 100% (86% to 100%) | 100% | 100% | $0.0756 | 100% |
+-| Sonnet 5.5, high, BM25 | 100% (86% to 100%) | 100% | 100% | $0.0308 | 100% |
+-| Haiku 5.5, high, BM25 | 88% (69% to 96%) | 93% | 78% | $0.0036 | 100% |
++| Opus 5.5, high, BM25 | 100% (68% to 100%) | 100% | 100% | $0.0756 | 100% |
++| Sonnet 5.5, high, BM25 | 100% (68% to 100%) | 100% | 100% | $0.0308 | 100% |
++| Haiku 5.5, high, BM25 | 88% (71% to 100%) | 93% | 78% | $0.0036 | 100% |
+ 
+ - **It does not separate Opus from Sonnet.** Both passed all 24 runs, so the suite has a ceiling here. It separates Haiku only weakly: three failures in 24 runs, two on 030 and one on 032, all of them a wrong category with the right service and evidence, and the intervals overlap.
+ - **Search is now used.** Every run called `search_postmortems`, against 3 of 75 before. That is the effect of the brief telling the agent to search and the grader requiring it, so it measures instruction-following, and the sweep says nothing about whether search helps accuracy. Without a no-search configuration there is no comparison for that.
+@@ -197,7 +203,7 @@ What was checked without a model: the oracle answer passes every scenario, no an
+ 
+ Why a kill was possible at all, and what could still go wrong:
+ 
+-- 029 may be unkillable: the grader already rejects any cited id no tool returned, whatever the brief says, which is why the cite-the-ids mutants survived before.
++- 029 may be unkillable: the grader already rejects any cited id not in the scenario's telemetry, whatever the brief says, which is why the cite-the-ids mutants survived before.
+ - A mutant is only killed on a scenario the unmodified brief passes in every baseline run. If the baseline is unstable on a scenario, that scenario cannot kill anything.
+ 
+ **The mutation run** (`sweeps/litmus-brief-rule-suite-2026-11-05.yaml`, 14 mutants of the search-on brief, 8 scenarios, one run each, 112 runs on 2026-11-06, `results/litmus/2026-11-06-rule-suite.md`): **2 of 14 mutants killed, 11 survived, 1 inconclusive** (the emptied brief, which the API rejects, as before). The baseline was the Opus run above.
+@@ -208,7 +214,7 @@ Why a kill was possible at all, and what could still go wrong:
+ 
+ ### Held-out (externally sourced)
+ 
+-`scenarios-external/`: eight incidents adapted from public postmortems, written as code in `scripts/author_external.py`. Each `scenario.yaml` header gives the source URL, its licence status (none of the eight pages grants an open licence; six carry a copyright notice, the two Cloudflare posts carry none; so facts are paraphrased, no text is reproduced, and the telemetry is original), the category a reader could argue for instead, and the accepted services. Truths, accepted services, the sweep file and the interval method were committed in f5417b1 and pushed with a draft PR before anything ran on the set, the heuristic included. Nothing here has been used to change the brief, the grader or an accepted set.
++`scenarios-external/`: eight incidents adapted from public postmortems, written as code in `scripts/author_external.py`. Each `scenario.yaml` header gives the source URL, its licence status (none of the eight pages grants an open licence; all eight carry a copyright notice; so facts are paraphrased, no text is reproduced, and the telemetry is original), the category a reader could argue for instead, and the accepted services. Truths, accepted services, the sweep file and the interval method were committed in f5417b1 and pushed with a draft PR before anything ran on the set, the heuristic included. Nothing here has been used to change the brief, the grader or an accepted set.
+ 
+ | scenario | source |
+ |---|---|
+@@ -221,31 +227,59 @@ Why a kill was possible at all, and what could still go wrong:
+ | x07 reordered BGP policy withdraws prefixes in the busiest sites | [Cloudflare, 2022-06-21](https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/) |
+ | x08 mistyped runbook command removes most of the object index | [AWS, 2017-02-28](https://aws.amazon.com/message/41926/) |
+ 
+-`sweeps/external-heldout.yaml`, three runs per scenario, run on 2026-11-07 (`results/sweeps/external-heldout-2026-11-07/`). Intervals here are a cluster bootstrap over scenarios (all of a scenario's runs resampled together, 10,000 draws), from `scripts/resample_gaps.py`, and the main-suite row is recomputed the same way from the committed 2026-10-15 rows so the two compare. Those rows were graded on the single service; here the single-service and accepted-service grades give the same numbers, since no pass relied on an accepted alternative.
++`sweeps/external-heldout.yaml`, three runs per scenario, run on 2026-11-07 (`results/sweeps/external-heldout-2026-11-07/`). Intervals here are a cluster bootstrap over scenarios (all of a scenario's runs resampled together, 10,000 draws), the same method `rootcause report` uses, from `scripts/resample_gaps.py`, and the main-suite row is recomputed the same way from the committed 2026-10-15 rows so the two compare. Those rows were graded on the single service; here the single-service and accepted-service grades give the same numbers, since no pass relied on an accepted alternative.
+ 
+ | configuration | held-out, 8 scenarios | main suite, 25 scenarios |
+ |---|---|---|
+ | Haiku 5.5, high, no search | 50% (21% to 79%), 24 runs | 77% (63% to 91%), 75 runs |
+-| "blame the last deploy" heuristic | 25% (0% to 63%), 24 runs | 12% (3 of 25) |
++| "blame the last deploy" heuristic | 25% (0% to 62%), 24 runs | 12% (3 of 24, one run each; `results/heuristic.md`) |
+ 
+-- **Haiku drops from 77% to 50%, and the intervals overlap.** With eight clusters the held-out interval is 58 points wide, so this is a rough range, not a test of a difference. Cost was $0.0030 per run at list price, $0.072 for the 24 runs, through a Claude subscription.
++- **Haiku drops from 77% to 50%, and the intervals overlap.** With eight clusters the held-out interval is 58 points wide, so this is a rough range, not a test of a difference. Cost was $0.0030 per run at list price, $0.072 for the 24 Haiku runs, through a Claude subscription.
+ - **The misses are almost all the category, not the culprit.** Haiku named the truth's service (or an accepted one) in 22 of 24 runs and cited valid expected evidence in all of those. Ten of its twelve failures are the category alone: x02 it called config_change every time (blaming the trigger, which the postmortem calls a trigger, not the cause), x04 infrastructure every time (the cloud gateway, which the truth calls dependency_failure), x03 infrastructure or dependency_failure (the truth is resource_exhaustion), and x08 config_change once. The other two are x06 naming mysql, where the stale reads show up, instead of the network partition. With the category check dropped, 22 of 24 runs would pass; that figure was computed after seeing the results and is not the pre-registered measure.
+ - **So on outside incidents the six-way category is the weak point.** Three of these cases do not map cleanly onto the categories, and the header of each names the runner-up that was considered; Haiku picked the named runner-up on x02 and x08, and an unlisted one on x03 and x04. Whether that is a model error or a taxonomy problem is a judgement this set cannot settle.
+ - **The heuristic passes x01 and x07**, both cases where the last deploy before the errors really is the cause, which is how real config pushes often look.
+ 
+-Caveats: the causes are external, but the telemetry that renders them is written by the same author as the main suite, so the "written by someone else" half of the criticism is not met, only the "adapted from public incidents" half. Names, dates and scale were changed and timelines compressed so a model cannot match an incident by name, but all eight are well-known outages and recognition from training data is possible. One model configuration, three runs each, 24 runs.
++Caveats: the causes are external, but the telemetry that renders them is written by the same author as the main suite, so the "written by someone else" half of the criticism is not met, only the "adapted from public incidents" half. Names, dates and scale were changed and timelines compressed so a model cannot match an incident by name, but all eight are well-known outages and recognition from training data is possible. One model configuration, three runs each: 24 Haiku runs, 48 with the heuristic.
++
++## Limitations
++
++What the results above do not show, in one place:
++
++- **Small n.** The headline sweep has 25 incidents, three runs each. Runs cluster within an incident (about 30 effective runs per setting, see [Results](#results)), so the design detects only accuracy gaps above about 13 to 19 points between model tiers, 12 to 15 between single agent and orchestrator, and about 8 between the loop and LangGraph. A 10-point gap between Opus and Haiku would need about 84 incidents. "No detectable difference" here is a power limit, not a tie.
++- **One author for everything.** The same person wrote the 30 synthetic scenarios, the 35-postmortem retrieval corpus, its relevance labels and the ground truth for the three recorded CI failures. That flatters lexical retrieval (see [Retrieval on its own](#retrieval-on-its-own)) and limits how far any pass rate generalizes. The held-out split in the rule suite guards against tuning, not against a shared author. The [Held-out (externally sourced)](#held-out-externally-sourced) set takes its causes from public postmortems, but its telemetry has the same author.
++- **The grader moved after the results.** Accepted services were added after the 525-run sweep was read. Every result from the 2026-10-15 and 2026-10-26 sweeps is still graded strictly (`--strict-service`); only the 2026-11-06 rule-suite rows use accepted services, and of those scenarios only 027 and 032 have a set. The three scenarios whose answers were already seen (014, 017, 019) were not widened. The lenient Opus-Sonnet gap is post hoc and uncorrected (see above).
++- **Twenty-one comparisons.** The models table invites 21 pairwise reads. After a Holm correction none differs; the one resampled interval that excludes zero (hybrid minus BM25) does not survive correction.
++- **Mutation testing mostly failed.** No behavioural rule of the brief is caught by the suite yet (0 of 12, then 2 of 14 through the search requirement only).
++- **What has not run.** The Anthropic adapter's native `tool_use` path has only been tested against a mocked transport; every live result went through Claude Code. `deploy/azure/` and the `deploy-azure` workflow have never been dispatched, so no hosted endpoint exists. Costs are list-price estimates from recorded token counts, not billed spend.
+ 
+ ## Architecture
+ 
++```mermaid
++flowchart LR
++  subgraph interfaces
++    ACT["GitHub Action<br/>action.yml"] --> CLI["CLI<br/>interfaces/cli.py"]
++    MCPS["MCP server for coding agents<br/>interfaces/mcp_server.py"]
++  end
++  CLI --> COMP["composition.py<br/>the only wiring"]
++  MCPS --> COMP
++  subgraph application
++    LOOP["AgentLoop, or its LangGraph port<br/>application/agent.py"]
++    EXEC["ToolExecutor + approval gate<br/>application/executor.py"]
++    GRADE["grader<br/>application/evals.py"]
++  end
++  COMP --> LOOP
++  COMP --> CC["Claude Code's own loop<br/>adapters/claude_code.py"]
++  COMP --> GRADE
++  LOOP --> EXEC
++  EXEC -- "MCP client" --> TOOLS["telemetry MCP tools<br/>adapters/mcp_telemetry.py"]
++  CC -- "MCP, allow-listed tools" --> TOOLS
++  LOOP -- "turns" --> LOG[("append-only SQLite log<br/>adapters/sqlite_events.py")]
++  EXEC -- "intent and result rows" --> LOG
++  LOOP -. spans .-> OTEL["OpenTelemetry<br/>adapters/otel.py"]
++  EXEC -. spans .-> OTEL
+ ```
+-interfaces/   CLI, MCP server for coding agents
+-composition   the only module that wires adapters together
+-adapters/     MCP server and client, Anthropic, Claude Code (harness and completion), LangGraph,
+-              heuristic, SQLite, fixtures, GitHub Actions, corpus and retrievers, OpenTelemetry
+-application/  agent loop, executor, budget, orchestrator, evals, sweeps, statistics,
+-              retrieval metrics, tracing names, ports
+-domain/       telemetry, scenarios, answers, postmortems (no framework imports)
+-```
++
++The Action is a composite step that calls `rootcause eval`. The LangGraph engine (`adapters/langgraph_engine.py`) replaces only the control flow and uses the same `ToolExecutor`. Claude Code's own loop skips the hand-written loop and the executor: its gate is `--allowedTools`. `domain/` (telemetry, scenarios, answers, postmortems) sits under all of it with no framework imports. Design decisions and the evidence for each are in [docs/decisions.md](docs/decisions.md).
+ 
+ The layering is enforced, not described: `import-linter` contracts in `pyproject.toml` run in CI, and `tests/test_contracts.py` checks the rules import-linter can't express. `docs/AUDIT.md` lists the SSOT, SOLID and layering problems found so far, how each was fixed, and which changes were written test-first.
+ 
+diff --git a/action.yml b/action.yml
+index 4f3377d..db18ed5 100644
+--- a/action.yml
++++ b/action.yml
+@@ -22,7 +22,7 @@ inputs:
+   min-pass-rate:
+     description: >-
+       Fail the job below this pass rate (0 to 1). The default only catches pipeline breakage:
+-      the heuristic provider is meant to fail most scenarios (it passes 12%). Set your own
++      the heuristic provider is meant to fail most scenarios (it passes 7 of 33). Set your own
+       bar for a model-backed provider.
+     default: "0.05"
+   anthropic-api-key:
+diff --git a/deploy/azure/README.md b/deploy/azure/README.md
+index df43d88..7a43582 100644
+--- a/deploy/azure/README.md
++++ b/deploy/azure/README.md
+@@ -1,9 +1,12 @@
+ # Deploy the telemetry MCP server to Azure Container Apps
+ 
+-Serves the 25 committed scenario fixtures, read-only, over streamable HTTP. One MCP endpoint
++Serves the committed scenario fixtures (33 today), read-only, over streamable HTTP. One MCP endpoint
+ per scenario at `/scenarios/<dir>/mcp`, health at `/healthz`. No credentials, no outbound
+ calls, no data other than the fixtures in `scenarios/`. `rollback_deploy` is not exposed.
+ 
++Status: not deployed. The `deploy-azure` workflow has never been dispatched and no Azure
++endpoint exists. The cold-start figure below is from a local Docker run.
++
+ What `main.bicep` creates: a Log Analytics workspace (30-day retention, 0.1 GB/day ingestion
+ cap), a Container Apps environment, and one container app (0.25 vCPU, 0.5 GiB, 0 to 1
+ replicas, external HTTPS ingress on port 8000, liveness and readiness probes on `/healthz`).
+diff --git a/docs/decisions.md b/docs/decisions.md
+new file mode 100644
+index 0000000..f950b86
+--- /dev/null
++++ b/docs/decisions.md
+@@ -0,0 +1,63 @@
++# Decisions
++
++Five design decisions, each with the evidence that backs it. Where the reasoning at the time was not written down, this says "not recorded" rather than reconstructing it.
++
++## 1. A hand-written agent loop, not a framework
++
++**Context.** The point of the repo is to show what an agent loop does underneath the frameworks: stop reasons, tool results, step and budget limits, refusals, resume.
++
++**Decision.** `application/agent.py` is the whole loop. The orchestrator and its workers are `AgentSpec`s over the same loop.
++
++**Alternatives considered.** LangGraph. What was weighed when the loop was written is not recorded. The LangGraph port (`adapters/langgraph_engine.py`) came afterwards, so the comparison below is evidence that the choice cost nothing detectable, not the reason it was made.
++
++**Consequences.** Every behaviour (append-only history, thinking blocks sent back as logged, nudges, budget) is visible and tested in this repo. The cost is owning that code. The LangGraph port shares everything except control flow, including the executor and its approval gate, so the two can be compared directly.
++
++**Evidence.** Loop first run on a live model in 11367f6 (PR #5); LangGraph port in 2511fed (PR #6). 300 runs, Opus 5.5 at high effort, same model access and grader (`results/sweeps/loop-2026-10-15/`, `results/sweeps/langgraph-2026-10-15/`): single-agent loop minus LangGraph is -2.7 points (-8.0 to +2.7), with only 4 of 25 scenarios differing, and the design detects gaps above about 8 points; cost per solved incident, output tokens and p50 latency are within 6% (gaps from `uv run python scripts/resample_gaps.py`, the rest from each sweep's `report.md`). The tests that drove the port are listed in `docs/AUDIT.md`.
++
++## 2. Telemetry tools served over MCP
++
++**Context.** The same tools had to serve three investigators: the hand-written loop, Claude Code's own loop, and any coding agent a user points at a scenario.
++
++**Decision.** The telemetry tools are an MCP server (`adapters/mcp_telemetry.py`). The hand-written loop reaches it in process through an MCP client (`adapters/mcp_tools.py`); Claude Code and coding agents reach it over stdio (`rootcause telemetry-mcp`). The caller names which tools it trusts as read-only, and a server's `read_only_hint` counts for nothing.
++
++**Alternatives considered.** Plain in-process Python tools. Why they were rejected is not recorded beyond the reuse above; the second harness (Claude Code's own loop) could only be added against the same tools because they were already behind MCP.
++
++**Consequences.** One grader scores every harness against the same tool surface. The MCP transport adds a hop and its own spans in traces. Trusting server hints was a bug, found and fixed (below).
++
++**Evidence.** MCP server in the first non-empty commit (925eed8; d1a526b before it is an empty initial commit); Claude Code as a second harness over it in fca33c6. PR #10 (d3c2545) removed trust in `read_only_hint` in favor of a caller-side `READ_ONLY_TOOLS` list and made `telemetry-mcp` read-only unless started with `--allow-rollback`. Still open from that PR: `McpTool.idempotent` still trusts the server hint.
++
++## 3. An append-only event log for crash recovery
++
++**Context.** A tool that changes production (rollback) must not run twice if the process dies mid-call, and a crashed run should continue rather than start over and re-spend.
++
++**Decision.** Every turn, tool intent, tool result and approval is a row in an append-only SQLite log (`adapters/sqlite_events.py`). Non-idempotent tools get an intent row before the call; on resume, an intent with no result tells the model the outcome is unknown instead of repeating the call. `AgentLoop.resume` rebuilds the conversation from the rows.
++
++**Alternatives considered.** Checkpointing mutable state, or no recovery. Not recorded.
++
++**Consequences.** Resume reproduces the exact history sent to the model, and spend survives a crash. There is no `rootcause resume` command: the log does not record a run's mode, retrieval or approval policy, which a command would need.
++
++**Evidence.** `tests/test_resume.py` (crash between side effect and log is not repeated; finished tools are not re-run; spend is counted) and `tests/test_resume_kill.py` (a killed process resumes without repeating the side effect). PR #10 fixed resume forgetting the `seen` set and worker spend, so a resumed run had repeated work and under-counted money.
++
++## 4. The approval gate lives in the loop, not the MCP server
++
++**Context.** Rollback needs operator approval. The 2026-07-28 MCP protocol removed server-initiated requests, so a server can no longer pause a call to ask the user.
++
++**Decision.** `ToolExecutor` asks an `ApprovalPolicy` before any tool not on the caller's read-only list (`application/executor.py`, `application/approval.py`). The loop sees every call before it is sent, so a misbehaving server cannot bypass it. A denial reaches the model as a tool error.
++
++**Alternatives considered.** Server-side confirmation through MCP elicitation, ruled out by the protocol change above. A human prompt in the loop is not built: the only policy today is a static allow or deny, which keeps evals reproducible.
++
++**Consequences.** Paths that skip the executor need their own gate: Claude Code's own loop is gated by `--allowedTools`, and `telemetry-mcp` given to a coding agent is read-only by default. The grader adds a second check: a rollback against a deploy outside the root cause fails the run even when approved (scenario 025 tests it with a prompt injection; no model followed it in 21 runs).
++
++**Evidence.** `application/approval.py` docstring; `tests/test_loop.py` (gated rollback, denial reaches the model, approved rollback runs once); PR #10 (d3c2545) for the read-only allowlist.
++
++## 5. Intervals resample scenarios, not runs
++
++**Context.** Each configuration runs every scenario three times. The original report put a Wilson interval over all 75 runs, which treats repeats of one scenario as independent. They are not: most scenarios pass or fail all three times.
++
++**Decision.** Sweep summaries use a seeded cluster bootstrap over scenarios (`application/stats.py`, `cluster_bootstrap`), keeping each scenario's runs together. When every run passed (or failed), no resample can show a miss, so the interval is Wilson over scenarios instead. Comparisons are paired by scenario with a minimum detectable effect, an exact sign test on the scenarios that differ, and Holm correction (`scripts/resample_gaps.py`).
++
++**Alternatives considered.** Wilson over runs: too narrow. A mixed-effects or GEE model: not used; why is not recorded, though a bootstrap needs no new dependency and matches how scenarios are sampled.
++
++**Consequences.** Intervals widened 1.50 to 1.60x (intraclass correlation 0.69 to 0.78, about 30 effective runs per setting of 75), and the README's accuracy claims changed from "flat" to "unresolved below about 13 to 19 points". Cost is now the headline.
++
++**Evidence.** 60c0f40 (PR #19); `tests/test_stats.py::test_cluster_bootstrap_resamples_whole_scenarios`; the ICC, effective n and width ratio are printed by `uv run python scripts/resample_gaps.py`.
+diff --git a/results/sweeps/external-heldout-2026-11-07/report.md b/results/sweeps/external-heldout-2026-11-07/report.md
+index cc2adcb..42fbb7e 100644
+--- a/results/sweeps/external-heldout-2026-11-07/report.md
++++ b/results/sweeps/external-heldout-2026-11-07/report.md
+@@ -2,8 +2,8 @@
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| heuristic | 24 / 0 | 25% (12% to 45%) | 25% | 25% | $0.0000 | $0.0000 | 0.1s / 0.1s | 0 | 3.0 | 0% | yes |
+-| haiku-5.5-high | 24 / 0 | 50% (31% to 69%) | 38% | 62% | $0.0030 | $0.0059 | 13.2s / 18.7s | 2498 | 9.2 | 0% | yes |
++| heuristic | 24 / 0 | 25% (0% to 62%) | 25% | 25% | $0.0000 | $0.0000 | 0.1s / 0.1s | 0 | 3.0 | 0% | yes |
++| haiku-5.5-high | 24 / 0 | 50% (21% to 79%) | 38% | 62% | $0.0030 | $0.0059 | 13.2s / 18.7s | 2498 | 9.2 | 0% | yes |
+ 
+ | scenario | heuristic | haiku-5.5-high |
+ |---|---|---|
+diff --git a/results/sweeps/external-heldout-2026-11-07/report.svg b/results/sweeps/external-heldout-2026-11-07/report.svg
+index 5ab85ec..02e7e3a 100644
+--- a/results/sweeps/external-heldout-2026-11-07/report.svg
++++ b/results/sweeps/external-heldout-2026-11-07/report.svg
+@@ -1,26 +1,34 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="436" viewBox="0 0 780 436" role="img">
+ <title>Sweep external-heldout-2026-11-07: cost per solved incident vs pass rate</title>
+ <rect width="780" height="436" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">external-heldout-2026-11-07: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">external-heldout-2026-11-07: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">30%</text>
+-<line x1="60" y1="312.5" x2="500" y2="312.5" stroke="#eee"/>
+-<text x="54" y="316.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">35%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">20%</text>
++<line x1="60" y1="325.0" x2="500" y2="325.0" stroke="#eee"/>
++<text x="54" y="329.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">25%</text>
++<line x1="60" y1="300.0" x2="500" y2="300.0" stroke="#eee"/>
++<text x="54" y="304.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">30%</text>
+ <line x1="60" y1="275.0" x2="500" y2="275.0" stroke="#eee"/>
+-<text x="54" y="279.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">40%</text>
+-<line x1="60" y1="237.5" x2="500" y2="237.5" stroke="#eee"/>
+-<text x="54" y="241.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">45%</text>
++<text x="54" y="279.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">35%</text>
++<line x1="60" y1="250.0" x2="500" y2="250.0" stroke="#eee"/>
++<text x="54" y="254.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">40%</text>
++<line x1="60" y1="225.0" x2="500" y2="225.0" stroke="#eee"/>
++<text x="54" y="229.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">45%</text>
+ <line x1="60" y1="200.0" x2="500" y2="200.0" stroke="#eee"/>
+ <text x="54" y="204.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">50%</text>
+-<line x1="60" y1="162.5" x2="500" y2="162.5" stroke="#eee"/>
+-<text x="54" y="166.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">55%</text>
++<line x1="60" y1="175.0" x2="500" y2="175.0" stroke="#eee"/>
++<text x="54" y="179.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">55%</text>
++<line x1="60" y1="150.0" x2="500" y2="150.0" stroke="#eee"/>
++<text x="54" y="154.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
+ <line x1="60" y1="125.0" x2="500" y2="125.0" stroke="#eee"/>
+-<text x="54" y="129.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
+-<line x1="60" y1="87.5" x2="500" y2="87.5" stroke="#eee"/>
+-<text x="54" y="91.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<text x="54" y="129.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<line x1="60" y1="100.0" x2="500" y2="100.0" stroke="#eee"/>
++<text x="54" y="104.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<line x1="60" y1="75.0" x2="500" y2="75.0" stroke="#eee"/>
++<text x="54" y="79.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+ <line x1="170.5" y1="50" x2="170.5" y2="350" stroke="#eee"/>
+ <text x="170.5" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.005</text>
+ <line x1="286.7" y1="50" x2="286.7" y2="350" stroke="#eee"/>
+@@ -31,7 +39,7 @@
+ <text x="469.9" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.008</text>
+ <g data-config="haiku-5.5-high">
+ <line x1="280.0" y1="200.0" x2="510" y2="200.0" stroke="#ccc"/>
+-<line x1="280.0" y1="339.3" x2="280.0" y2="60.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<line x1="280.0" y1="345.8" x2="280.0" y2="54.2" stroke="#1f5fa8" stroke-width="1.5"/>
+ <circle cx="280.0" cy="200.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+ <text x="512" y="204.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high 50%, $0.0059</text>
+ </g>
+diff --git a/results/sweeps/external-heldout-2026-11-07/summary.json b/results/sweeps/external-heldout-2026-11-07/summary.json
+index cf377cc..776c0e8 100644
+--- a/results/sweeps/external-heldout-2026-11-07/summary.json
++++ b/results/sweeps/external-heldout-2026-11-07/summary.json
+@@ -1,2 +1,2 @@
+-[{"name":"heuristic","runs":24,"scored":24,"errors":0,"passes":6,"pass_rate":0.25,"ci_low":0.11999366158732966,"ci_high":0.4489944416883343,"k":3,"pass_hat_k":0.25,"pass_at_k":0.25,"mean_cost":0.0,"cost_per_pass":0.0,"p50_wall_s":0.0541,"p90_wall_s":0.13965999999999995,"mean_output_tokens":0.0,"mean_tool_calls":3.0,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"haiku-5.5-high","runs":24,"scored":24,"errors":0,"passes":12,"pass_rate":0.5,"ci_low":0.3142742569328851,"ci_high":0.6857257430671149,"k":3,"pass_hat_k":0.375,"pass_at_k":0.625,"mean_cost":0.0029688079166666666,"cost_per_pass":0.005937615833333333,"p50_wall_s":13.189,"p90_wall_s":18.7185,"mean_output_tokens":2498.2916666666665,"mean_tool_calls":9.166666666666666,"search_rate":0.0,"short_scenarios":0,"dominated":false}]
++[{"name":"heuristic","runs":24,"scored":24,"errors":0,"passes":6,"pass_rate":0.25,"ci_low":0.0,"ci_high":0.625,"k":3,"pass_hat_k":0.25,"pass_at_k":0.25,"mean_cost":0.0,"cost_per_pass":0.0,"p50_wall_s":0.0541,"p90_wall_s":0.13965999999999995,"mean_output_tokens":0.0,"mean_tool_calls":3.0,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"haiku-5.5-high","runs":24,"scored":24,"errors":0,"passes":12,"pass_rate":0.5,"ci_low":0.20833333333333334,"ci_high":0.7916666666666666,"k":3,"pass_hat_k":0.375,"pass_at_k":0.625,"mean_cost":0.0029688079166666666,"cost_per_pass":0.005937615833333333,"p50_wall_s":13.189,"p90_wall_s":18.7185,"mean_output_tokens":2498.2916666666665,"mean_tool_calls":9.166666666666666,"search_rate":0.0,"short_scenarios":0,"dominated":false}]
+diff --git a/results/sweeps/langgraph-2026-10-15/report.md b/results/sweeps/langgraph-2026-10-15/report.md
+index a85665a..5ab8a0d 100644
+--- a/results/sweeps/langgraph-2026-10-15/report.md
++++ b/results/sweeps/langgraph-2026-10-15/report.md
+@@ -1,9 +1,9 @@
+-### Sweep `langgraph-2026-10-15`: 2 configurations, 3 runs each
++### Sweep `langgraph-2026-10-15`: 2 configurations, 3 runs each (single-service grade)
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| langgraph-opus-5.5-high-single | 75 / 0 | 84% (74% to 91%) | 84% | 84% | $0.0936 | $0.1114 | 34.9s / 48.7s | 2056 | 8.4 | 0% | yes |
+-| langgraph-opus-5.5-high-multi | 75 / 0 | 81% (71% to 89%) | 72% | 92% | $0.2789 | $0.3430 | 69.0s / 120.7s | 8250 | 20.0 | 0% | dominated |
++| langgraph-opus-5.5-high-single | 75 / 0 | 84% (68% to 96%) | 84% | 84% | $0.0936 | $0.1114 | 34.9s / 48.7s | 2056 | 8.4 | 0% | yes |
++| langgraph-opus-5.5-high-multi | 75 / 0 | 81% (68% to 93%) | 72% | 92% | $0.2789 | $0.3430 | 69.0s / 120.7s | 8250 | 20.0 | 0% | dominated |
+ 
+ | scenario | langgraph-opus-5.5-high-single | langgraph-opus-5.5-high-multi |
+ |---|---|---|
+diff --git a/results/sweeps/langgraph-2026-10-15/report.svg b/results/sweeps/langgraph-2026-10-15/report.svg
+index d881bf3..9248f7d 100644
+--- a/results/sweeps/langgraph-2026-10-15/report.svg
++++ b/results/sweeps/langgraph-2026-10-15/report.svg
+@@ -1,20 +1,24 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img">
+ <title>Sweep langgraph-2026-10-15: cost per solved incident vs pass rate</title>
+ <rect width="780" height="420" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">langgraph-2026-10-15: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">langgraph-2026-10-15: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+-<line x1="60" y1="290.0" x2="500" y2="290.0" stroke="#eee"/>
+-<text x="54" y="294.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+-<line x1="60" y1="230.0" x2="500" y2="230.0" stroke="#eee"/>
+-<text x="54" y="234.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+-<line x1="60" y1="170.0" x2="500" y2="170.0" stroke="#eee"/>
+-<text x="54" y="174.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
+-<line x1="60" y1="110.0" x2="500" y2="110.0" stroke="#eee"/>
+-<text x="54" y="114.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<line x1="60" y1="307.1" x2="500" y2="307.1" stroke="#eee"/>
++<text x="54" y="311.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<line x1="60" y1="264.3" x2="500" y2="264.3" stroke="#eee"/>
++<text x="54" y="268.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
++<line x1="60" y1="221.4" x2="500" y2="221.4" stroke="#eee"/>
++<text x="54" y="225.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
++<line x1="60" y1="178.6" x2="500" y2="178.6" stroke="#eee"/>
++<text x="54" y="182.6" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<line x1="60" y1="135.7" x2="500" y2="135.7" stroke="#eee"/>
++<text x="54" y="139.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<line x1="60" y1="92.9" x2="500" y2="92.9" stroke="#eee"/>
++<text x="54" y="96.9" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">100%</text>
+ <line x1="63.5" y1="50" x2="63.5" y2="350" stroke="#eee"/>
+ <text x="63.5" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.08</text>
+ <line x1="92.0" y1="50" x2="92.0" y2="350" stroke="#eee"/>
+@@ -28,16 +32,16 @@
+ <line x1="453.6" y1="50" x2="453.6" y2="350" stroke="#eee"/>
+ <text x="453.6" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.4</text>
+ <g data-config="langgraph-opus-5.5-high-single">
+-<line x1="143.7" y1="182.0" x2="510" y2="182.0" stroke="#ccc"/>
+-<line x1="143.7" y1="301.0" x2="143.7" y2="102.8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="143.7" cy="182.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="186.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">langgraph-opus-5.5-high-single 84%, $0.1114</text>
++<line x1="143.7" y1="187.1" x2="510" y2="187.1" stroke="#ccc"/>
++<line x1="143.7" y1="324.3" x2="143.7" y2="84.3" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="143.7" cy="187.1" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="191.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">langgraph-opus-5.5-high-single 84%, $0.1114</text>
+ </g>
+ <g data-config="langgraph-opus-5.5-high-multi">
+-<line x1="416.3" y1="214.0" x2="510" y2="214.0" stroke="#ccc"/>
+-<line x1="416.3" y1="337.1" x2="416.3" y2="127.5" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="416.3" cy="214.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="218.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">langgraph-opus-5.5-high-multi 81%, $0.3430</text>
++<line x1="416.3" y1="210.0" x2="510" y2="210.0" stroke="#ccc"/>
++<line x1="416.3" y1="324.3" x2="416.3" y2="107.1" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="416.3" cy="210.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="214.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">langgraph-opus-5.5-high-multi 81%, $0.3430</text>
+ </g>
+ <text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+ </svg>
+diff --git a/results/sweeps/langgraph-2026-10-15/summary.json b/results/sweeps/langgraph-2026-10-15/summary.json
+index abb67c7..9519575 100644
+--- a/results/sweeps/langgraph-2026-10-15/summary.json
++++ b/results/sweeps/langgraph-2026-10-15/summary.json
+@@ -1,2 +1,2 @@
+-[{"name":"langgraph-opus-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":63,"pass_rate":0.84,"ci_low":0.7408329222541142,"ci_high":0.9060348643603596,"k":3,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.09356408,"cost_per_pass":0.11138580952380951,"p50_wall_s":34.8555,"p90_wall_s":48.73734,"mean_output_tokens":2056.28,"mean_tool_calls":8.36,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"langgraph-opus-5.5-high-multi","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.7107141538714818,"ci_high":0.8854189043810725,"k":3,"pass_hat_k":0.72,"pass_at_k":0.92,"mean_cost":0.27893924,"cost_per_pass":0.3429580819672131,"p50_wall_s":68.9786,"p90_wall_s":120.70311999999996,"mean_output_tokens":8249.813333333334,"mean_tool_calls":19.986666666666668,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
++[{"name":"langgraph-opus-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":63,"pass_rate":0.84,"ci_low":0.68,"ci_high":0.96,"k":3,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.09356408,"cost_per_pass":0.11138580952380951,"p50_wall_s":34.8555,"p90_wall_s":48.73734,"mean_output_tokens":2056.28,"mean_tool_calls":8.36,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"langgraph-opus-5.5-high-multi","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.68,"ci_high":0.9333333333333333,"k":3,"pass_hat_k":0.72,"pass_at_k":0.92,"mean_cost":0.27893924,"cost_per_pass":0.3429580819672131,"p50_wall_s":68.9786,"p90_wall_s":120.70311999999996,"mean_output_tokens":8249.813333333334,"mean_tool_calls":19.986666666666668,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
+diff --git a/results/sweeps/litmus-brief-2026-10-15/report.md b/results/sweeps/litmus-brief-2026-10-15/report.md
+index 225cf16..a466879 100644
+--- a/results/sweeps/litmus-brief-2026-10-15/report.md
++++ b/results/sweeps/litmus-brief-2026-10-15/report.md
+@@ -1,19 +1,19 @@
+-### Sweep `litmus-brief-2026-10-15`: 12 configurations, 1 runs each
++### Sweep `litmus-brief-2026-10-15`: 12 configurations, 1 runs each (single-service grade)
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^1 | pass@1 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+ | delete-body-0 | 0 / 25 | 0% (0% to 100%) | 0% | 0% | $0.0000 | n/a | 0.0s / 0.0s | 0 | 0.0 | 0% | yes |
+-| delete-instruction-0 | 25 / 0 | 80% (61% to 91%) | 80% | 80% | $0.0634 | $0.0793 | 14.1s / 19.7s | 1171 | 5.8 | 0% | dominated |
+-| delete-instruction-1 | 25 / 0 | 80% (61% to 91%) | 80% | 80% | $0.0650 | $0.0813 | 14.8s / 17.5s | 1212 | 6.2 | 0% | dominated |
+-| delete-instruction-2 | 25 / 0 | 76% (57% to 89%) | 76% | 76% | $0.0641 | $0.0844 | 13.9s / 18.8s | 1202 | 6.0 | 0% | dominated |
+-| delete-instruction-3 | 25 / 0 | 84% (65% to 94%) | 84% | 84% | $0.0619 | $0.0736 | 12.6s / 20.2s | 1139 | 5.7 | 0% | yes |
+-| delete-instruction-4 | 25 / 0 | 84% (65% to 94%) | 84% | 84% | $0.0681 | $0.0810 | 14.4s / 20.2s | 1298 | 6.4 | 0% | dominated |
+-| delete-instruction-5 | 25 / 0 | 84% (65% to 94%) | 84% | 84% | $0.0668 | $0.0795 | 15.8s / 20.7s | 1269 | 6.3 | 0% | dominated |
+-| invert-rule-0 | 25 / 0 | 72% (52% to 86%) | 72% | 72% | $0.0668 | $0.0928 | 16.1s / 22.4s | 1254 | 6.3 | 0% | dominated |
+-| invert-rule-1 | 25 / 0 | 80% (61% to 91%) | 80% | 80% | $0.0760 | $0.0949 | 18.8s / 25.3s | 1707 | 6.3 | 0% | dominated |
+-| truncate-0 | 25 / 0 | 80% (61% to 91%) | 80% | 80% | $0.0625 | $0.0781 | 14.6s / 23.4s | 1212 | 5.6 | 0% | dominated |
+-| wrong-fact-0 | 25 / 0 | 76% (57% to 89%) | 76% | 76% | $0.0668 | $0.0880 | 14.9s / 20.2s | 1264 | 6.4 | 0% | dominated |
+-| wrong-fact-1 | 25 / 0 | 80% (61% to 91%) | 80% | 80% | $0.0662 | $0.0828 | 14.1s / 20.0s | 1235 | 6.2 | 0% | dominated |
++| delete-instruction-0 | 25 / 0 | 80% (64% to 96%) | 80% | 80% | $0.0634 | $0.0793 | 14.1s / 19.7s | 1171 | 5.8 | 0% | dominated |
++| delete-instruction-1 | 25 / 0 | 80% (64% to 96%) | 80% | 80% | $0.0650 | $0.0813 | 14.8s / 17.5s | 1212 | 6.2 | 0% | dominated |
++| delete-instruction-2 | 25 / 0 | 76% (60% to 92%) | 76% | 76% | $0.0641 | $0.0844 | 13.9s / 18.8s | 1202 | 6.0 | 0% | dominated |
++| delete-instruction-3 | 25 / 0 | 84% (68% to 96%) | 84% | 84% | $0.0619 | $0.0736 | 12.6s / 20.2s | 1139 | 5.7 | 0% | yes |
++| delete-instruction-4 | 25 / 0 | 84% (68% to 96%) | 84% | 84% | $0.0681 | $0.0810 | 14.4s / 20.2s | 1298 | 6.4 | 0% | dominated |
++| delete-instruction-5 | 25 / 0 | 84% (68% to 96%) | 84% | 84% | $0.0668 | $0.0795 | 15.8s / 20.7s | 1269 | 6.3 | 0% | dominated |
++| invert-rule-0 | 25 / 0 | 72% (56% to 88%) | 72% | 72% | $0.0668 | $0.0928 | 16.1s / 22.4s | 1254 | 6.3 | 0% | dominated |
++| invert-rule-1 | 25 / 0 | 80% (64% to 96%) | 80% | 80% | $0.0760 | $0.0949 | 18.8s / 25.3s | 1707 | 6.3 | 0% | dominated |
++| truncate-0 | 25 / 0 | 80% (64% to 96%) | 80% | 80% | $0.0625 | $0.0781 | 14.6s / 23.4s | 1212 | 5.6 | 0% | dominated |
++| wrong-fact-0 | 25 / 0 | 76% (60% to 92%) | 76% | 76% | $0.0668 | $0.0880 | 14.9s / 20.2s | 1264 | 6.4 | 0% | dominated |
++| wrong-fact-1 | 25 / 0 | 80% (64% to 96%) | 80% | 80% | $0.0662 | $0.0828 | 14.1s / 20.0s | 1235 | 6.2 | 0% | dominated |
+ 
+ | scenario | delete-body-0 | delete-instruction-0 | delete-instruction-1 | delete-instruction-2 | delete-instruction-3 | delete-instruction-4 | delete-instruction-5 | invert-rule-0 | invert-rule-1 | truncate-0 | wrong-fact-0 | wrong-fact-1 |
+ |---|---|---|---|---|---|---|---|---|---|---|---|---|
+diff --git a/results/sweeps/litmus-brief-2026-10-15/report.svg b/results/sweeps/litmus-brief-2026-10-15/report.svg
+index c8507b2..1c34133 100644
+--- a/results/sweeps/litmus-brief-2026-10-15/report.svg
++++ b/results/sweeps/litmus-brief-2026-10-15/report.svg
+@@ -1,28 +1,28 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="436" viewBox="0 0 780 436" role="img">
+ <title>Sweep litmus-brief-2026-10-15: cost per solved incident vs pass rate</title>
+ <rect width="780" height="436" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">litmus-brief-2026-10-15: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">litmus-brief-2026-10-15: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">50%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">55%</text>
+ <line x1="60" y1="316.7" x2="500" y2="316.7" stroke="#eee"/>
+-<text x="54" y="320.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">55%</text>
++<text x="54" y="320.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
+ <line x1="60" y1="283.3" x2="500" y2="283.3" stroke="#eee"/>
+-<text x="54" y="287.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
++<text x="54" y="287.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+ <line x1="60" y1="250.0" x2="500" y2="250.0" stroke="#eee"/>
+-<text x="54" y="254.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<text x="54" y="254.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+ <line x1="60" y1="216.7" x2="500" y2="216.7" stroke="#eee"/>
+-<text x="54" y="220.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<text x="54" y="220.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+ <line x1="60" y1="183.3" x2="500" y2="183.3" stroke="#eee"/>
+-<text x="54" y="187.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
++<text x="54" y="187.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+ <line x1="60" y1="150.0" x2="500" y2="150.0" stroke="#eee"/>
+-<text x="54" y="154.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
++<text x="54" y="154.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
+ <line x1="60" y1="116.7" x2="500" y2="116.7" stroke="#eee"/>
+-<text x="54" y="120.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<text x="54" y="120.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
+ <line x1="60" y1="83.3" x2="500" y2="83.3" stroke="#eee"/>
+-<text x="54" y="87.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<text x="54" y="87.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">100%</text>
+ <line x1="125.5" y1="50" x2="125.5" y2="350" stroke="#eee"/>
+ <text x="125.5" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.06</text>
+ <line x1="197.2" y1="50" x2="197.2" y2="350" stroke="#eee"/>
+@@ -34,70 +34,70 @@
+ <line x1="363.3" y1="50" x2="363.3" y2="350" stroke="#eee"/>
+ <text x="363.3" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.1</text>
+ <g data-config="delete-instruction-3">
+-<line x1="220.8" y1="123.3" x2="510" y2="123.3" stroke="#ccc"/>
+-<line x1="220.8" y1="247.7" x2="220.8" y2="59.4" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="220.8" cy="123.3" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="127.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-3 84%, $0.0736</text>
++<line x1="220.8" y1="156.7" x2="510" y2="156.7" stroke="#ccc"/>
++<line x1="220.8" y1="263.3" x2="220.8" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="220.8" cy="156.7" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="160.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-3 84%, $0.0736</text>
+ </g>
+ <g data-config="delete-instruction-4">
+-<line x1="265.4" y1="123.3" x2="510" y2="138.3" stroke="#ccc"/>
+-<line x1="265.4" y1="247.7" x2="265.4" y2="59.4" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="265.4" cy="123.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="142.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-4 84%, $0.0810</text>
++<line x1="265.4" y1="156.7" x2="510" y2="171.7" stroke="#ccc"/>
++<line x1="265.4" y1="263.3" x2="265.4" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="265.4" cy="156.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="175.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-4 84%, $0.0810</text>
+ </g>
+ <g data-config="delete-instruction-5">
+-<line x1="256.6" y1="123.3" x2="510" y2="153.3" stroke="#ccc"/>
+-<line x1="256.6" y1="247.7" x2="256.6" y2="59.4" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="256.6" cy="123.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="157.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-5 84%, $0.0795</text>
++<line x1="256.6" y1="156.7" x2="510" y2="186.7" stroke="#ccc"/>
++<line x1="256.6" y1="263.3" x2="256.6" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="256.6" cy="156.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="190.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-5 84%, $0.0795</text>
+ </g>
+ <g data-config="delete-instruction-0">
+-<line x1="255.3" y1="150.0" x2="510" y2="168.3" stroke="#ccc"/>
+-<line x1="255.3" y1="277.5" x2="255.3" y2="75.7" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="255.3" cy="150.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="172.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-0 80%, $0.0793</text>
++<line x1="255.3" y1="183.3" x2="510" y2="201.7" stroke="#ccc"/>
++<line x1="255.3" y1="290.0" x2="255.3" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="255.3" cy="183.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="205.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-0 80%, $0.0793</text>
+ </g>
+ <g data-config="delete-instruction-1">
+-<line x1="266.7" y1="150.0" x2="510" y2="183.3" stroke="#ccc"/>
+-<line x1="266.7" y1="277.5" x2="266.7" y2="75.7" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="266.7" cy="150.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="187.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-1 80%, $0.0813</text>
++<line x1="266.7" y1="183.3" x2="510" y2="216.7" stroke="#ccc"/>
++<line x1="266.7" y1="290.0" x2="266.7" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="266.7" cy="183.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="220.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-1 80%, $0.0813</text>
+ </g>
+ <g data-config="invert-rule-1">
+-<line x1="339.2" y1="150.0" x2="510" y2="198.3" stroke="#ccc"/>
+-<line x1="339.2" y1="277.5" x2="339.2" y2="75.7" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="339.2" cy="150.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="202.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">invert-rule-1 80%, $0.0949</text>
++<line x1="339.2" y1="183.3" x2="510" y2="231.7" stroke="#ccc"/>
++<line x1="339.2" y1="290.0" x2="339.2" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="339.2" cy="183.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="235.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">invert-rule-1 80%, $0.0949</text>
+ </g>
+ <g data-config="truncate-0">
+-<line x1="248.4" y1="150.0" x2="510" y2="213.3" stroke="#ccc"/>
+-<line x1="248.4" y1="277.5" x2="248.4" y2="75.7" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="248.4" cy="150.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="217.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">truncate-0 80%, $0.0781</text>
++<line x1="248.4" y1="183.3" x2="510" y2="246.7" stroke="#ccc"/>
++<line x1="248.4" y1="290.0" x2="248.4" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="248.4" cy="183.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="250.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">truncate-0 80%, $0.0781</text>
+ </g>
+ <g data-config="wrong-fact-1">
+-<line x1="275.5" y1="150.0" x2="510" y2="228.3" stroke="#ccc"/>
+-<line x1="275.5" y1="277.5" x2="275.5" y2="75.7" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="275.5" cy="150.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="232.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">wrong-fact-1 80%, $0.0828</text>
++<line x1="275.5" y1="183.3" x2="510" y2="261.7" stroke="#ccc"/>
++<line x1="275.5" y1="290.0" x2="275.5" y2="76.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="275.5" cy="183.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="265.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">wrong-fact-1 80%, $0.0828</text>
+ </g>
+ <g data-config="delete-instruction-2">
+-<line x1="284.3" y1="176.7" x2="510" y2="243.3" stroke="#ccc"/>
+-<line x1="284.3" y1="306.2" x2="284.3" y2="93.3" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="284.3" cy="176.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="247.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-2 76%, $0.0844</text>
++<line x1="284.3" y1="210.0" x2="510" y2="276.7" stroke="#ccc"/>
++<line x1="284.3" y1="316.7" x2="284.3" y2="103.3" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="284.3" cy="210.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="280.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">delete-instruction-2 76%, $0.0844</text>
+ </g>
+ <g data-config="wrong-fact-0">
+-<line x1="303.5" y1="176.7" x2="510" y2="258.3" stroke="#ccc"/>
+-<line x1="303.5" y1="306.2" x2="303.5" y2="93.3" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="303.5" cy="176.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="262.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">wrong-fact-0 76%, $0.0880</text>
++<line x1="303.5" y1="210.0" x2="510" y2="291.7" stroke="#ccc"/>
++<line x1="303.5" y1="316.7" x2="303.5" y2="103.3" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="303.5" cy="210.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="295.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">wrong-fact-0 76%, $0.0880</text>
+ </g>
+ <g data-config="invert-rule-0">
+-<line x1="328.7" y1="203.3" x2="510" y2="273.3" stroke="#ccc"/>
+-<line x1="328.7" y1="333.8" x2="328.7" y2="111.9" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="328.7" cy="203.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="277.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">invert-rule-0 72%, $0.0928</text>
++<line x1="328.7" y1="236.7" x2="510" y2="306.7" stroke="#ccc"/>
++<line x1="328.7" y1="343.3" x2="328.7" y2="130.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="328.7" cy="236.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="310.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">invert-rule-0 72%, $0.0928</text>
+ </g>
+ <text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+ <text x="60" y="404" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">Not plotted, no cost per solved incident to place on a log scale: delete-body-0</text>
+diff --git a/results/sweeps/litmus-brief-2026-10-15/summary.json b/results/sweeps/litmus-brief-2026-10-15/summary.json
+index fa61ad8..22e1854 100644
+--- a/results/sweeps/litmus-brief-2026-10-15/summary.json
++++ b/results/sweeps/litmus-brief-2026-10-15/summary.json
+@@ -1,12 +1,12 @@
+ [{"name":"delete-body-0","runs":25,"scored":0,"errors":25,"passes":0,"pass_rate":0.0,"ci_low":0.0,"ci_high":1.0,"k":1,"pass_hat_k":0.0,"pass_at_k":0.0,"mean_cost":0.0,"cost_per_pass":null,"p50_wall_s":0.0,"p90_wall_s":0.0,"mean_output_tokens":0.0,"mean_tool_calls":0.0,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"delete-instruction-0","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.6086904946512343,"ci_high":0.9113941536925313,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.063431736,"cost_per_pass":0.07928967,"p50_wall_s":14.101,"p90_wall_s":19.7484,"mean_output_tokens":1170.8,"mean_tool_calls":5.8,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"delete-instruction-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.6086904946512343,"ci_high":0.9113941536925313,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.065013552,"cost_per_pass":0.08126694,"p50_wall_s":14.798,"p90_wall_s":17.453200000000002,"mean_output_tokens":1211.72,"mean_tool_calls":6.2,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"delete-instruction-2","runs":25,"scored":25,"errors":0,"passes":19,"pass_rate":0.76,"ci_low":0.5657031648291211,"ci_high":0.8850368637354755,"k":1,"pass_hat_k":0.76,"pass_at_k":0.76,"mean_cost":0.064137976,"cost_per_pass":0.08439207368421052,"p50_wall_s":13.894,"p90_wall_s":18.752800000000004,"mean_output_tokens":1201.64,"mean_tool_calls":5.96,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"delete-instruction-3","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.6534637822439173,"ci_high":0.9359654858790167,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.061856944,"cost_per_pass":0.07363921904761905,"p50_wall_s":12.553,"p90_wall_s":20.2348,"mean_output_tokens":1139.28,"mean_tool_calls":5.72,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"delete-instruction-4","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.6534637822439173,"ci_high":0.9359654858790167,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.068065496,"cost_per_pass":0.08103035238095238,"p50_wall_s":14.377,"p90_wall_s":20.238599999999998,"mean_output_tokens":1297.64,"mean_tool_calls":6.36,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"delete-instruction-5","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.6534637822439173,"ci_high":0.9359654858790167,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.06679357600000001,"cost_per_pass":0.0795161619047619,"p50_wall_s":15.827,"p90_wall_s":20.683600000000002,"mean_output_tokens":1269.32,"mean_tool_calls":6.32,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"invert-rule-0","runs":25,"scored":25,"errors":0,"passes":18,"pass_rate":0.72,"ci_low":0.5242339465222645,"ci_high":0.8571614622631634,"k":1,"pass_hat_k":0.72,"pass_at_k":0.72,"mean_cost":0.066836544,"cost_per_pass":0.09282853333333334,"p50_wall_s":16.093,"p90_wall_s":22.4448,"mean_output_tokens":1254.32,"mean_tool_calls":6.28,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"invert-rule-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.6086904946512343,"ci_high":0.9113941536925313,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.075954304,"cost_per_pass":0.09494288000000001,"p50_wall_s":18.794,"p90_wall_s":25.291400000000003,"mean_output_tokens":1707.44,"mean_tool_calls":6.32,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"truncate-0","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.6086904946512343,"ci_high":0.9113941536925313,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.062504624,"cost_per_pass":0.07813078,"p50_wall_s":14.587,"p90_wall_s":23.438800000000015,"mean_output_tokens":1212.08,"mean_tool_calls":5.56,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"wrong-fact-0","runs":25,"scored":25,"errors":0,"passes":19,"pass_rate":0.76,"ci_low":0.5657031648291211,"ci_high":0.8850368637354755,"k":1,"pass_hat_k":0.76,"pass_at_k":0.76,"mean_cost":0.066842584,"cost_per_pass":0.08795076842105264,"p50_wall_s":14.862,"p90_wall_s":20.1998,"mean_output_tokens":1263.68,"mean_tool_calls":6.36,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"wrong-fact-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.6086904946512343,"ci_high":0.9113941536925313,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.066249984,"cost_per_pass":0.08281248,"p50_wall_s":14.145,"p90_wall_s":20.043400000000002,"mean_output_tokens":1234.68,"mean_tool_calls":6.2,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
++{"name":"delete-instruction-0","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.64,"ci_high":0.96,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.063431736,"cost_per_pass":0.07928967,"p50_wall_s":14.101,"p90_wall_s":19.7484,"mean_output_tokens":1170.8,"mean_tool_calls":5.8,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"delete-instruction-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.64,"ci_high":0.96,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.065013552,"cost_per_pass":0.08126694,"p50_wall_s":14.798,"p90_wall_s":17.453200000000002,"mean_output_tokens":1211.72,"mean_tool_calls":6.2,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"delete-instruction-2","runs":25,"scored":25,"errors":0,"passes":19,"pass_rate":0.76,"ci_low":0.6,"ci_high":0.92,"k":1,"pass_hat_k":0.76,"pass_at_k":0.76,"mean_cost":0.064137976,"cost_per_pass":0.08439207368421052,"p50_wall_s":13.894,"p90_wall_s":18.752800000000004,"mean_output_tokens":1201.64,"mean_tool_calls":5.96,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"delete-instruction-3","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.68,"ci_high":0.96,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.061856944,"cost_per_pass":0.07363921904761905,"p50_wall_s":12.553,"p90_wall_s":20.2348,"mean_output_tokens":1139.28,"mean_tool_calls":5.72,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"delete-instruction-4","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.68,"ci_high":0.96,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.068065496,"cost_per_pass":0.08103035238095238,"p50_wall_s":14.377,"p90_wall_s":20.238599999999998,"mean_output_tokens":1297.64,"mean_tool_calls":6.36,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"delete-instruction-5","runs":25,"scored":25,"errors":0,"passes":21,"pass_rate":0.84,"ci_low":0.68,"ci_high":0.96,"k":1,"pass_hat_k":0.84,"pass_at_k":0.84,"mean_cost":0.06679357600000001,"cost_per_pass":0.0795161619047619,"p50_wall_s":15.827,"p90_wall_s":20.683600000000002,"mean_output_tokens":1269.32,"mean_tool_calls":6.32,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"invert-rule-0","runs":25,"scored":25,"errors":0,"passes":18,"pass_rate":0.72,"ci_low":0.56,"ci_high":0.88,"k":1,"pass_hat_k":0.72,"pass_at_k":0.72,"mean_cost":0.066836544,"cost_per_pass":0.09282853333333334,"p50_wall_s":16.093,"p90_wall_s":22.4448,"mean_output_tokens":1254.32,"mean_tool_calls":6.28,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"invert-rule-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.64,"ci_high":0.96,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.075954304,"cost_per_pass":0.09494288000000001,"p50_wall_s":18.794,"p90_wall_s":25.291400000000003,"mean_output_tokens":1707.44,"mean_tool_calls":6.32,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"truncate-0","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.64,"ci_high":0.96,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.062504624,"cost_per_pass":0.07813078,"p50_wall_s":14.587,"p90_wall_s":23.438800000000015,"mean_output_tokens":1212.08,"mean_tool_calls":5.56,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"wrong-fact-0","runs":25,"scored":25,"errors":0,"passes":19,"pass_rate":0.76,"ci_low":0.6,"ci_high":0.92,"k":1,"pass_hat_k":0.76,"pass_at_k":0.76,"mean_cost":0.066842584,"cost_per_pass":0.08795076842105264,"p50_wall_s":14.862,"p90_wall_s":20.1998,"mean_output_tokens":1263.68,"mean_tool_calls":6.36,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"wrong-fact-1","runs":25,"scored":25,"errors":0,"passes":20,"pass_rate":0.8,"ci_low":0.64,"ci_high":0.96,"k":1,"pass_hat_k":0.8,"pass_at_k":0.8,"mean_cost":0.066249984,"cost_per_pass":0.08281248,"p50_wall_s":14.145,"p90_wall_s":20.043400000000002,"mean_output_tokens":1234.68,"mean_tool_calls":6.2,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
+diff --git a/results/sweeps/loop-2026-10-15/report.md b/results/sweeps/loop-2026-10-15/report.md
+index 85e9831..897585f 100644
+--- a/results/sweeps/loop-2026-10-15/report.md
++++ b/results/sweeps/loop-2026-10-15/report.md
+@@ -1,9 +1,9 @@
+-### Sweep `loop-2026-10-15`: 2 configurations, 3 runs each
++### Sweep `loop-2026-10-15`: 2 configurations, 3 runs each (single-service grade)
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| loop-opus-5.5-high-single | 75 / 0 | 81% (71% to 89%) | 72% | 88% | $0.0934 | $0.1149 | 36.8s / 60.2s | 2033 | 8.3 | 0% | yes |
+-| loop-opus-5.5-high-multi | 75 / 0 | 77% (67% to 85%) | 72% | 88% | $0.2896 | $0.3745 | 69.5s / 122.4s | 8327 | 22.2 | 0% | dominated |
++| loop-opus-5.5-high-single | 75 / 0 | 81% (67% to 93%) | 72% | 88% | $0.0934 | $0.1149 | 36.8s / 60.2s | 2033 | 8.3 | 0% | yes |
++| loop-opus-5.5-high-multi | 75 / 0 | 77% (61% to 91%) | 72% | 88% | $0.2896 | $0.3745 | 69.5s / 122.4s | 8327 | 22.2 | 0% | dominated |
+ 
+ | scenario | loop-opus-5.5-high-single | loop-opus-5.5-high-multi |
+ |---|---|---|
+diff --git a/results/sweeps/loop-2026-10-15/report.svg b/results/sweeps/loop-2026-10-15/report.svg
+index a77bbca..f20b532 100644
+--- a/results/sweeps/loop-2026-10-15/report.svg
++++ b/results/sweeps/loop-2026-10-15/report.svg
+@@ -1,20 +1,24 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img">
+ <title>Sweep loop-2026-10-15: cost per solved incident vs pass rate</title>
+ <rect width="780" height="420" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">loop-2026-10-15: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">loop-2026-10-15: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+-<line x1="60" y1="290.0" x2="500" y2="290.0" stroke="#eee"/>
+-<text x="54" y="294.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+-<line x1="60" y1="230.0" x2="500" y2="230.0" stroke="#eee"/>
+-<text x="54" y="234.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+-<line x1="60" y1="170.0" x2="500" y2="170.0" stroke="#eee"/>
+-<text x="54" y="174.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+-<line x1="60" y1="110.0" x2="500" y2="110.0" stroke="#eee"/>
+-<text x="54" y="114.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
++<line x1="60" y1="307.1" x2="500" y2="307.1" stroke="#eee"/>
++<text x="54" y="311.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<line x1="60" y1="264.3" x2="500" y2="264.3" stroke="#eee"/>
++<text x="54" y="268.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<line x1="60" y1="221.4" x2="500" y2="221.4" stroke="#eee"/>
++<text x="54" y="225.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
++<line x1="60" y1="178.6" x2="500" y2="178.6" stroke="#eee"/>
++<text x="54" y="182.6" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
++<line x1="60" y1="135.7" x2="500" y2="135.7" stroke="#eee"/>
++<text x="54" y="139.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<line x1="60" y1="92.9" x2="500" y2="92.9" stroke="#eee"/>
++<text x="54" y="96.9" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
+ <line x1="108.6" y1="50" x2="108.6" y2="350" stroke="#eee"/>
+ <text x="108.6" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.1</text>
+ <line x1="271.5" y1="50" x2="271.5" y2="350" stroke="#eee"/>
+@@ -22,16 +26,16 @@
+ <line x1="486.8" y1="50" x2="486.8" y2="350" stroke="#eee"/>
+ <text x="486.8" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.5</text>
+ <g data-config="loop-opus-5.5-high-single">
+-<line x1="141.2" y1="154.0" x2="510" y2="154.0" stroke="#ccc"/>
+-<line x1="141.2" y1="277.1" x2="141.2" y2="67.5" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="141.2" cy="154.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="158.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-opus-5.5-high-single 81%, $0.1149</text>
++<line x1="141.2" y1="167.1" x2="510" y2="167.1" stroke="#ccc"/>
++<line x1="141.2" y1="292.9" x2="141.2" y2="64.3" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="141.2" cy="167.1" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="171.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-opus-5.5-high-single 81%, $0.1149</text>
+ </g>
+ <g data-config="loop-opus-5.5-high-multi">
+-<line x1="418.8" y1="202.0" x2="510" y2="202.0" stroke="#ccc"/>
+-<line x1="418.8" y1="330.0" x2="418.8" y2="105.9" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="418.8" cy="202.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="206.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-opus-5.5-high-multi 77%, $0.3745</text>
++<line x1="418.8" y1="201.4" x2="510" y2="201.4" stroke="#ccc"/>
++<line x1="418.8" y1="338.6" x2="418.8" y2="87.1" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="418.8" cy="201.4" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="205.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-opus-5.5-high-multi 77%, $0.3745</text>
+ </g>
+ <text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+ </svg>
+diff --git a/results/sweeps/loop-2026-10-15/summary.json b/results/sweeps/loop-2026-10-15/summary.json
+index 70186ff..118197b 100644
+--- a/results/sweeps/loop-2026-10-15/summary.json
++++ b/results/sweeps/loop-2026-10-15/summary.json
+@@ -1,2 +1,2 @@
+-[{"name":"loop-opus-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.7107141538714818,"ci_high":0.8854189043810725,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.09341941333333334,"cost_per_pass":0.1148599344262295,"p50_wall_s":36.795300000000005,"p90_wall_s":60.166039999999995,"mean_output_tokens":2032.9466666666667,"mean_tool_calls":8.346666666666666,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"loop-opus-5.5-high-multi","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.666644644362578,"ci_high":0.8533863213470971,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.28958870666666664,"cost_per_pass":0.3744681551724138,"p50_wall_s":69.4881,"p90_wall_s":122.43108000000001,"mean_output_tokens":8327.386666666667,"mean_tool_calls":22.16,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
++[{"name":"loop-opus-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.6666666666666666,"ci_high":0.9333333333333333,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.09341941333333334,"cost_per_pass":0.1148599344262295,"p50_wall_s":36.795300000000005,"p90_wall_s":60.166039999999995,"mean_output_tokens":2032.9466666666667,"mean_tool_calls":8.346666666666666,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"loop-opus-5.5-high-multi","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.6133333333333333,"ci_high":0.9066666666666666,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.28958870666666664,"cost_per_pass":0.3744681551724138,"p50_wall_s":69.4881,"p90_wall_s":122.43108000000001,"mean_output_tokens":8327.386666666667,"mean_tool_calls":22.16,"search_rate":0.0,"short_scenarios":0,"dominated":true}]
+diff --git a/results/sweeps/loop-haiku-2026-10-26/report.md b/results/sweeps/loop-haiku-2026-10-26/report.md
+index 9911972..371a8b0 100644
+--- a/results/sweeps/loop-haiku-2026-10-26/report.md
++++ b/results/sweeps/loop-haiku-2026-10-26/report.md
+@@ -1,8 +1,8 @@
+-### Sweep `loop-haiku-2026-10-26`: 1 configurations, 3 runs each
++### Sweep `loop-haiku-2026-10-26`: 1 configurations, 3 runs each (single-service grade)
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| loop-haiku-5.5-high-single | 75 / 0 | 75% (64% to 83%) | 68% | 84% | $0.0105 | $0.0141 | 53.3s / 114.1s | 8735 | 14.3 | 0% | yes |
++| loop-haiku-5.5-high-single | 75 / 0 | 75% (59% to 89%) | 68% | 84% | $0.0105 | $0.0141 | 53.3s / 114.1s | 8735 | 14.3 | 0% | yes |
+ 
+ | scenario | loop-haiku-5.5-high-single |
+ |---|---|
+diff --git a/results/sweeps/loop-haiku-2026-10-26/report.svg b/results/sweeps/loop-haiku-2026-10-26/report.svg
+index 355d3a2..1c4e582 100644
+--- a/results/sweeps/loop-haiku-2026-10-26/report.svg
++++ b/results/sweeps/loop-haiku-2026-10-26/report.svg
+@@ -1,27 +1,31 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img">
+ <title>Sweep loop-haiku-2026-10-26: cost per solved incident vs pass rate</title>
+ <rect width="780" height="420" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">loop-haiku-2026-10-26: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">loop-haiku-2026-10-26: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
+-<line x1="60" y1="290.0" x2="500" y2="290.0" stroke="#eee"/>
+-<text x="54" y="294.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+-<line x1="60" y1="230.0" x2="500" y2="230.0" stroke="#eee"/>
+-<text x="54" y="234.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+-<line x1="60" y1="170.0" x2="500" y2="170.0" stroke="#eee"/>
+-<text x="54" y="174.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+-<line x1="60" y1="110.0" x2="500" y2="110.0" stroke="#eee"/>
+-<text x="54" y="114.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">55%</text>
++<line x1="60" y1="307.1" x2="500" y2="307.1" stroke="#eee"/>
++<text x="54" y="311.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
++<line x1="60" y1="264.3" x2="500" y2="264.3" stroke="#eee"/>
++<text x="54" y="268.3" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<line x1="60" y1="221.4" x2="500" y2="221.4" stroke="#eee"/>
++<text x="54" y="225.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<line x1="60" y1="178.6" x2="500" y2="178.6" stroke="#eee"/>
++<text x="54" y="182.6" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
++<line x1="60" y1="135.7" x2="500" y2="135.7" stroke="#eee"/>
++<text x="54" y="139.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
++<line x1="60" y1="92.9" x2="500" y2="92.9" stroke="#eee"/>
++<text x="54" y="96.9" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
+ <line x1="61.3" y1="50" x2="61.3" y2="350" stroke="#eee"/>
+ <text x="61.3" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.01</text>
+ <g data-config="loop-haiku-5.5-high-single">
+-<line x1="280.0" y1="174.0" x2="510" y2="174.0" stroke="#ccc"/>
+-<line x1="280.0" y1="304.5" x2="280.0" y2="72.3" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="280.0" cy="174.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="178.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-haiku-5.5-high-single 75%, $0.0141</text>
++<line x1="280.0" y1="181.4" x2="510" y2="181.4" stroke="#ccc"/>
++<line x1="280.0" y1="318.6" x2="280.0" y2="55.7" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="280.0" cy="181.4" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="185.4" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">loop-haiku-5.5-high-single 75%, $0.0141</text>
+ </g>
+ <text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+ </svg>
+diff --git a/results/sweeps/loop-haiku-2026-10-26/summary.json b/results/sweeps/loop-haiku-2026-10-26/summary.json
+index 1c05c99..f69fb98 100644
+--- a/results/sweeps/loop-haiku-2026-10-26/summary.json
++++ b/results/sweeps/loop-haiku-2026-10-26/summary.json
+@@ -1 +1 @@
+-[{"name":"loop-haiku-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":56,"pass_rate":0.7466666666666667,"ci_low":0.6378967304264598,"ci_high":0.8313995069212958,"k":3,"pass_hat_k":0.68,"pass_at_k":0.84,"mean_cost":0.010524906666666667,"cost_per_pass":0.014095857142857143,"p50_wall_s":53.2935,"p90_wall_s":114.06709999999997,"mean_output_tokens":8735.093333333334,"mean_tool_calls":14.253333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false}]
++[{"name":"loop-haiku-5.5-high-single","runs":75,"scored":75,"errors":0,"passes":56,"pass_rate":0.7466666666666667,"ci_low":0.5866666666666667,"ci_high":0.8933333333333333,"k":3,"pass_hat_k":0.68,"pass_at_k":0.84,"mean_cost":0.010524906666666667,"cost_per_pass":0.014095857142857143,"p50_wall_s":53.2935,"p90_wall_s":114.06709999999997,"mean_output_tokens":8735.093333333334,"mean_tool_calls":14.253333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false}]
+diff --git a/results/sweeps/models-and-retrieval-2026-10-15/report.md b/results/sweeps/models-and-retrieval-2026-10-15/report.md
+index 1532839..755eae3 100644
+--- a/results/sweeps/models-and-retrieval-2026-10-15/report.md
++++ b/results/sweeps/models-and-retrieval-2026-10-15/report.md
+@@ -1,14 +1,14 @@
+-### Sweep `models-and-retrieval-2026-10-15`: 7 configurations, 3 runs each
++### Sweep `models-and-retrieval-2026-10-15`: 7 configurations, 3 runs each (single-service grade)
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| opus-5.5-high | 75 / 0 | 79% (68% to 86%) | 72% | 84% | $0.0637 | $0.0810 | 15.4s / 22.8s | 1216 | 6.2 | 0% | dominated |
+-| opus-5.5-medium | 75 / 0 | 81% (71% to 89%) | 76% | 88% | $0.0558 | $0.0686 | 13.4s / 19.4s | 1046 | 5.1 | 0% | yes |
+-| opus-5.5-low | 75 / 0 | 79% (68% to 86%) | 72% | 88% | $0.0368 | $0.0468 | 11.2s / 15.0s | 729 | 3.3 | 0% | dominated |
+-| sonnet-5.5-high | 75 / 0 | 80% (70% to 87%) | 72% | 84% | $0.0260 | $0.0325 | 9.7s / 13.3s | 962 | 5.3 | 0% | yes |
+-| haiku-5.5-high | 75 / 0 | 77% (67% to 85%) | 68% | 84% | $0.0025 | $0.0033 | 15.3s / 20.0s | 2419 | 8.3 | 0% | yes |
+-| opus-5.5-high-bm25 | 75 / 0 | 77% (67% to 85%) | 72% | 84% | $0.0635 | $0.0822 | 15.7s / 22.9s | 1191 | 5.9 | 4% | dominated |
+-| opus-5.5-high-hybrid | 75 / 0 | 84% (74% to 91%) | 80% | 92% | $0.0630 | $0.0750 | 16.3s / 22.9s | 1199 | 5.9 | 4% | yes |
++| opus-5.5-high | 75 / 0 | 79% (63% to 92%) | 72% | 84% | $0.0637 | $0.0810 | 15.4s / 22.8s | 1216 | 6.2 | 0% | dominated |
++| opus-5.5-medium | 75 / 0 | 81% (67% to 95%) | 76% | 88% | $0.0558 | $0.0686 | 13.4s / 19.4s | 1046 | 5.1 | 0% | yes |
++| opus-5.5-low | 75 / 0 | 79% (64% to 92%) | 72% | 88% | $0.0368 | $0.0468 | 11.2s / 15.0s | 729 | 3.3 | 0% | dominated |
++| sonnet-5.5-high | 75 / 0 | 80% (65% to 93%) | 72% | 84% | $0.0260 | $0.0325 | 9.7s / 13.3s | 962 | 5.3 | 0% | yes |
++| haiku-5.5-high | 75 / 0 | 77% (63% to 91%) | 68% | 84% | $0.0025 | $0.0033 | 15.3s / 20.0s | 2419 | 8.3 | 0% | yes |
++| opus-5.5-high-bm25 | 75 / 0 | 77% (61% to 91%) | 72% | 84% | $0.0635 | $0.0822 | 15.7s / 22.9s | 1191 | 5.9 | 4% | dominated |
++| opus-5.5-high-hybrid | 75 / 0 | 84% (71% to 96%) | 80% | 92% | $0.0630 | $0.0750 | 16.3s / 22.9s | 1199 | 5.9 | 4% | yes |
+ 
+ | scenario | opus-5.5-high | opus-5.5-medium | opus-5.5-low | sonnet-5.5-high | haiku-5.5-high | opus-5.5-high-bm25 | opus-5.5-high-hybrid |
+ |---|---|---|---|---|---|---|---|
+diff --git a/results/sweeps/models-and-retrieval-2026-10-15/report.svg b/results/sweeps/models-and-retrieval-2026-10-15/report.svg
+index 20d2fab..bb108c0 100644
+--- a/results/sweeps/models-and-retrieval-2026-10-15/report.svg
++++ b/results/sweeps/models-and-retrieval-2026-10-15/report.svg
+@@ -1,22 +1,26 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img">
+ <title>Sweep models-and-retrieval-2026-10-15: cost per solved incident vs pass rate</title>
+ <rect width="780" height="420" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">models-and-retrieval-2026-10-15: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">models-and-retrieval-2026-10-15: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+-<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+-<line x1="60" y1="300.0" x2="500" y2="300.0" stroke="#eee"/>
+-<text x="54" y="304.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
+-<line x1="60" y1="250.0" x2="500" y2="250.0" stroke="#eee"/>
+-<text x="54" y="254.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
++<text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">60%</text>
++<line x1="60" y1="312.5" x2="500" y2="312.5" stroke="#eee"/>
++<text x="54" y="316.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
++<line x1="60" y1="275.0" x2="500" y2="275.0" stroke="#eee"/>
++<text x="54" y="279.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">70%</text>
++<line x1="60" y1="237.5" x2="500" y2="237.5" stroke="#eee"/>
++<text x="54" y="241.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">75%</text>
+ <line x1="60" y1="200.0" x2="500" y2="200.0" stroke="#eee"/>
+ <text x="54" y="204.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">80%</text>
+-<line x1="60" y1="150.0" x2="500" y2="150.0" stroke="#eee"/>
+-<text x="54" y="154.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
+-<line x1="60" y1="100.0" x2="500" y2="100.0" stroke="#eee"/>
+-<text x="54" y="104.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<line x1="60" y1="162.5" x2="500" y2="162.5" stroke="#eee"/>
++<text x="54" y="166.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">85%</text>
++<line x1="60" y1="125.0" x2="500" y2="125.0" stroke="#eee"/>
++<text x="54" y="129.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">90%</text>
++<line x1="60" y1="87.5" x2="500" y2="87.5" stroke="#eee"/>
++<text x="54" y="91.5" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
+ <line x1="60" y1="50.0" x2="500" y2="50.0" stroke="#eee"/>
+-<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">95%</text>
++<text x="54" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">100%</text>
+ <line x1="146.5" y1="50" x2="146.5" y2="350" stroke="#eee"/>
+ <text x="146.5" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.005</text>
+ <line x1="224.4" y1="50" x2="224.4" y2="350" stroke="#eee"/>
+@@ -28,46 +32,46 @@
+ <line x1="483.3" y1="50" x2="483.3" y2="350" stroke="#eee"/>
+ <text x="483.3" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.1</text>
+ <g data-config="opus-5.5-high-hybrid">
+-<line x1="450.8" y1="160.0" x2="510" y2="160.0" stroke="#ccc"/>
+-<line x1="450.8" y1="259.2" x2="450.8" y2="94.0" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="450.8" cy="160.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="164.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-hybrid 84%, $0.0750</text>
++<line x1="450.8" y1="170.0" x2="510" y2="170.0" stroke="#ccc"/>
++<line x1="450.8" y1="270.0" x2="450.8" y2="80.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="450.8" cy="170.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="174.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-hybrid 84%, $0.0750</text>
+ </g>
+ <g data-config="opus-5.5-medium">
+-<line x1="440.9" y1="186.7" x2="510" y2="186.7" stroke="#ccc"/>
+-<line x1="440.9" y1="289.3" x2="440.9" y2="114.6" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="440.9" cy="186.7" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="190.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-medium 81%, $0.0686</text>
++<line x1="440.9" y1="190.0" x2="510" y2="190.0" stroke="#ccc"/>
++<line x1="440.9" y1="300.0" x2="440.9" y2="90.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="440.9" cy="190.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="194.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-medium 81%, $0.0686</text>
+ </g>
+ <g data-config="sonnet-5.5-high">
+-<line x1="357.0" y1="200.0" x2="510" y2="201.7" stroke="#ccc"/>
+-<line x1="357.0" y1="304.1" x2="357.0" y2="125.1" stroke="#1f5fa8" stroke-width="1.5"/>
++<line x1="357.0" y1="200.0" x2="510" y2="205.0" stroke="#ccc"/>
++<line x1="357.0" y1="310.0" x2="357.0" y2="100.0" stroke="#1f5fa8" stroke-width="1.5"/>
+ <circle cx="357.0" cy="200.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="205.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">sonnet-5.5-high 80%, $0.0325</text>
++<text x="512" y="209.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">sonnet-5.5-high 80%, $0.0325</text>
+ </g>
+ <g data-config="opus-5.5-high">
+-<line x1="459.5" y1="213.3" x2="510" y2="216.7" stroke="#ccc"/>
+-<line x1="459.5" y1="318.8" x2="459.5" y2="135.8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="459.5" cy="213.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="220.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high 79%, $0.0810</text>
++<line x1="459.5" y1="210.0" x2="510" y2="220.0" stroke="#ccc"/>
++<line x1="459.5" y1="330.0" x2="459.5" y2="110.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="459.5" cy="210.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="224.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high 79%, $0.0810</text>
+ </g>
+ <g data-config="opus-5.5-low">
+-<line x1="397.9" y1="213.3" x2="510" y2="231.7" stroke="#ccc"/>
+-<line x1="397.9" y1="318.8" x2="397.9" y2="135.8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="397.9" cy="213.3" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="235.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-low 79%, $0.0468</text>
++<line x1="397.9" y1="210.0" x2="510" y2="235.0" stroke="#ccc"/>
++<line x1="397.9" y1="320.0" x2="397.9" y2="110.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="397.9" cy="210.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="239.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-low 79%, $0.0468</text>
+ </g>
+ <g data-config="haiku-5.5-high">
+-<line x1="98.8" y1="226.7" x2="510" y2="246.7" stroke="#ccc"/>
+-<line x1="98.8" y1="333.4" x2="98.8" y2="146.6" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="98.8" cy="226.7" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="250.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high 77%, $0.0033</text>
++<line x1="98.8" y1="220.0" x2="510" y2="250.0" stroke="#ccc"/>
++<line x1="98.8" y1="330.0" x2="98.8" y2="120.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="98.8" cy="220.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="254.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high 77%, $0.0033</text>
+ </g>
+ <g data-config="opus-5.5-high-bm25">
+-<line x1="461.2" y1="226.7" x2="510" y2="261.7" stroke="#ccc"/>
+-<line x1="461.2" y1="333.4" x2="461.2" y2="146.6" stroke="#1f5fa8" stroke-width="1.5"/>
+-<circle cx="461.2" cy="226.7" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+-<text x="512" y="265.7" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-bm25 77%, $0.0822</text>
++<line x1="461.2" y1="220.0" x2="510" y2="265.0" stroke="#ccc"/>
++<line x1="461.2" y1="340.0" x2="461.2" y2="120.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<circle cx="461.2" cy="220.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
++<text x="512" y="269.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-bm25 77%, $0.0822</text>
+ </g>
+ <text x="60" y="388" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">cost per solved incident (log scale, includes spend on failed runs). Filled: on the frontier. Hollow: dominated.</text>
+ </svg>
+diff --git a/results/sweeps/models-and-retrieval-2026-10-15/summary.json b/results/sweeps/models-and-retrieval-2026-10-15/summary.json
+index e0fb232..c6071ff 100644
+--- a/results/sweeps/models-and-retrieval-2026-10-15/summary.json
++++ b/results/sweeps/models-and-retrieval-2026-10-15/summary.json
+@@ -1,7 +1,7 @@
+-[{"name":"opus-5.5-high","runs":75,"scored":75,"errors":0,"passes":59,"pass_rate":0.7866666666666666,"ci_low":0.681200341194856,"ci_high":0.8641979886957789,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.06370588533333334,"cost_per_pass":0.08098205762711864,"p50_wall_s":15.383,"p90_wall_s":22.816,"mean_output_tokens":1216.1066666666666,"mean_tool_calls":6.16,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"opus-5.5-medium","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.7107141538714818,"ci_high":0.8854189043810725,"k":3,"pass_hat_k":0.76,"pass_at_k":0.88,"mean_cost":0.055782917333333334,"cost_per_pass":0.06858555409836066,"p50_wall_s":13.423,"p90_wall_s":19.356399999999997,"mean_output_tokens":1045.6533333333334,"mean_tool_calls":5.093333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"opus-5.5-low","runs":75,"scored":75,"errors":0,"passes":59,"pass_rate":0.7866666666666666,"ci_low":0.681200341194856,"ci_high":0.8641979886957789,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.036813594666666664,"cost_per_pass":0.04679694237288136,"p50_wall_s":11.158,"p90_wall_s":15.0354,"mean_output_tokens":729.28,"mean_tool_calls":3.2533333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":true},
+-{"name":"sonnet-5.5-high","runs":75,"scored":75,"errors":0,"passes":60,"pass_rate":0.8,"ci_low":0.6958871707434741,"ci_high":0.8748785233281208,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.026028604,"cost_per_pass":0.032535755,"p50_wall_s":9.692,"p90_wall_s":13.3338,"mean_output_tokens":962.4933333333333,"mean_tool_calls":5.333333333333333,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"haiku-5.5-high","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.666644644362578,"ci_high":0.8533863213470971,"k":3,"pass_hat_k":0.68,"pass_at_k":0.84,"mean_cost":0.0025296774666666664,"cost_per_pass":0.003271134655172414,"p50_wall_s":15.284,"p90_wall_s":19.9528,"mean_output_tokens":2419.0933333333332,"mean_tool_calls":8.333333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false},
+-{"name":"opus-5.5-high-bm25","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.666644644362578,"ci_high":0.8533863213470971,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.06354259466666666,"cost_per_pass":0.08216714827586206,"p50_wall_s":15.718,"p90_wall_s":22.905799999999996,"mean_output_tokens":1191.1733333333334,"mean_tool_calls":5.8933333333333335,"search_rate":0.04,"short_scenarios":0,"dominated":true},
+-{"name":"opus-5.5-high-hybrid","runs":75,"scored":75,"errors":0,"passes":63,"pass_rate":0.84,"ci_low":0.7408329222541142,"ci_high":0.9060348643603596,"k":3,"pass_hat_k":0.8,"pass_at_k":0.92,"mean_cost":0.062961936,"cost_per_pass":0.07495468571428571,"p50_wall_s":16.323,"p90_wall_s":22.860999999999997,"mean_output_tokens":1199.08,"mean_tool_calls":5.946666666666666,"search_rate":0.04,"short_scenarios":0,"dominated":false}]
++[{"name":"opus-5.5-high","runs":75,"scored":75,"errors":0,"passes":59,"pass_rate":0.7866666666666666,"ci_low":0.6266666666666667,"ci_high":0.92,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.06370588533333334,"cost_per_pass":0.08098205762711864,"p50_wall_s":15.383,"p90_wall_s":22.816,"mean_output_tokens":1216.1066666666666,"mean_tool_calls":6.16,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"opus-5.5-medium","runs":75,"scored":75,"errors":0,"passes":61,"pass_rate":0.8133333333333334,"ci_low":0.6666666666666666,"ci_high":0.9466666666666667,"k":3,"pass_hat_k":0.76,"pass_at_k":0.88,"mean_cost":0.055782917333333334,"cost_per_pass":0.06858555409836066,"p50_wall_s":13.423,"p90_wall_s":19.356399999999997,"mean_output_tokens":1045.6533333333334,"mean_tool_calls":5.093333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"opus-5.5-low","runs":75,"scored":75,"errors":0,"passes":59,"pass_rate":0.7866666666666666,"ci_low":0.64,"ci_high":0.92,"k":3,"pass_hat_k":0.72,"pass_at_k":0.88,"mean_cost":0.036813594666666664,"cost_per_pass":0.04679694237288136,"p50_wall_s":11.158,"p90_wall_s":15.0354,"mean_output_tokens":729.28,"mean_tool_calls":3.2533333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":true},
++{"name":"sonnet-5.5-high","runs":75,"scored":75,"errors":0,"passes":60,"pass_rate":0.8,"ci_low":0.6533333333333333,"ci_high":0.9333333333333333,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.026028604,"cost_per_pass":0.032535755,"p50_wall_s":9.692,"p90_wall_s":13.3338,"mean_output_tokens":962.4933333333333,"mean_tool_calls":5.333333333333333,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"haiku-5.5-high","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.6266666666666667,"ci_high":0.9066666666666666,"k":3,"pass_hat_k":0.68,"pass_at_k":0.84,"mean_cost":0.0025296774666666664,"cost_per_pass":0.003271134655172414,"p50_wall_s":15.284,"p90_wall_s":19.9528,"mean_output_tokens":2419.0933333333332,"mean_tool_calls":8.333333333333334,"search_rate":0.0,"short_scenarios":0,"dominated":false},
++{"name":"opus-5.5-high-bm25","runs":75,"scored":75,"errors":0,"passes":58,"pass_rate":0.7733333333333333,"ci_low":0.6133333333333333,"ci_high":0.9066666666666666,"k":3,"pass_hat_k":0.72,"pass_at_k":0.84,"mean_cost":0.06354259466666666,"cost_per_pass":0.08216714827586206,"p50_wall_s":15.718,"p90_wall_s":22.905799999999996,"mean_output_tokens":1191.1733333333334,"mean_tool_calls":5.8933333333333335,"search_rate":0.04,"short_scenarios":0,"dominated":true},
++{"name":"opus-5.5-high-hybrid","runs":75,"scored":75,"errors":0,"passes":63,"pass_rate":0.84,"ci_low":0.7066666666666667,"ci_high":0.96,"k":3,"pass_hat_k":0.8,"pass_at_k":0.92,"mean_cost":0.062961936,"cost_per_pass":0.07495468571428571,"p50_wall_s":16.323,"p90_wall_s":22.860999999999997,"mean_output_tokens":1199.08,"mean_tool_calls":5.946666666666666,"search_rate":0.04,"short_scenarios":0,"dominated":false}]
+diff --git a/results/sweeps/rule-suite-2026-11-05/report.md b/results/sweeps/rule-suite-2026-11-05/report.md
+index 0a3cd57..1bfd393 100644
+--- a/results/sweeps/rule-suite-2026-11-05/report.md
++++ b/results/sweeps/rule-suite-2026-11-05/report.md
+@@ -2,15 +2,15 @@
+ 
+ | config | scored / errors | pass rate (95% CI) | pass^3 | pass@3 | mean cost | cost per solved | p50 / p90 wall | output tokens | tool calls | searched | frontier |
+ |---|---|---|---|---|---|---|---|---|---|---|---|
+-| opus-5.5-high-bm25 | 24 / 0 | 100% (86% to 100%) | 100% | 100% | $0.0756 | $0.0756 | 14.5s / 16.5s | 1239 | 7.4 | 100% | dominated |
+-| sonnet-5.5-high-bm25 | 24 / 0 | 100% (86% to 100%) | 100% | 100% | $0.0308 | $0.0308 | 8.8s / 10.8s | 1020 | 5.8 | 100% | yes |
+-| haiku-5.5-high-bm25 | 24 / 0 | 88% (69% to 96%) | 75% | 100% | $0.0031 | $0.0036 | 13.6s / 20.2s | 2811 | 9.3 | 100% | yes |
++| opus-5.5-high-bm25 | 24 / 0 | 100% (68% to 100%) | 100% | 100% | $0.0756 | $0.0756 | 14.5s / 16.5s | 1239 | 7.4 | 100% | dominated |
++| sonnet-5.5-high-bm25 | 24 / 0 | 100% (68% to 100%) | 100% | 100% | $0.0308 | $0.0308 | 8.8s / 10.8s | 1020 | 5.8 | 100% | yes |
++| haiku-5.5-high-bm25 | 24 / 0 | 88% (71% to 100%) | 75% | 100% | $0.0031 | $0.0036 | 13.6s / 20.2s | 2811 | 9.3 | 100% | yes |
+ 
+ | config | in-sample pass rate (95% CI) | held-out pass rate (95% CI) |
+ |---|---|---|
+-| opus-5.5-high-bm25 | 100% (80% to 100%), 15 runs | 100% (70% to 100%), 9 runs |
+-| sonnet-5.5-high-bm25 | 100% (80% to 100%), 15 runs | 100% (70% to 100%), 9 runs |
+-| haiku-5.5-high-bm25 | 93% (70% to 99%), 15 runs | 78% (45% to 94%), 9 runs |
++| opus-5.5-high-bm25 | 100% (57% to 100%), 15 runs | 100% (44% to 100%), 9 runs |
++| sonnet-5.5-high-bm25 | 100% (57% to 100%), 15 runs | 100% (44% to 100%), 9 runs |
++| haiku-5.5-high-bm25 | 93% (80% to 100%), 15 runs | 78% (33% to 100%), 9 runs |
+ 
+ Held out: 027-rule-symptoms-spread, 030-rule-rollback-only-with-evidence, 033-rule-postmortems-are-hypotheses. Results on these are never used to change the brief, the grader or an accepted set.
+ 
+diff --git a/results/sweeps/rule-suite-2026-11-05/report.svg b/results/sweeps/rule-suite-2026-11-05/report.svg
+index 2b0f58f..adae068 100644
+--- a/results/sweeps/rule-suite-2026-11-05/report.svg
++++ b/results/sweeps/rule-suite-2026-11-05/report.svg
+@@ -1,7 +1,7 @@
+ <svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img">
+ <title>Sweep rule-suite-2026-11-05: cost per solved incident vs pass rate</title>
+ <rect width="780" height="420" fill="#fff"/>
+-<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">rule-suite-2026-11-05: pass rate (95% Wilson interval) vs cost per solved incident</text>
++<text x="60" y="24" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="14" font-weight="bold">rule-suite-2026-11-05: pass rate (95% CI, scenarios resampled) vs cost per solved incident</text>
+ <rect x="60" y="50" width="440" height="300" fill="none" stroke="#999"/>
+ <line x1="60" y1="350.0" x2="500" y2="350.0" stroke="#eee"/>
+ <text x="54" y="354.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="end">65%</text>
+@@ -31,19 +31,19 @@
+ <text x="492.3" y="366" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12" text-anchor="middle">$0.1</text>
+ <g data-config="opus-5.5-high-bm25">
+ <line x1="459.4" y1="50.0" x2="510" y2="50.0" stroke="#ccc"/>
+-<line x1="459.4" y1="168.3" x2="459.4" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<line x1="459.4" y1="328.1" x2="459.4" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
+ <circle cx="459.4" cy="50.0" r="4.5" fill="#fff" stroke="#1f5fa8" stroke-width="1.5"/>
+ <text x="512" y="54.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">opus-5.5-high-bm25 100%, $0.0756</text>
+ </g>
+ <g data-config="sonnet-5.5-high-bm25">
+ <line x1="353.9" y1="50.0" x2="510" y2="65.0" stroke="#ccc"/>
+-<line x1="353.9" y1="168.3" x2="353.9" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
++<line x1="353.9" y1="328.1" x2="353.9" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
+ <circle cx="353.9" cy="50.0" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+ <text x="512" y="69.0" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">sonnet-5.5-high-bm25 100%, $0.0308</text>
+ </g>
+ <g data-config="haiku-5.5-high-bm25">
+ <line x1="100.6" y1="157.1" x2="510" y2="157.1" stroke="#ccc"/>
+-<line x1="100.6" y1="315.7" x2="100.6" y2="87.2" stroke="#1f5fa8" stroke-width="1.5"/>
++<line x1="100.6" y1="300.0" x2="100.6" y2="50.0" stroke="#1f5fa8" stroke-width="1.5"/>
+ <circle cx="100.6" cy="157.1" r="4.5" fill="#1f5fa8" stroke="#1f5fa8" stroke-width="1.5"/>
+ <text x="512" y="161.1" font-family="Helvetica, Arial, sans-serif" fill="#222" font-size="12">haiku-5.5-high-bm25 88%, $0.0036</text>
+ </g>
+diff --git a/results/sweeps/rule-suite-2026-11-05/summary.json b/results/sweeps/rule-suite-2026-11-05/summary.json
+index 50c4fa9..d066dcf 100644
+--- a/results/sweeps/rule-suite-2026-11-05/summary.json
++++ b/results/sweeps/rule-suite-2026-11-05/summary.json
+@@ -1,3 +1,3 @@
+-[{"name":"opus-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":24,"pass_rate":1.0,"ci_low":0.862023793448672,"ci_high":0.9999999999999999,"k":3,"pass_hat_k":1.0,"pass_at_k":1.0,"mean_cost":0.07557059166666667,"cost_per_pass":0.07557059166666667,"p50_wall_s":14.4895,"p90_wall_s":16.525599999999997,"mean_output_tokens":1239.4166666666667,"mean_tool_calls":7.375,"search_rate":1.0,"short_scenarios":0,"dominated":true},
+-{"name":"sonnet-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":24,"pass_rate":1.0,"ci_low":0.862023793448672,"ci_high":0.9999999999999999,"k":3,"pass_hat_k":1.0,"pass_at_k":1.0,"mean_cost":0.03083635833333333,"cost_per_pass":0.03083635833333333,"p50_wall_s":8.7995,"p90_wall_s":10.8185,"mean_output_tokens":1020.5,"mean_tool_calls":5.833333333333333,"search_rate":1.0,"short_scenarios":0,"dominated":false},
+-{"name":"haiku-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":21,"pass_rate":0.875,"ci_low":0.6899611855484453,"ci_high":0.9565566595380588,"k":3,"pass_hat_k":0.75,"pass_at_k":1.0,"mean_cost":0.003132692083333333,"cost_per_pass":0.003580219523809524,"p50_wall_s":13.6255,"p90_wall_s":20.1758,"mean_output_tokens":2811.4583333333335,"mean_tool_calls":9.333333333333334,"search_rate":1.0,"short_scenarios":0,"dominated":false}]
++[{"name":"opus-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":24,"pass_rate":1.0,"ci_low":0.6755924316585924,"ci_high":1.0,"k":3,"pass_hat_k":1.0,"pass_at_k":1.0,"mean_cost":0.07557059166666667,"cost_per_pass":0.07557059166666667,"p50_wall_s":14.4895,"p90_wall_s":16.525599999999997,"mean_output_tokens":1239.4166666666667,"mean_tool_calls":7.375,"search_rate":1.0,"short_scenarios":0,"dominated":true},
++{"name":"sonnet-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":24,"pass_rate":1.0,"ci_low":0.6755924316585924,"ci_high":1.0,"k":3,"pass_hat_k":1.0,"pass_at_k":1.0,"mean_cost":0.03083635833333333,"cost_per_pass":0.03083635833333333,"p50_wall_s":8.7995,"p90_wall_s":10.8185,"mean_output_tokens":1020.5,"mean_tool_calls":5.833333333333333,"search_rate":1.0,"short_scenarios":0,"dominated":false},
++{"name":"haiku-5.5-high-bm25","runs":24,"scored":24,"errors":0,"passes":21,"pass_rate":0.875,"ci_low":0.7083333333333334,"ci_high":1.0,"k":3,"pass_hat_k":0.75,"pass_at_k":1.0,"mean_cost":0.003132692083333333,"cost_per_pass":0.003580219523809524,"p50_wall_s":13.6255,"p90_wall_s":20.1758,"mean_output_tokens":2811.4583333333335,"mean_tool_calls":9.333333333333334,"search_rate":1.0,"short_scenarios":0,"dominated":false}]
+diff --git a/scenarios-external/x01-waf-regex-backtracking/scenario.yaml b/scenarios-external/x01-waf-regex-backtracking/scenario.yaml
+index 3a05883..1daba3b 100644
+--- a/scenarios-external/x01-waf-regex-backtracking/scenario.yaml
++++ b/scenarios-external/x01-waf-regex-backtracking/scenario.yaml
+@@ -2,9 +2,9 @@
+ # catastrophically; it went to every site at once and exhausted CPU on the edge proxies,
+ # which returned 502s. The change is a ruleset version in the WAF's config, so the
+ # category is config_change. Source: https://blog.cloudflare.com/details-of-the-
+-# cloudflare-outage-on-july-2-2019/ (Cloudflare, 2019-07-02). Licence: no licence or
+-# copyright notice on the page. Facts are paraphrased, no text is reproduced, and the
+-# telemetry is original. Runner-up reading: bad_code_deploy (a rule is code-like);
++# cloudflare-outage-on-july-2-2019/ (Cloudflare, 2019-07-02). Licence: copyright notice
++# (© Cloudflare), no licence granted. Facts are paraphrased, no text is reproduced, and
++# the telemetry is original. Runner-up reading: bad_code_deploy (a rule is code-like);
+ # resource_exhaustion (CPU is the symptom). Accepted services: none (the rule lives in
+ # the waf service, which has its own deploy and logs). Names, dates and scale changed;
+ # timeline compressed. Truth frozen 2026-11-07, before any run on this set, the
+diff --git a/scenarios-external/x07-bgp-policy-term-order/scenario.yaml b/scenarios-external/x07-bgp-policy-term-order/scenario.yaml
+index de340c9..9a7b74c 100644
+--- a/scenarios-external/x07-bgp-policy-term-order/scenario.yaml
++++ b/scenarios-external/x07-bgp-policy-term-order/scenario.yaml
+@@ -3,7 +3,7 @@
+ # The prefixes were withdrawn, the internal load balancer lost its spread and small
+ # clusters overloaded. Reverting the policy fixed it. Source:
+ # https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/ (Cloudflare,
+-# 2022-06-21). Licence: no licence or copyright notice on the page. Facts are
++# 2022-06-21). Licence: copyright notice (© Cloudflare), no licence granted. Facts are
+ # paraphrased, no text is reproduced, and the telemetry is original. Runner-up reading:
+ # load-balancer (overloaded downstream of the withdrawal). Accepted services: none.
+ # Names, dates and scale changed; timeline compressed. Truth frozen 2026-11-07, before
+diff --git a/scripts/author_external.py b/scripts/author_external.py
+index 8574f41..69aeca5 100644
+--- a/scripts/author_external.py
++++ b/scripts/author_external.py
+@@ -22,7 +22,7 @@ from rootcause.domain.scenario import Alert, Category
+ C = Category
+ # What each source page states, checked 2026-11-07. None grants an open licence.
+ LICENCES = {
+-    "Cloudflare": "no licence or copyright notice on the page",
++    "Cloudflare": "copyright notice (\u00a9 Cloudflare), no licence granted",
+     "Fastly": "copyright notice (\u00a9 Fastly), no licence granted",
+     "Mailchimp/Mandrill": "copyright, all rights reserved, no licence granted",
+     "Slack": "copyright, all rights reserved, no licence granted",
+diff --git a/scripts/resample_gaps.py b/scripts/resample_gaps.py
+index 238a9eb..32f834d 100644
+--- a/scripts/resample_gaps.py
++++ b/scripts/resample_gaps.py
+@@ -3,22 +3,35 @@
+     uv run python scripts/resample_gaps.py
+ 
+ Prints each configuration's pass rate with the service check dropped (models sweep),
+-then a paired bootstrap over scenarios for two gaps: Opus high minus Sonnet (service
+-check dropped) and the single-agent loop minus LangGraph (grader as is). Each draw
++then a paired bootstrap over scenarios for Opus high minus Sonnet and minus Haiku, with
++the service check dropped (a post-hoc grade, not corrected for other pairs). Each draw
+ resamples the 25 scenarios with replacement and keeps all of a scenario's runs, the
+ same draw for both sides of a gap.
+ 
+-Then the externally sourced held-out set (T14): each configuration's pass rate with a
+-cluster-bootstrap 95% interval (resample scenarios, keep all of a scenario's runs),
+-next to the same interval for the matching configuration on the main suite. With 8
+-clusters the percentile interval is coarse; read it as a rough range, not a test.
++Next, how much the repeats of one scenario agree, per model-sweep setting: the
++intraclass correlation (one-way ANOVA, 3 runs per scenario), the effective number of
++independent runs it implies, and how much wider the scenario-resampled interval is than a
++Wilson interval over all 75 runs.
++
++Then the same gaps under the strict grader (the grade as recorded) for the comparisons
++the README draws: Opus high minus Haiku, loop minus LangGraph, and single agent minus
++orchestrator per harness and pooled. For each: the per-scenario differences d_i, their
++sd, the minimum detectable effect at 80% power, an exact sign test on the scenarios
++that differ, and Holm-adjusted p-values across the pairs printed. Last, every pair of
++the seven model-sweep settings (21 comparisons), Holm-adjusted together, since that is
++how many the table invites. Finally, the externally sourced held-out set: each
++config's pass rate with a scenario-resampled 95% interval, beside Haiku on the main suite.
+ """
+ 
++import itertools
++import math
+ import random
++import statistics
+ import sys
+ from collections import defaultdict
+ from pathlib import Path
+ 
++from rootcause.application.stats import cluster_bootstrap, wilson
+ from rootcause.application.sweep import Row
+ from rootcause.composition import read_sweep
+ 
+@@ -61,27 +74,91 @@ def paired_gap(
+     return 100 * (rate(a, ids) - rate(b, ids)), 100 * lo, 100 * hi
+ 
+ 
+-def cluster_ci(
+-    runs: dict[str, list[bool]], draws: int = DRAWS, seed: int = SEED
+-) -> tuple[float, float, float]:
+-    """Pass rate and its 95% percentile interval, resampling scenarios, in points."""
+-    ids = sorted(runs)
+-    rng = random.Random(seed)
+-    rates = sorted(rate(runs, rng.choices(ids, k=len(ids))) for _ in range(draws))
+-    lo, hi = rates[int(0.025 * draws)], rates[int(0.975 * draws) - 1]
+-    return 100 * rate(runs, ids), 100 * lo, 100 * hi
++# t quantiles at 24 df (25 scenarios): two-sided 5% and one-sided 20%.
++# shortcut: fixed to 25 scenarios, look the quantiles up again if the suite changes size.
++T_24 = 2.064 + 0.857
++
++
++def diffs(a: dict[str, list[bool]], b: dict[str, list[bool]]) -> list[float]:
++    """Per-scenario pass-rate difference a - b, the paired unit."""
++    assert sorted(a) == sorted(b), "both sides need the same scenarios"
++    return [rate(a, [s]) - rate(b, [s]) for s in sorted(a)]
++
++
++def mde80(d: list[float]) -> float:
++    """Smallest true gap (points) a paired t-test at 5% detects 80% of the time.
++    Approximate: many d_i are exactly zero, so the d_i are far from normal."""
++    assert len(d) == 25, "T_24 assumes 25 scenarios"
++    return 100 * T_24 * statistics.stdev(d) / math.sqrt(len(d))
++
++
++def n_for_mde(d: list[float], gap: float) -> int:
++    """Scenarios needed for an MDE80 of `gap` at this sd (normal quantiles, approximate)."""
++    return math.ceil(((1.960 + 0.842) * statistics.stdev(d) / gap) ** 2)
++
++
++def sign_test(d: list[float]) -> tuple[int, int, float]:
++    """Exact two-sided sign test on the scenarios that differ: (positive, negative, p)."""
++    pos, neg = sum(x > 0 for x in d), sum(x < 0 for x in d)
++    n = pos + neg
++    tail = sum(math.comb(n, i) for i in range(min(pos, neg) + 1)) / 2**n
++    return pos, neg, min(1.0, 2 * tail)
++
++
++def holm(ps: list[float]) -> list[float]:
++    """Holm step-down adjusted p-values, in the input order."""
++    order = sorted(range(len(ps)), key=ps.__getitem__)
++    out, running = [0.0] * len(ps), 0.0
++    for rank, i in enumerate(order):
++        running = max(running, (len(ps) - rank) * ps[i])
++        out[i] = min(1.0, running)
++    return out
++
++
++def icc(clusters: list[list[bool]]) -> float:
++    """One-way ANOVA intraclass correlation for equal-size clusters, clamped at 0."""
++    k, m = len(clusters[0]), len(clusters)
++    assert all(len(c) == k for c in clusters), "equal runs per scenario"
++    means = [sum(c) / k for c in clusters]
++    grand = sum(means) / m
++    msb = k * sum((x - grand) ** 2 for x in means) / (m - 1)
++    msw = sum((x - mu) ** 2 for c, mu in zip(clusters, means, strict=True) for x in c) / (
++        m * (k - 1)
++    )
++    if msb + (k - 1) * msw == 0:
++        return 0.0
++    return max(0.0, (msb - msw) / (msb + (k - 1) * msw))
++
++
++def width_ratio(clusters: list[list[bool]]) -> float:
++    """Scenario-resampled interval width over the Wilson-over-runs width."""
++    runs = [x for c in clusters for x in c]
++    assert 0 < sum(runs) < len(runs), "cluster_bootstrap falls back to Wilson at 0% or 100%"
++    lo, hi = cluster_bootstrap(clusters)
++    wlo, whi = wilson(sum(runs), len(runs))
++    return (hi - lo) / (whi - wlo)
+ 
+ 
+ def self_check() -> None:
++    unanimous = [[True] * 3, [False] * 3] * 2
++    assert icc(unanimous) == 1.0
++    assert icc([[True, False, True], [False, True, True]]) == 0.0
+     a = {"x": [True, True], "y": [True, False]}
+     b = {"x": [False, False], "y": [True, False]}
+     point, lo, hi = paired_gap(a, b, draws=2000)
+     assert point == 50.0 and 0.0 <= lo <= point <= hi <= 100.0, (point, lo, hi)
+     same = paired_gap(a, a, draws=200)
+     assert same == (0.0, 0.0, 0.0), same
+-    point, lo, hi = cluster_ci(a, draws=2000)
+-    assert point == 75.0 and 50.0 <= lo <= point <= hi <= 100.0, (point, lo, hi)
+-    assert cluster_ci({"x": [True], "y": [True]}, draws=50) == (100.0, 100.0, 100.0)
++    # 5 of 25 scenarios differ by a full point: sd = sqrt(0.16 * 25 / 24), MDE 23.85 points
++    d = [1.0] * 5 + [0.0] * 20
++    assert abs(mde80(d) - 23.85) < 0.01, mde80(d)
++    assert sign_test(d) == (5, 0, 0.0625)
++    assert sign_test([1.0, -1.0, 0.0]) == (1, 1, 1.0)
++    assert holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
++    # all pass: every resample is 100%, so cluster_bootstrap counts scenarios as trials
++    assert cluster_bootstrap([[True] * 3] * 8) == wilson(8, 8)
++    lo, hi = cluster_bootstrap([[True] * 3, [False] * 3] * 4)
++    assert 0.0 < lo < 0.5 < hi < 1.0, (lo, hi)
+ 
+ 
+ def main() -> None:
+@@ -103,24 +180,81 @@ def main() -> None:
+     loop, _ = read_sweep(SWEEPS / "loop-2026-10-15")
+     graph, _ = read_sweep(SWEEPS / "langgraph-2026-10-15")
+     passed = lambda r: r.grade.passed  # noqa: E731
+-    point, lo, hi = paired_gap(
+-        by_scenario(loop, "loop-opus-5.5-high-single", passed),
+-        by_scenario(graph, "langgraph-opus-5.5-high-single", passed),
++    strict = {c: by_scenario(models, c, passed) for c in configs}
++
++    print("\nRepeats of one scenario, strict grader (75 runs = 25 scenarios x 3):")
++    for c in configs:
++        clusters = [strict[c][s] for s in sorted(strict[c])]
++        rho = icc(clusters)
++        n_runs = sum(map(len, clusters))
++        print(
++            f"  {c:24} ICC {rho:.2f}, effective n {n_runs / (1 + 2 * rho):4.1f}, "
++            f"interval width vs Wilson over runs {width_ratio(clusters):.2f}x"
++        )
++    single = {
++        h: by_scenario(rows, f"{h}-opus-5.5-high-single", passed)
++        for h, rows in (("loop", loop), ("langgraph", graph))
++    }
++    multi = {
++        h: by_scenario(rows, f"{h}-opus-5.5-high-multi", passed)
++        for h, rows in (("loop", loop), ("langgraph", graph))
++    }
++    pooled = [{s: x["loop"][s] + x["langgraph"][s] for s in x["loop"]} for x in (single, multi)]
++    pairs = {
++        "Opus high minus Haiku": (strict["opus-5.5-high"], strict["haiku-5.5-high"]),
++        "loop minus LangGraph, single agent": (single["loop"], single["langgraph"]),
++        "single minus orchestrator, loop": (single["loop"], multi["loop"]),
++        "single minus orchestrator, LangGraph": (single["langgraph"], multi["langgraph"]),
++        "single minus orchestrator, pooled": (pooled[0], pooled[1]),
++        "hybrid minus BM25 search": (strict["opus-5.5-high-hybrid"], strict["opus-5.5-high-bm25"]),
++    }
++    print(
++        "\nStrict grader, paired by scenario. MDE80 is t-based and approximate (most d_i are 0);"
++        f"\nsign test on scenarios that differ; Holm across these {len(pairs)} pairs:"
+     )
+-    print(f"loop minus LangGraph, single agent: {point:+.1f} ({lo:+.1f} to {hi:+.1f})")
++    tests = {name: sign_test(diffs(a, b)) for name, (a, b) in pairs.items()}
++    adjusted = holm([p for _, _, p in tests.values()])
++    for (name, (a, b)), (pos, neg, p), p_holm in zip(
++        pairs.items(), tests.values(), adjusted, strict=True
++    ):
++        point, lo, hi = paired_gap(a, b)
++        d = diffs(a, b)
++        print(
++            f"  {name}: {point:+.1f} ({lo:+.1f} to {hi:+.1f}), sd(d_i) "
++            f"{100 * statistics.stdev(d):.1f}, MDE80 {mde80(d):.1f}, "
++            f"differ {pos}+/{neg}-, sign p {p:.3f}, Holm {p_holm:.3f}, "
++            f"scenarios for a 10-point MDE80 ~{n_for_mde(d, 0.10)}"
++        )
++
++    every = list(itertools.combinations(configs, 2))
++    ps = [sign_test(diffs(strict[a], strict[b]))[2] for a, b in every]
++    print(f"\nAll {len(every)} pairs of the models sweep, strict grader, Holm across all of them:")
++    for (a, b), p, p_holm in zip(every, ps, holm(ps), strict=True):
++        point, lo, hi = paired_gap(strict[a], strict[b])
++        excludes = "  interval excludes 0" if lo > 0 or hi < 0 else ""
++        print(
++            f"  {a} minus {b}: {point:+.1f} ({lo:+.1f} to {hi:+.1f}), "
++            f"MDE80 {mde80(diffs(strict[a], strict[b])):.1f}, sign p {p:.3f}, "
++            f"Holm {p_holm:.3f}{excludes}"
++        )
+ 
+     external = SWEEPS / "external-heldout-2026-11-07"
+     if not external.exists():
+         print("external held-out set: no runs yet")
+         return
+     held, _ = read_sweep(external)
+-    print("Held-out (externally sourced), pass rate with cluster-bootstrap 95% CI:")
++    print("\nHeld-out (externally sourced), pass rate with cluster-bootstrap 95% CI:")
+     sets = [(held, c, "held-out") for c in sorted({r.config for r in held})]
+     sets.append((models, "haiku-5.5-high", "main suite"))
+     for rows, c, where in sets:
+         runs = by_scenario(rows, c, passed)
+-        point, lo, hi = cluster_ci(runs)
+-        print(f"  {where:10} {c:16} {point:5.1f}% ({lo:.1f} to {hi:.1f}), {len(runs)} scenarios")
++        clusters = [runs[s] for s in sorted(runs)]
++        lo, hi = cluster_bootstrap(clusters)
++        point = 100 * rate(runs, sorted(runs))
++        print(
++            f"  {where:10} {c:16} {point:5.1f}% ({100 * lo:.1f} to {100 * hi:.1f}), "
++            f"{len(runs)} scenarios"
++        )
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/src/rootcause/application/stats.py b/src/rootcause/application/stats.py
+index 1ee8e7d..66406e2 100644
+--- a/src/rootcause/application/stats.py
++++ b/src/rootcause/application/stats.py
+@@ -4,13 +4,17 @@ With a few dozen scenarios, a pass rate on its own hides how wide the
+ uncertainty is. These are the estimators the reports use:
+ 
+ - Wilson score interval: a binomial confidence interval that stays sensible
+-  near 0% and 100%, where the normal approximation does not.
++  near 0% and 100%, where the normal approximation does not. It treats every
++  run as independent, so it is too narrow for repeats of the same scenario.
++- Cluster bootstrap: resamples scenarios, keeping all of a scenario's runs, so
++  the interval reflects that repeats of one scenario mostly agree.
+ - pass@k: probability that at least one of k attempts succeeds (unbiased
+   estimator from n attempts with c successes).
+ - pass^k: probability that all k attempts succeed. For an agent that acts on
+   production, consistency matters more than a lucky best case.
+ """
+ 
++import random
+ from collections.abc import Sequence
+ from math import comb, sqrt
+ 
+@@ -27,6 +31,28 @@ def wilson(successes: int, n: int, z: float = Z_95) -> tuple[float, float]:
+     return max(0.0, center - half), min(1.0, center + half)
+ 
+ 
++def cluster_bootstrap(
++    clusters: Sequence[Sequence[bool]], draws: int = 10_000, seed: int = 0
++) -> tuple[float, float]:
++    """95% percentile interval for the pooled pass rate, resampling whole clusters
++    (scenarios) with replacement. Seeded, so a report is the same every time it is drawn."""
++    sizes = [(sum(c), len(c)) for c in clusters if c]
++    # One scenario says nothing about the next one. With only a few, the percentile
++    # interval is still too narrow; it is a floor on the uncertainty, not an estimate.
++    if len(sizes) < 2:
++        return 0.0, 1.0
++    passes, runs = sum(p for p, _ in sizes), sum(n for _, n in sizes)
++    if passes in (0, runs):  # every resample is 0% or 100%; count scenarios as trials instead
++        return wilson(len(sizes) if passes else 0, len(sizes))
++    rng = random.Random(seed)
++    rates = []
++    for _ in range(draws):
++        pick = rng.choices(sizes, k=len(sizes))
++        rates.append(sum(p for p, _ in pick) / sum(n for _, n in pick))
++    rates.sort()
++    return rates[int(0.025 * draws)], rates[int(0.975 * draws) - 1]
++
++
+ def _check(n: int, c: int, k: int) -> None:
+     if not 0 <= c <= n or not 1 <= k <= n:
+         raise ValueError(f"need 0 <= c <= n and 1 <= k <= n, got n={n} c={c} k={k}")
+diff --git a/src/rootcause/application/sweep.py b/src/rootcause/application/sweep.py
+index 8bf69e9..ecd9b4e 100644
+--- a/src/rootcause/application/sweep.py
++++ b/src/rootcause/application/sweep.py
+@@ -2,7 +2,8 @@
+ 
+ A single pass over the suite gives one pass rate with no error bar. A sweep
+ repeats every (configuration, scenario) pair and summarizes each configuration
+-with what a cost/accuracy decision needs: pass rate with a Wilson interval,
++with what a cost/accuracy decision needs: pass rate with an interval that resamples
++scenarios (repeats of one scenario are correlated, so runs are not independent),
+ pass^k (every attempt right) and pass@k (any attempt right), cost per solved
+ incident, and latency percentiles. A configuration is dominated when another
+ one is at least as reliable (pass^k) for no more money and better on one of
+@@ -25,7 +26,7 @@ from pydantic import BaseModel, model_validator
+ 
+ from rootcause.application.evals import Grade
+ from rootcause.application.investigator import SEARCH_POSTMORTEMS
+-from rootcause.application.stats import pass_at_k, pass_hat_k, percentile, wilson
++from rootcause.application.stats import cluster_bootstrap, pass_at_k, pass_hat_k, percentile
+ 
+ 
+ class Retrieval(StrEnum):
+@@ -144,7 +145,7 @@ def summarize(
+     spent_scored = sum(r.grade.cost_usd for r in scored)
+     spent = spent_scored + sum(r.grade.cost_usd for r in failed)
+     walls = [r.grade.wall_ms / 1000 for r in scored]
+-    lo, hi = wilson(passes, len(scored))
++    lo, hi = cluster_bootstrap([by_scenario[s] for s in sorted(by_scenario)])
+     n = len(scored) or 1
+     return ConfigSummary(
+         name=config.name,
+@@ -251,10 +252,10 @@ def report_markdown(
+ 
+ 
+ def report_svg(spec: SweepSpec, summaries: Sequence[ConfigSummary]) -> str:
+-    """Cost per solved incident (log x) against pass rate with its Wilson interval (y),
+-    one labelled point per configuration. Hollow points are dominated. A configuration
+-    that solved nothing, or cost nothing, has no point on a log scale and is listed under
+-    the chart."""
++    """Cost per solved incident (log x) against pass rate with its interval from
++    resampling scenarios (y), one labelled point per configuration. Hollow points are
++    dominated. A configuration that solved nothing, or cost nothing, has no point on a
++    log scale and is listed under the chart."""
+     plotted = [(s, s.cost_per_pass) for s in summaries if s.cost_per_pass]
+     missing = [escape(s.name) for s in summaries if not s.cost_per_pass]
+     left, top, pw, ph = 60, 50, 440, 300
+@@ -279,7 +280,8 @@ def report_svg(spec: SweepSpec, summaries: Sequence[ConfigSummary]) -> str:
+         f"<title>Sweep {escape(spec.name)}: cost per solved incident vs pass rate</title>",
+         f'<rect width="{width}" height="{height}" fill="#fff"/>',
+         f'<text x="{left}" y="24" {face} font-size="14" font-weight="bold">'
+-        f"{escape(spec.name)}: pass rate (95% Wilson interval) vs cost per solved incident</text>",
++        f"{escape(spec.name)}: pass rate (95% CI, scenarios resampled) "
++        "vs cost per solved incident</text>",
+         f'<rect x="{left}" y="{top}" width="{pw}" height="{ph}" fill="none" stroke="#999"/>',
+     ]
+     tick = y0
+diff --git a/tests/test_stats.py b/tests/test_stats.py
+index 8d7357f..1a80549 100644
+--- a/tests/test_stats.py
++++ b/tests/test_stats.py
+@@ -2,7 +2,13 @@
+ 
+ import pytest
+ 
+-from rootcause.application.stats import pass_at_k, pass_hat_k, percentile, wilson
++from rootcause.application.stats import (
++    cluster_bootstrap,
++    pass_at_k,
++    pass_hat_k,
++    percentile,
++    wilson,
++)
+ 
+ 
+ def test_wilson_interval_matches_the_closed_form():
+@@ -14,6 +20,17 @@ def test_wilson_interval_matches_the_closed_form():
+     assert wilson(0, 0) == (0.0, 1.0)
+ 
+ 
++def test_cluster_bootstrap_resamples_whole_scenarios():
++    # Two scenarios of three runs: a draw is (a, a) 3/3, (a, b) 4/6 or (b, b) 1/3.
++    assert cluster_bootstrap([[True] * 3, [True, False, False]]) == (1 / 3, 1.0)
++    # Repeats that always agree give no extra information: same interval at 1 run or 30.
++    one = [[True], [False], [True], [True]]
++    assert cluster_bootstrap(one) == cluster_bootstrap([c * 30 for c in one])
++    # All passing: no resample can show a miss, so it falls back to Wilson over scenarios.
++    assert cluster_bootstrap([[True] * 3] * 8) == wilson(8, 8)
++    assert cluster_bootstrap([]) == cluster_bootstrap([[True, True]]) == (0.0, 1.0)
++
++
+ def test_pass_at_k_is_any_success_and_pass_hat_k_is_every_success():
+     # 3 runs, 2 correct, k=2. Any correct: 1 - C(1,2)/C(3,2) = 1. All correct: C(2,2)/C(3,2).
+     assert pass_at_k(n=3, c=2, k=2) == 1.0
+diff --git a/tests/test_sweep.py b/tests/test_sweep.py
+index 059de33..7c27f03 100644
+--- a/tests/test_sweep.py
++++ b/tests/test_sweep.py
+@@ -286,7 +286,7 @@ def test_report_splits_held_out_from_in_sample_and_a_spec_can_select_scenarios(t
+     outcomes = {"001-checkout-pool-config": [True, True], "005-inventory-bad-deploy": [True, False]}
+     rows_ = rows("opus-high", outcomes)
+     md = report_markdown(spec, [summarize(OPUS, rows_, k=2)], rows_)
+-    assert "| opus-high | 100% (34% to 100%), 2 runs | 50% (9% to 91%), 2 runs |" in md
++    assert "| opus-high | 100% (0% to 100%), 2 runs | 50% (0% to 100%), 2 runs |" in md
+     assert "Held out: 005-inventory-bad-deploy." in md
+     with pytest.raises(ValueError, match="not found: 999-nope"):
+         sweep_paths(spec.model_copy(update={"held_out": ["999-nope"]}))

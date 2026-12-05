@@ -1,0 +1,46 @@
+id: control-cited-5aeee98c
+repo: OrenSegal/cited
+stack: cited
+kind: control
+source: https://github.com/OrenSegal/cited/commit/5aeee98ce7f942741969e313e7fe5e7530eacc48
+start_commit: c4a6ec96596a12876dc3f7c5021d71c368605417
+fail_commit: 5aeee98ce7f942741969e313e7fe5e7530eacc48
+fix_commit: 5aeee98ce7f942741969e313e7fe5e7530eacc48
+prompt_source: commit
+task_prompt: 'Fix wrong verdicts on numbers, currency, sign, stitched quotes and minified
+  pages
+
+
+  False verified: a comma joined any digits (12 matched the footnote
+
+  markers 1,2), currency symbols and minus signs were ignored, and word
+
+  sequences were matched anywhere on the page, so a claim stitched from two
+
+  sentences read as a quote.
+
+
+  False not-on-page: text of adjacent block tags was joined without a space,
+
+  a possessive was a different name, 15 per cent / 0.50 / .5 were different
+
+  numbers, and a gzip body sent despite identity was scored as text.
+
+
+  The benchmark moves from 10/15 and 5/14 to 11/15 and 6/14.
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet c4a6ec96596a12876dc3f7c5021d71c368605417
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    -r requirements-dev.txt ruff) >/dev/null 2>&1 && (.venv-mine/bin/ruff check .) && (.venv-mine/bin/python
+    -m pytest tests -q -x))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet c4a6ec96596a12876dc3f7c5021d71c368605417
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

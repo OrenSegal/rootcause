@@ -1,0 +1,29 @@
+id: control-shelfie-website-b8f1dc88
+repo: OrenSegal/shelfie
+stack: shelfie-website
+kind: control
+source: https://github.com/OrenSegal/shelfie/commit/b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+start_commit: 616a27a686cb64bf5a63ee2cb57865e5b9ef4378
+fail_commit: b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+fix_commit: b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+prompt_source: commit
+task_prompt: "fix(website): stable Stripe product ids for web checkout (#4016)\n\nInline price_data.product_data\
+  \ made Stripe create a new random product at\nevery checkout. RevenueCat maps Stripe purchases\
+  \ by product id, so it\ncould not map web purchases.\n\n- Each catalog plan has a stripeProductId.\
+  \ The id is the iOS App Store\n  product id (TierRegistry.ProductID).\n- ensureStripeProduct\
+  \ retrieves the product, creates it on\n  resource_missing, and retrieves again on resource_already_exists.\n\
+  \  It memoizes one lookup per id per process. A failed lookup is not cached.\n- The session\
+  \ line item uses price_data.product. The price stays inline\n  and server-defined. Session\
+  \ and subscription metadata do not change.\n- The lifetime description moves from the route\
+  \ to the catalog plan. It\n  is set on the product when the product is created.\n\nCommit\
+  \ your work.\n"
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 616a27a686cb64bf5a63ee2cb57865e5b9ef4378
+    -- website/ '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && (cd website
+    && npm ci --no-audit --no-fund --prefer-offline) >/dev/null 2>&1 && (cd website && npm
+    run -s lint) && (cd website && npx tsc --noEmit) && (cd website && npx vitest run))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 616a27a686cb64bf5a63ee2cb57865e5b9ef4378
+    -- website/ ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

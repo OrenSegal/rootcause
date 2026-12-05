@@ -66,6 +66,19 @@ Notes on the red runs:
 - `cliwidth-rollback`, off arm: the agent's new help test and a test in `tests/test_surfaces.py` fail with the CI terminal. In the `full` arm, the agent added `FORCE_COLOR` handling to `tests/test_surfaces.py`, as the `CLAUDE.md` rule says.
 - The `ruff-merge-t14` case did not reproduce in either arm. The baseline filter of the design would drop it. `ty-label-rules` also did not reproduce.
 
+## Opus cost per run
+
+The failing commits came from Opus sessions (their trailers). Thus the pilot also measured Opus on the same 4 cases, `full` arm only, 1 run each. Command: `uv run python scripts/replay_pilot.py --model opus --harness-rev 6cdf9ec run --arms full --cap 3 --max-calls 4 --max-usd 12 --parallel 2 --out benchmarks/harness/pilot/opus`. Source: `benchmarks/harness/pilot/opus/summary.json` and `runs.jsonl`. The result objects report `claude-opus-5-5` for each run.
+
+| Measure (full arm, 4 runs) | Sonnet | Opus |
+|---|---|---|
+| Cost a run: mean / max | $0.21 / $0.29 | $0.59 / $0.90 |
+| Agent time a run: mean / max | 2.1 / 3.1 minutes | 2.4 / 4.2 minutes |
+| Runs that reached the cap | 0 | 0 |
+| Red runs (failure recurred) | 0 | 0 |
+
+The Opus-to-Sonnet cost ratio on these 4 cases is 2.8 ($0.59 / $0.21). n = 4, so this ratio is approximate.
+
 ## Updated MVP estimate
 
 The MVP plan has 216 runs, 4 at a time (`docs/harness-replay.md`, section 8).

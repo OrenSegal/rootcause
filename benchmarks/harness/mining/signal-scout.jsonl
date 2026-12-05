@@ -1,0 +1,7 @@
+{"commit": {"pytest": 5}, "lines": 245, "parent": {"pytest": 5}, "seconds": 1.3, "sha": "5f98b39c7ef28fd590aaa765725fc72c26865fdc", "type": "commit"}
+{"commit": {"pytest": 5}, "lines": 818, "parent": {"pytest": 5}, "seconds": 0.7, "sha": "7da3dd417154cd555b4a093393c28c14b45e4e8e", "type": "commit"}
+{"commit": {"pytest": 5}, "lines": 387, "parent": {"pytest": 5}, "seconds": 0.7, "sha": "775e6986520b4c5f45f3da520412e2596bf1584e", "type": "commit"}
+{"commit": {"pytest": 5}, "lines": 461, "parent": {"pytest": 5}, "seconds": 0.6, "sha": "cff7496b41a8fdadc34b964d8851f6fd2f17c0d9", "type": "commit"}
+{"commit": {"pytest": 5}, "lines": 113, "parent": {"pytest": 5}, "seconds": 0.5, "sha": "ef5f062641020a1076f869c6dd54581793c02e4c", "type": "commit"}
+{"commit": {"pytest": 0}, "lines": 4, "seconds": 10.4, "sha": "c94cd16af649592a5de52d8130d9c9d8f3fd186c", "type": "commit"}
+{"commit": {"pytest": 0}, "lines": 29, "seconds": 12.8, "sha": "54e2efdb9f5c65aca1870b71fc0838d58533d95f", "type": "commit"}

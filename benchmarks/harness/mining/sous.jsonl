@@ -1,0 +1,16 @@
+{"lines": 2376, "sha": "cecb960d31ce2d932981a4b81b984d9f42c73750", "skip": "too large", "type": "commit"}
+{"lines": 1753, "sha": "5e3f68f4ac4b595adb8b3fa7435f6275a68a96c4", "skip": "too large", "type": "commit"}
+{"commit": {"py_compile": 1, "ruff": 1, "tests": 1}, "lines": 16, "parent": {"py_compile": 1, "ruff": 1, "tests": 1}, "seconds": 421.9, "sha": "3d39a8f049aaa20334050277c6435bee4583f382", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 12, "parent": {"tests": 1}, "seconds": 315.2, "sha": "b678876343db49c3d4a714a47f6aba71914bd72a", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 768, "parent": {"tests": 1}, "seconds": 306.9, "sha": "9f08d9b40b9673cd50cba07459af1ac3a763726e", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 12, "parent": {"tests": 1}, "seconds": 396.6, "sha": "ec945fa791920554d439dbf1bb7aa0a30d45b2b1", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 234, "parent": {"tests": 1}, "seconds": 278.9, "sha": "cb1798c9a125d760a933d66e62d5b36b6aeff8af", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 18, "parent": {"tests": 1}, "seconds": 246.0, "sha": "28e7f6550df42386a6ce134f934d18a8cc6320e7", "type": "commit"}
+{"lines": 18448, "sha": "540394cb69f09f49241b43579794a47f4cdff5fc", "skip": "too large", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 10, "parent": {"tests": 1}, "seconds": 408.9, "sha": "700fcb755ea0dde8ce069f7e7e513db5631ac41d", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 7, "parent": {"tests": 1}, "seconds": 419.7, "sha": "b3fe29b3051fb54c7c22d7ccf4762702c055bc1b", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 765, "parent": {"tests": 1}, "seconds": 269.5, "sha": "fc23966caf9478bd87962d1de0943ccb486626fb", "type": "commit"}
+{"commit": {"py_compile": 0, "ruff": 0, "tests": 1}, "lines": 959, "parent": {"tests": 1}, "seconds": 232.3, "sha": "a17a8c61f2c85105103426b4695970de69c7c682", "type": "commit"}
+{"commit": {"py_compile": 1, "ruff": 1, "tests": 1}, "lines": 113, "parent": {"py_compile": 1, "ruff": 1, "tests": 1}, "seconds": 127.0, "sha": "7dbc2abc9ed851522c002de64453b89c599d58ce", "type": "commit"}
+{"commit": {"py_compile": 1, "ruff": 1, "tests": 1}, "lines": 912, "parent": {"py_compile": 1, "ruff": 1, "tests": 1}, "seconds": 107.9, "sha": "4870121d6daa4d41c68ec496122f89c207bd2844", "type": "commit"}
+{"commit": {"py_compile": 1, "ruff": 1, "tests": 1}, "lines": 433, "parent": {"py_compile": 1, "ruff": 1, "tests": 1}, "seconds": 86.5, "sha": "fee0c00418a709ea537373ddb1210de29561027b", "type": "commit"}

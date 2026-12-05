@@ -1,0 +1,40 @@
+id: control-shelfie-hq-712f3493
+repo: OrenSegal/shelfie
+stack: shelfie-hq
+kind: control
+source: https://github.com/OrenSegal/shelfie/commit/712f34935d4d79185138be1541c9b8c9d66cc069
+start_commit: edbb9a4d848b60b74d6761ecc521a66902145336
+fail_commit: 712f34935d4d79185138be1541c9b8c9d66cc069
+fix_commit: 712f34935d4d79185138be1541c9b8c9d66cc069
+prompt_source: commit
+task_prompt: "fix(ci,ops,hq,website): ponytail audit fixes: shell-safe dispatch inputs, backup\
+  \ row check, expiring secret cache, guarded routes (#4277)\n\n* fix(ci,ops): dispatch inputs\
+  \ stay out of the shell, the backup counts rows, and `staging` leaves the filters\n\nPonytail\
+  \ audit 2026-10-22, items 1, 3, 5 and 15.\n\n- adaptive-recipe-scraping.yml: `command`,\
+  \ `source` and `limit` reach the\n  step as env variables. Before, `${{ inputs.source }}`\
+  \ was pasted into\n  `run:` next to the service-role key, so a crafted input ran as shell.\n\
+  - native-ci.yml: `services_selector` reaches the shell as a variable and\n  must match `^[A-Za-z0-9_/.,-]+$`\
+  \ before it is written to GITHUB_ENV.\n- db_backup.sh: `--use-copy` emits a COPY header\
+  \ per table even when the\n  table is empty, so the header count passed an empty dump. The\
+  \ check now\n  counts data lines between each header and its `\\.` terminator.\n- `staging`\
+  \ never existed on the remote (`git ls-remote --heads origin`\n  lists `dev` and `main`).\
+  \ The nine `branches: [dev, staging, main]`\n  filters, the ci-alerts list, the README badge\
+  \ and branch model, and the\n  dead-branch gate's allow-list (`dev main`) now match the\
+  \ remote. The\n  cd-functions header no longer says `main` was deleted; it exists.\n  `cd-functions.yml`'s\
+  \ `environment: staging` input is a Supabase project\n  choice, not a branch, and stays.\n\
+  - cd-functions.yml: the `|| true` on the changed-dirs pipeline is gone;\n  the `cat-file`\
+  \ guard above already exits on an unresolvable commit.\n- check-aasa.sh: `grep -q <<<\"\
+  $blob\"` instead of `printf | grep -q`, so a\n  SIGPIPE under pipefail cannot invert the\
+  \ forbidden-token check.\n\nVerification: `bash -n` on the three scripts, `actionlint -shellcheck=`\n\
+  on the eleven workflows (exit 0), `scripts/ci/check-dead-branch-refs.sh`\n\nCommit your\
+  \ work.\n"
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet edbb9a4d848b60b74d6761ecc521a66902145336
+    -- hq/ '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && (cd hq && npm ci
+    --no-audit --no-fund --prefer-offline) >/dev/null 2>&1 && (cd hq && npm run -s lint) &&
+    (cd hq && npx tsc --noEmit) && (cd hq && npx vitest run))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet edbb9a4d848b60b74d6761ecc521a66902145336
+    -- hq/ ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

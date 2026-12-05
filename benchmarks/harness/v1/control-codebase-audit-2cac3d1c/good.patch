@@ -1,0 +1,61 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..3985f45
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,27 @@
++name: ci
++on:
++  push:
++    branches: [main]
++  pull_request:
++permissions:
++  contents: read
++jobs:
++  checks:
++    runs-on: ubuntu-latest
++    strategy:
++      fail-fast: false
++      matrix:
++        python: ["3.9", "3.x"]
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-python@v5
++        with:
++          python-version: ${{ matrix.python }}
++      - run: python3 skills/audit/scripts/scan.py --check
++      - run: python3 -m unittest discover tests
++  plugin:
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++      - run: npm install -g @anthropic-ai/claude-code
++      - run: claude plugin validate .
+diff --git a/README.md b/README.md
+index 67a9fee..a0cc7a4 100644
+--- a/README.md
++++ b/README.md
+@@ -97,6 +97,8 @@ claude plugin marketplace add OrenSegal/codebase-audit
+ claude plugin install codebase-audit@codebase-audit
+ ```
+ 
++The scripts need Python 3.9 or newer and git; they use only the standard library.
++
+ Other hosts (Codex reads `agents/openai.yaml`; Cursor, Windsurf): copy `skills/audit/` into the host's skills directory. The fix routes name mattpocock-skills; without them, the audit does each step inline.
+ 
+ ## Credits
+diff --git a/skills/audit/scripts/scan.py b/skills/audit/scripts/scan.py
+index 435647a..ae7e488 100755
+--- a/skills/audit/scripts/scan.py
++++ b/skills/audit/scripts/scan.py
+@@ -10,7 +10,10 @@ Every pattern lives in signals.tsv beside this file, every analyzer in tools.tsv
+ own signal rows (same six columns) in docs/agents/audit-signals.tsv. Sites and tool warnings are
+ leads for hunters, never findings.
+ shortcut: invoked as python3; on Windows run `py scan.py` until someone needs a launcher.
++Needs Python 3.9 or newer, standard library only.
+ """
++from __future__ import annotations  # `str | None` in a dataclass field, on Python 3.9
++
+ import argparse
+ import collections
+ import concurrent.futures

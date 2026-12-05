@@ -1,0 +1,33 @@
+id: control-codebase-audit-2cac3d1c
+repo: OrenSegal/codebase-audit
+stack: codebase-audit
+kind: control
+source: https://github.com/OrenSegal/codebase-audit/commit/2cac3d1c556e3e957027ff3fc1df1c4c3592d8b3
+start_commit: ed9fdb91b372cc8569ecd5bf9d94ba7515f1f16b
+fail_commit: 2cac3d1c556e3e957027ff3fc1df1c4c3592d8b3
+fix_commit: 2cac3d1c556e3e957027ff3fc1df1c4c3592d8b3
+prompt_source: commit
+task_prompt: 'Run on Python 3.9; CI for the three checks in AGENTS.md
+
+
+  scan.py used a 3.10 union annotation in a dataclass, so it and verify.py
+
+  failed on import under the python3 that ships with macOS. Postponed
+
+  annotation evaluation fixes it. The workflow runs scan.py --check and the
+
+  unit tests on 3.9 and the current Python, and claude plugin validate.
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet ed9fdb91b372cc8569ecd5bf9d94ba7515f1f16b
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && (python3 skills/audit/scripts/scan.py
+    --check) && (python3 -m unittest discover tests))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet ed9fdb91b372cc8569ecd5bf9d94ba7515f1f16b
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

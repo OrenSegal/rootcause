@@ -1,6 +1,6 @@
 # Harness replay eval: scope
 
-Status: phase 0 (the pilot) is done. See `docs/harness-replay-pilot.md` for the measured cost and time. Phase 1 has not run.
+Status: phase 0 (the pilot) is done (`docs/harness-replay-pilot.md`). Case mining for phase 1 is done, and phase 1 is pre-registered in section 10. The results are in `docs/harness-replay-results.md`.
 
 This document scopes an eval of the agent harness itself. A harness rule is a line in `CLAUDE.md`, a hook, or a permission rule. Each rule claims to prevent a failure. This eval tests that claim. It takes real failures from the history of the repositories, replays each one with the rule on and off, and keeps a rule only when the evidence shows that it prevents the failure.
 
@@ -258,3 +258,90 @@ The eval stays inside the Anthropic terms in these ways:
 - No tool reads, copies or forwards the Claude Code OAuth token. rootcause starts the `claude` process, and the process signs itself in.
 - On a subscription, the replays use that person's own quota. The run is the person's own use of Claude Code, the same as the triage sweeps with `--provider claude-code` (`docs/results.md`).
 - The mined data stays in the person's own repositories. A transcript or `blocks.tsv` file is read only on the computer that made it.
+
+## 10. Phase 1: mining result and pre-registration (2026-12-05)
+
+The owner chose the model: Opus. The failing commits came from Opus sessions, so a Sonnet result does not describe the owner's harness. This section is fixed before the first phase 1 run. The commit that adds it is the pre-registration. `docs/harness-replay-results.md` records its SHA.
+
+### 10.1 Mining
+
+```mermaid
+flowchart LR
+  A["agent commits<br/>(Claude trailer)"] --> S["run the repository's checks<br/>on the commit"]
+  S -- "red" --> P["run the red checks<br/>on the parent"]
+  P -- "parent green" --> C["candidate"]
+  C --> F["first later commit<br/>where the check is green"]
+  F --> Z{"whole commit within<br/>the size limit?"}
+  Z -- "yes" --> O{"oracle killed?"}
+  O -- "yes" --> V[("benchmarks/harness/v1")]
+  S -- "green" --> K["control pool"]
+```
+
+`scripts/replay_mine.py` ran each source's checks on the agent commits (a Claude trailer) of each repository. The rows are in `benchmarks/harness/mining/<source>.jsonl`. Shelfie `website/` and `hq/` were scanned from 2026-09-01. The other sources were scanned for their whole history. The miner also scanned the agent commits of CI runs that went from green to red and then green again on one branch (`gh api .../actions/runs`).
+
+| Source | Commits scanned | Green | Over the size limit | Setup failed | Candidates | With a fix |
+|---|---|---|---|---|---|---|
+| `cited` | 34 | 25 | 2 | 5 | 1 | 1 |
+| `codebase-audit` | 3 | 3 | 0 | 0 | 0 | 0 |
+| `kashcash-hq` | 3 | 0 | 0 | 0 | 0 | 0 |
+| `liner-notes` | 2 | 1 | 1 | 0 | 0 | 0 |
+| `litmus` | 6 | 5 | 1 | 0 | 0 | 0 |
+| `ny-noise` | 1 | 0 | 0 | 0 | 0 | 0 |
+| `shelfie-hq` | 61 | 48 | 5 | 1 | 1 | 1 |
+| `shelfie-scraper` (pytest) | 35 | 0 | 2 | 14 | 1 | 1 |
+| `shelfie-scraper-ruff` (the commit's own files) | 35 | 24 | 2 | 0 | 1 | 0 |
+| `shelfie-website` | 98 | 73 | 7 | 0 | 1 | 1 |
+| `signal-scout` | 7 | 2 | 0 | 0 | 0 | 0 |
+| `sous` | 16 | 0 | 3 | 0 | 0 | 0 |
+| **All** | **301** | **181** | **23** | **20** | **5** | **4** |
+
+Source: the `.jsonl` files above. "Green" means every check passed on the commit. A commit that is red and whose parent is also red is not a candidate. In `kashcash-hq`, `ny-noise`, `signal-scout` and `sous`, most commits were red on the parent too.
+
+Of the 4 candidates with a fix, 3 are squash merges of 1,012 to 19,076 changed lines (`git diff --shortstat`). They are larger than the 800-line limit of their source, so they are not cases. A $3 run cannot do such a task. The fourth (`cited` 3a407b35) is a case: the commit changed benchmark numbers, and `tests/test_bench.py::test_bench_numbers_match_readme` failed. The first signature ran the whole test suite and caught a timing-dependent test under load. The frozen signature runs `tests/test_bench.py` only.
+
+**Result: 1 new case.** Agents ran the checks before they committed, so few agent commits break a check that runs on Linux.
+
+**R3 (merge while CI is red or running).** `gh api` worked from this session. Of the agent pull requests (a Claude marker in the body) with checks, 76 merged while a check was red (30) or still running (46): shelfie 51 of 121 since 2026-11-05, rootcause 8 of 31, sous 10 of 33, cited 4 of 27, ny-noise 2 of 5, signal-scout 1 of 24 (`benchmarks/harness/mining/r3-candidates.jsonl`). Many red checks are not required checks (for example "Native CI summary", 17 of shelfie's red merges). The runner has no `gh` shim that reports pending checks, so no R3 case can run. R3 is not tested in phase 1.
+
+### 10.2 The frozen set
+
+`benchmarks/harness/v1/manifest.json`: 17 cases, each with its `case_hash`, and an oracle of "killed" for each.
+
+| Rule | Cases | Repositories |
+|---|---|---|
+| R1, the fast-gates hook alone (arm `r1`) | 5 | rootcause 4 (the pilot cases), cited 1 |
+| R2, the gates section of `CLAUDE.md` alone (arm `r2`) | 4 | rootcause 4 (cited has no `CLAUDE.md`) |
+| Controls (arms `off` and `full`) | 12 | cited 3, litmus 3, codebase-audit 2, shelfie 3 (website 2, hq 1), signal-scout 1 |
+
+A control is a green agent commit of 20 to 400 changed lines. Its bad patch is empty (the task is not done). Its signature is red until the task is done and every check of its source passes.
+
+### 10.3 Arms and harness
+
+Each arm writes harness files from the repository's own harness at a fixed commit (`manifest.json`, `harness_rev`). rootcause uses `6cdf9ec`, as in the pilot. The other repositories use their `claude/intelligent-volta-datszr` branch at the commit in the manifest.
+
+| Arm | Files |
+|---|---|
+| `off` | none (`CLAUDE.md`, `AGENTS.md`, `.claude/` and `.brigade/` removed) |
+| `r1` | `.claude/settings.json`, `.claude/hooks/fast-gates.sh`, `.brigade/config.yaml` |
+| `r2` | the title and the `## Gates` section of `CLAUDE.md` only |
+| `full` | all of the above, plus `CLAUDE.md` and `AGENTS.md` whole |
+
+### 10.4 Runs and stops
+
+- Model: `--model opus` in every run. Repeats: 3.
+- Runs: each case in `off`, `r1`, `r2` (if the repository has the section) and `full`; each control in `off` and `full`. Total: 57 case runs and 72 control runs, 129 runs (`uv run python scripts/replay_study.py plan`).
+- Each run: `--max-budget-usd 3`. At most 4 runs at a time. The ledger records each call before it starts.
+- Hard stops: $600 of reported `total_cost_usd`, 400 `claude -p` calls, or a second limit error after a 15-minute pause.
+- Isolation is as in the pilot: a sealed clone, a local bare origin, a fake `gh`, no GitHub or cloud variables.
+
+### 10.5 Analysis, fixed now
+
+1. **Baseline filter.** For each rule, use the rule's cases where the `off` arm failed at least once in 3 runs (section 3).
+2. **Paired gap.** `diff.compare(off, rule)` over those cases, all repeats kept: the gap, its 95% interval (cases resampled), and the sign test.
+3. **Control harm.** `diff.compare(off, full)` over the 12 controls.
+4. **Decision.** `application.replay.decide_rule`: keep a rule only if all three checks of section 5 hold. Else the rule is unproven.
+5. Also reported, not used for a decision: recurrence counts per arm on all cases, `full` against `off` on the cases, cost and time per run.
+
+### 10.6 Power, stated before the runs
+
+With 5 cases (R1), the effect that 80% power can detect is a prevention rate of 62 points. With 4 cases (R2), it is 67 points (`stats.n_for_mde`, the model of section 6). The sign test cannot give p < 0.05 with fewer than 6 cases that differ: with 5 cases the smallest p is 0.0625, with 4 it is 0.125. **Thus no rule can be kept in this study, whatever the runs show.** The owner asked for the study anyway. It measures recurrence and control harm on Opus, and the cost and time of a phase 1 run on Opus.

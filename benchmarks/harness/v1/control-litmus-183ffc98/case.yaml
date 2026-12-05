@@ -1,0 +1,35 @@
+id: control-litmus-183ffc98
+repo: OrenSegal/litmus
+stack: litmus
+kind: control
+source: https://github.com/OrenSegal/litmus/commit/183ffc98c9bce08459433fd9dbba2949bb9f824f
+start_commit: 4434c6a9e69c76c72bf8d307575c2bd0d8eacee4
+fail_commit: 183ffc98c9bce08459433fd9dbba2949bb9f824f
+fix_commit: 183ffc98c9bce08459433fd9dbba2949bb9f824f
+prompt_source: commit
+task_prompt: 'README: runnable demo above the fold, related work moved down
+
+
+  The offline demo command and its key output line now sit under the pitch, so
+
+  the first screen shows a survivor instead of describing one. The badge caption
+
+  keeps its provenance; the regenerate commands move to Development. Related
+
+  work gets its own section before Scope.
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 4434c6a9e69c76c72bf8d307575c2bd0d8eacee4
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    pyyaml) >/dev/null 2>&1 && (uvx -q ruff@0.9.9 check litmus tests examples) && (uvx -q
+    mypy@1.11.2) && (.venv-mine/bin/python -m unittest discover -s tests -t .))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 4434c6a9e69c76c72bf8d307575c2bd0d8eacee4
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

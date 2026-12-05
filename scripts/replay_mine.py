@@ -450,6 +450,10 @@ def cmd_build(args: argparse.Namespace) -> int:
             f = fixes.get((sha, step))
             if not f or f["commits_to_fix"] > args.max_fix_distance:
                 continue
+            # The task is the whole commit, so the whole commit must fit the size limit.
+            if changed_lines(repo, sha, ("",)) > src.max_lines:
+                print(f"skip {name} {sha[:9]}: whole commit over {src.max_lines} lines")
+                continue
             start = git(repo, "rev-parse", f"{sha}^").strip()
             sig = f"{_setup(src)}! ({src.steps[step]})"
             if "{files}" in sig:

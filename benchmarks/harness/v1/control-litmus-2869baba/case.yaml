@@ -1,0 +1,27 @@
+id: control-litmus-2869baba
+repo: OrenSegal/litmus
+stack: litmus
+kind: control
+source: https://github.com/OrenSegal/litmus/commit/2869babae623f688ddb15627062dad9a6d5de436
+start_commit: 9bda33cc44029cdff493cf123b7b8b3c7654c26a
+fail_commit: 2869babae623f688ddb15627062dad9a6d5de436
+fix_commit: 2869babae623f688ddb15627062dad9a6d5de436
+prompt_source: commit
+task_prompt: "Add PyPI trusted-publishing workflow and plugin install lines\n\n- .github/workflows/publish.yml:\
+  \ on a v* tag, check the tag against\n  litmus.__version__, run the tests, build, and publish\
+  \ litmus-ci to PyPI\n  through trusted publishing (pypa/gh-action-pypi-publish pinned to\
+  \ the\n  v1.14.3 commit). Needs the trusted publisher registered on pypi.org.\n- CONTRIBUTING.md,\
+  \ release.yml: say where PyPI publishing now lives.\n- README: claude plugin marketplace\
+  \ add / install commands.\n- skills/litmus/SKILL.md: how to get the engine when `litmus`\
+  \ is missing,\n  so the skill works when installed on its own.\n\nCommit your work.\n"
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 9bda33cc44029cdff493cf123b7b8b3c7654c26a
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    pyyaml) >/dev/null 2>&1 && (uvx -q ruff@0.9.9 check litmus tests examples) && (uvx -q
+    mypy@1.11.2) && (.venv-mine/bin/python -m unittest discover -s tests -t .))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 9bda33cc44029cdff493cf123b7b8b3c7654c26a
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

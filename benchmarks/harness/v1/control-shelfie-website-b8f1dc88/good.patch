@@ -1,0 +1,335 @@
+diff --git a/website/src/app/api/checkout/route.ts b/website/src/app/api/checkout/route.ts
+index 185c8738a8..759701deac 100644
+--- a/website/src/app/api/checkout/route.ts
++++ b/website/src/app/api/checkout/route.ts
+@@ -132,7 +132,6 @@ export async function POST(request: NextRequest) {
+         userId,
+         successUrl: `${BASE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+         cancelUrl: `${BASE_URL}/#founders`,
+-        description: 'Lifetime Shelfie access for one household',
+         billingAddressRequired: true,
+       });
+ 
+diff --git a/website/src/lib/__tests__/checkoutPlans.test.ts b/website/src/lib/__tests__/checkoutPlans.test.ts
+index 6f8331b302..5c88af1afd 100644
+--- a/website/src/lib/__tests__/checkoutPlans.test.ts
++++ b/website/src/lib/__tests__/checkoutPlans.test.ts
+@@ -46,6 +46,16 @@ describe('checkout plan catalog', () => {
+   });
+ });
+ 
++describe('stable Stripe product ids', () => {
++  it('reuse the iOS App Store product ids (TierRegistry.ProductID), so RevenueCat lines them up', () => {
++    expect(PLANS_BY_KEY.standard_monthly.stripeProductId).toBe('shelfie_standard_monthly');
++    expect(PLANS_BY_KEY.standard_yearly.stripeProductId).toBe('shelfie_standard_annual');
++    expect(PLANS_BY_KEY.pro_monthly.stripeProductId).toBe('shelfie_pro_monthly');
++    expect(PLANS_BY_KEY.pro_yearly.stripeProductId).toBe('shelfie_pro_annual');
++    expect(PLANS_BY_KEY.lifetime.stripeProductId).toBe('shelfie_lifetime');
++  });
++});
++
+ describe('legacy /pro plan ids', () => {
+   it('resolves every id the /pro page can POST', () => {
+     // `standard_annual` returned 400 before SHE-732 — /pro's Standard button
+diff --git a/website/src/lib/__tests__/stripe.test.ts b/website/src/lib/__tests__/stripe.test.ts
+index e57ace0eb4..be8f87afda 100644
+--- a/website/src/lib/__tests__/stripe.test.ts
++++ b/website/src/lib/__tests__/stripe.test.ts
+@@ -5,8 +5,14 @@ const stripeMock = vi.hoisted(() => ({
+   checkoutSessionRetrieve: vi.fn(),
+   constructEvent: vi.fn(),
+   constructor: vi.fn(),
++  productRetrieve: vi.fn(),
++  productCreate: vi.fn(),
+ }));
+ 
++function stripeError(code: string) {
++  return Object.assign(new Error(code), { type: 'StripeInvalidRequestError', code });
++}
++
+ vi.mock('stripe', () => {
+   return {
+     default: vi.fn().mockImplementation(function StripeMock(
+@@ -24,6 +30,10 @@ vi.mock('stripe', () => {
+         webhooks: {
+           constructEvent: stripeMock.constructEvent,
+         },
++        products: {
++          retrieve: stripeMock.productRetrieve,
++          create: stripeMock.productCreate,
++        },
+       };
+     }),
+   };
+@@ -48,6 +58,8 @@ describe('Stripe Integration', () => {
+       id: 'cs_test_123',
+       metadata: { tier_id: 'individual' },
+     });
++    stripeMock.productRetrieve.mockImplementation(async (id: string) => ({ id }));
++    stripeMock.productCreate.mockImplementation(async (params: { id: string }) => ({ id: params.id }));
+     stripeMock.constructEvent.mockReturnValue({
+       id: 'evt_test_123',
+       type: 'checkout.session.completed',
+@@ -67,6 +79,7 @@ describe('Stripe Integration', () => {
+       interval: 'month',
+       metadataTierId: 'pro',
+       productType: 'pro_subscription',
++      stripeProductId: 'shelfie_pro_monthly',
+     } as unknown as Parameters<typeof createPlanCheckoutSession>[0];
+     const userId = '11111111-2222-3333-4444-555555555555';
+ 
+@@ -103,6 +116,7 @@ describe('Stripe Integration', () => {
+     const plan = {
+       name: 'Lifetime', priceInCents: 19900, mode: 'payment',
+       metadataTierId: 'lifetime', productType: 'founder_pass',
++      stripeProductId: 'shelfie_lifetime',
+     } as unknown as Parameters<typeof createPlanCheckoutSession>[0];
+ 
+     await createPlanCheckoutSession(plan, { successUrl: 's', cancelUrl: 'c' });
+@@ -112,6 +126,72 @@ describe('Stripe Integration', () => {
+     expect(params.subscription_data).toBeUndefined();
+   });
+ 
++  it('every catalog plan points its line item at its stable product id, never product_data', async () => {
++    const { createPlanCheckoutSession } = await import('../stripe');
++    const { PLANS_BY_KEY } = await import('../checkoutPlans');
++
++    for (const [key, plan] of Object.entries(PLANS_BY_KEY)) {
++      stripeMock.checkoutSessionCreate.mockClear();
++      await createPlanCheckoutSession(plan, { planKey: key, successUrl: 's', cancelUrl: 'c' });
++
++      const priceData = stripeMock.checkoutSessionCreate.mock.calls[0][0].line_items[0].price_data;
++      expect(priceData.product, key).toBe(plan.stripeProductId);
++      expect(priceData.product_data, key).toBeUndefined();
++      // The price stays inline and server-defined.
++      expect(priceData.unit_amount, key).toBe(plan.priceInCents);
++      expect(priceData.currency, key).toBe('usd');
++      expect(priceData.recurring, key).toEqual(
++        plan.mode === 'subscription' ? { interval: plan.interval } : undefined
++      );
++    }
++  });
++
++  it('creates a missing product with the stable id and the plan metadata', async () => {
++    stripeMock.productRetrieve.mockRejectedValueOnce(stripeError('resource_missing'));
++    const { ensureStripeProduct } = await import('../stripe');
++    const { PLANS_BY_KEY } = await import('../checkoutPlans');
++
++    await expect(ensureStripeProduct(PLANS_BY_KEY.pro_yearly)).resolves.toBe('shelfie_pro_annual');
++
++    expect(stripeMock.productCreate).toHaveBeenCalledWith({
++      id: 'shelfie_pro_annual',
++      name: PLANS_BY_KEY.pro_yearly.name,
++      metadata: { tier_id: 'pro', plan_id: 'pro_yearly', product_type: 'pro_subscription' },
++    });
++  });
++
++  it('tolerates a create race: resource_already_exists retrieves the product again', async () => {
++    stripeMock.productRetrieve.mockRejectedValueOnce(stripeError('resource_missing'));
++    stripeMock.productCreate.mockRejectedValueOnce(stripeError('resource_already_exists'));
++    const { ensureStripeProduct } = await import('../stripe');
++    const { PLANS_BY_KEY } = await import('../checkoutPlans');
++
++    await expect(ensureStripeProduct(PLANS_BY_KEY.lifetime)).resolves.toBe('shelfie_lifetime');
++    expect(stripeMock.productRetrieve).toHaveBeenCalledTimes(2);
++  });
++
++  it('calls Stripe once per product id per process', async () => {
++    const { createPlanCheckoutSession, ensureStripeProduct } = await import('../stripe');
++    const { PLANS_BY_KEY } = await import('../checkoutPlans');
++
++    await createPlanCheckoutSession(PLANS_BY_KEY.standard_monthly, { successUrl: 's', cancelUrl: 'c' });
++    await createPlanCheckoutSession(PLANS_BY_KEY.standard_monthly, { successUrl: 's', cancelUrl: 'c' });
++    await ensureStripeProduct(PLANS_BY_KEY.standard_monthly);
++
++    expect(stripeMock.productRetrieve).toHaveBeenCalledTimes(1);
++    expect(stripeMock.productRetrieve).toHaveBeenCalledWith('shelfie_standard_monthly');
++  });
++
++  it('a failed lookup is not cached: the next checkout tries again', async () => {
++    stripeMock.productRetrieve.mockRejectedValueOnce(stripeError('api_connection_error'));
++    const { ensureStripeProduct } = await import('../stripe');
++    const { PLANS_BY_KEY } = await import('../checkoutPlans');
++
++    await expect(ensureStripeProduct(PLANS_BY_KEY.pro_monthly)).rejects.toThrow('api_connection_error');
++    await expect(ensureStripeProduct(PLANS_BY_KEY.pro_monthly)).resolves.toBe('shelfie_pro_monthly');
++    expect(stripeMock.productCreate).not.toHaveBeenCalled();
++  });
++
+   it('throws a clear error when the API key is missing', async () => {
+     delete process.env.STRIPE_SECRET_KEY;
+ 
+diff --git a/website/src/lib/checkoutPlans.ts b/website/src/lib/checkoutPlans.ts
+index 223797bf16..d1cb08699d 100644
+--- a/website/src/lib/checkoutPlans.ts
++++ b/website/src/lib/checkoutPlans.ts
+@@ -18,6 +18,14 @@ export interface PlanDefinition {
+   interval?: Stripe.Checkout.SessionCreateParams.LineItem.PriceData.Recurring.Interval;
+   metadataTierId: string;
+   productType: 'pro_subscription' | 'founder_pass';
++  /**
++   * Stable Stripe product id. It reuses the iOS App Store product id
++   * (`TierRegistry.ProductID`), so RevenueCat maps web and iOS purchases to
++   * one entitlement. `ensureStripeProduct` creates the product on first use.
++   */
++  stripeProductId: string;
++  /** Stripe product description, set when the product is created. */
++  description?: string;
+ }
+ 
+ export type PlanKey =
+@@ -35,6 +43,7 @@ export const PLANS_BY_KEY: Record<PlanKey, PlanDefinition> = {
+     interval: 'month',
+     metadataTierId: 'standard',
+     productType: 'pro_subscription',
++    stripeProductId: 'shelfie_standard_monthly',
+   },
+   standard_yearly: {
+     name: 'Shelfie Plus — Annual',
+@@ -43,6 +52,7 @@ export const PLANS_BY_KEY: Record<PlanKey, PlanDefinition> = {
+     interval: 'year',
+     metadataTierId: 'standard',
+     productType: 'pro_subscription',
++    stripeProductId: 'shelfie_standard_annual',
+   },
+   pro_monthly: {
+     name: 'Shelfie Pro — Monthly',
+@@ -51,6 +61,7 @@ export const PLANS_BY_KEY: Record<PlanKey, PlanDefinition> = {
+     interval: 'month',
+     metadataTierId: 'pro',
+     productType: 'pro_subscription',
++    stripeProductId: 'shelfie_pro_monthly',
+   },
+   pro_yearly: {
+     name: 'Shelfie Pro — Annual',
+@@ -59,6 +70,7 @@ export const PLANS_BY_KEY: Record<PlanKey, PlanDefinition> = {
+     interval: 'year',
+     metadataTierId: 'pro',
+     productType: 'pro_subscription',
++    stripeProductId: 'shelfie_pro_annual',
+   },
+   lifetime: {
+     name: 'Shelfie Founders Lifetime',
+@@ -66,6 +78,8 @@ export const PLANS_BY_KEY: Record<PlanKey, PlanDefinition> = {
+     mode: 'payment',
+     metadataTierId: 'lifetime',
+     productType: 'founder_pass',
++    stripeProductId: 'shelfie_lifetime',
++    description: 'Lifetime Shelfie access for one household',
+   },
+ };
+ 
+diff --git a/website/src/lib/stripe.ts b/website/src/lib/stripe.ts
+index 52be9f5973..2f71c2610d 100644
+--- a/website/src/lib/stripe.ts
++++ b/website/src/lib/stripe.ts
+@@ -1,5 +1,5 @@
+ import Stripe from 'stripe';
+-import type { PlanDefinition } from './checkoutPlans';
++import { PLANS_BY_KEY, type PlanDefinition } from './checkoutPlans';
+ import { stripeSecretKey } from './env';
+ 
+ // Lazy-load Stripe client to avoid build-time errors
+@@ -29,8 +29,6 @@ export interface PlanCheckoutOptions {
+   customerEmail?: string | null;
+   successUrl: string;
+   cancelUrl: string;
+-  /** Extra `product_data.description`; only the lifetime surfaces set one. */
+-  description?: string;
+   /** Lifetime collects a billing address for tax purposes; subscriptions do not. */
+   billingAddressRequired?: boolean;
+   /**
+@@ -41,13 +39,71 @@ export interface PlanCheckoutOptions {
+   userId?: string | null;
+ }
+ 
++function stripeErrorCode(error: unknown): string | undefined {
++  return (error as { code?: string } | null)?.code;
++}
++
++// One lookup per product id per warm instance. A failed lookup is dropped, so
++// the next checkout retries it.
++const ensuredProducts = new Map<string, Promise<string>>();
++
++/**
++ * Make sure the plan's stable Stripe product exists, and return its id.
++ *
++ * Stopgap: inline `product_data` made Stripe create a new random `prod_...`
++ * at every checkout, so RevenueCat could not map web purchases. The owner
++ * still has to create fixed products and prices in the Stripe dashboard.
++ */
++export function ensureStripeProduct(plan: PlanDefinition): Promise<string> {
++  const id = plan.stripeProductId;
++  let pending = ensuredProducts.get(id);
++  if (!pending) {
++    pending = retrieveOrCreateProduct(plan);
++    ensuredProducts.set(id, pending);
++    pending.catch(() => ensuredProducts.delete(id));
++  }
++  return pending;
++}
++
++async function retrieveOrCreateProduct(plan: PlanDefinition): Promise<string> {
++  const stripe = getStripeClient();
++  const id = plan.stripeProductId;
++  try {
++    return (await stripe.products.retrieve(id)).id;
++  } catch (error) {
++    if (stripeErrorCode(error) !== 'resource_missing') throw error;
++  }
++
++  const planKey = Object.keys(PLANS_BY_KEY).find(
++    (key) => PLANS_BY_KEY[key as keyof typeof PLANS_BY_KEY].stripeProductId === id
++  );
++  try {
++    return (
++      await stripe.products.create({
++        id,
++        name: plan.name,
++        ...(plan.description ? { description: plan.description } : {}),
++        metadata: {
++          tier_id: plan.metadataTierId,
++          ...(planKey ? { plan_id: planKey } : {}),
++          product_type: plan.productType,
++        },
++      })
++    ).id;
++  } catch (error) {
++    // Another instance created it first.
++    if (stripeErrorCode(error) !== 'resource_already_exists') throw error;
++    return (await stripe.products.retrieve(id)).id;
++  }
++}
++
+ /**
+  * Create a Checkout Session for a catalog plan.
+  *
+  * Price, name, mode, interval and metadata come from `PLANS_BY_KEY` — never
+  * from a request body — so a client cannot dictate `unit_amount`. `/api/checkout`
+  * callers differ only in their return URLs (and, for the legacy lifetime path,
+- * a description + billing address), which is exactly what the options carry.
++ * a billing address), which is exactly what the options carry.
+  */
+ export async function createPlanCheckoutSession(
+   plan: PlanDefinition,
+@@ -61,17 +117,15 @@ export async function createPlanCheckoutSession(
+     product_type: plan.productType,
+   };
+ 
++  const product = await ensureStripeProduct(plan);
++
+   const session = await stripe.checkout.sessions.create({
+     payment_method_types: ['card'],
+     line_items: [
+       {
+         price_data: {
+           currency: 'usd',
+-          product_data: {
+-            name: plan.name,
+-            ...(options.description ? { description: options.description } : {}),
+-            metadata,
+-          },
++          product,
+           unit_amount: plan.priceInCents,
+           ...(plan.mode === 'subscription' && plan.interval
+             ? { recurring: { interval: plan.interval } }

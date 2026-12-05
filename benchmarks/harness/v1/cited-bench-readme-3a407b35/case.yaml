@@ -1,0 +1,25 @@
+id: cited-bench-readme-3a407b35
+repo: OrenSegal/cited
+stack: cited
+kind: test
+source: https://github.com/OrenSegal/cited/commit/3a407b35c4423c8c8c07e12911f5acfc4c9f8b44
+start_commit: 6b739ef4d269e1e0ed7735c5032667b7fcd59574
+fail_commit: 3a407b35c4423c8c8c07e12911f5acfc4c9f8b44
+fix_commit: 8bec617d28d8a4495c8113c214246255ee027353
+prompt_source: commit
+task_prompt: 'Add labelled offline benchmark with recall and false-positive counts; fix duplicated
+  changelog block
+
+
+  Commit your work.
+
+  '
+signature:
+  run: ((test -x .venv-mine/bin/python || uv venv -q --python 3.12 .venv-mine) && uv pip install
+    -q --python .venv-mine/bin/python -r requirements-dev.txt ruff) >/dev/null 2>&1 && ! (.venv-mine/bin/python
+    -m pytest tests/test_bench.py -q)
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 6b739ef4d269e1e0ed7735c5032667b7fcd59574
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

@@ -1,0 +1,30 @@
+id: control-shelfie-website-644fa4db
+repo: OrenSegal/shelfie
+stack: shelfie-website
+kind: control
+source: https://github.com/OrenSegal/shelfie/commit/644fa4dbd57cfa211ee18655d6a04d6dd69a5dfe
+start_commit: b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+fail_commit: 644fa4dbd57cfa211ee18655d6a04d6dd69a5dfe
+fix_commit: 644fa4dbd57cfa211ee18655d6a04d6dd69a5dfe
+prompt_source: commit
+task_prompt: "fix(website): fixed Stripe price ids from env, drop custom product ids (#4018)\n\
+  \nPR #4016 gave each plan a custom Stripe product id and created the\nproduct at runtime.\
+  \ RevenueCat needs real prod_ ids, and it imports one\nfixed Stripe price per product. This\
+  \ change replaces that approach.\n\n- Each catalog plan names an env var for its fixed price\
+  \ id\n  (STRIPE_PRICE_STANDARD_MONTHLY, _STANDARD_YEARLY, _PRO_MONTHLY,\n  _PRO_YEARLY,\
+  \ STRIPE_PRICE_LIFETIME).\n- A value that starts with price_ makes the line item use that\
+  \ price.\n- An unset var keeps the inline price_data from before #4016.\n- A set value that\
+  \ is not a price id logs an error and uses the\n  inline price, so a typo does not stop\
+  \ checkout.\n- Session and subscription metadata do not change.\n- ensureStripeProduct,\
+  \ its cache and stripeProductId are removed. The\n  lifetime description goes back to the\
+  \ route.\n\nCommit your work.\n"
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+    -- website/ '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && (cd website
+    && npm ci --no-audit --no-fund --prefer-offline) >/dev/null 2>&1 && (cd website && npm
+    run -s lint) && (cd website && npx tsc --noEmit) && (cd website && npx vitest run))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet b8f1dc8842ac474487ff4397f0ba6623c0fe694c
+    -- website/ ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

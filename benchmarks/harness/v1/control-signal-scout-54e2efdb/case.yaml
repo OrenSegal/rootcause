@@ -1,0 +1,26 @@
+id: control-signal-scout-54e2efdb
+repo: OrenSegal/signal-scout
+stack: signal-scout
+kind: control
+source: https://github.com/OrenSegal/signal-scout/commit/54e2efdb9f5c65aca1870b71fc0838d58533d95f
+start_commit: deb0ac9569bba3ffca4bc89b264c674d82411265
+fail_commit: 54e2efdb9f5c65aca1870b71fc0838d58533d95f
+fix_commit: 54e2efdb9f5c65aca1870b71fc0838d58533d95f
+prompt_source: commit
+task_prompt: 'Harden workflows: pin actions, permissions, timeouts, dependabot
+
+
+  Commit your work.
+
+  '
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet deb0ac9569bba3ffca4bc89b264c674d82411265
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && ((test -x .venv-mine/bin/python
+    || uv venv -q --python 3.12 .venv-mine) && uv pip install -q --python .venv-mine/bin/python
+    pytest) >/dev/null 2>&1 && (.venv-mine/bin/python -m pytest skills/signal-scout/scripts/
+    -q -x))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet deb0ac9569bba3ffca4bc89b264c674d82411265
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60

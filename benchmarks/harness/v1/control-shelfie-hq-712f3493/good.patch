@@ -1,0 +1,579 @@
+diff --git a/.github/workflows/adaptive-recipe-scraping.yml b/.github/workflows/adaptive-recipe-scraping.yml
+index 0818b78a21..89c178a273 100644
+--- a/.github/workflows/adaptive-recipe-scraping.yml
++++ b/.github/workflows/adaptive-recipe-scraping.yml
+@@ -120,18 +120,23 @@ jobs:
+           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
++          # Dispatch inputs reach the shell as variables, never as `${{ }}` text
++          # inside `run:`: a `source` of `"; env; #` would print the keys above.
++          SCRAPE_COMMAND: ${{ inputs.command }}
++          SCRAPE_SOURCE: ${{ inputs.source }}
++          SCRAPE_LIMIT: ${{ inputs.limit || '100' }}
+         run: |
+           set -o pipefail
+-          case "${{ inputs.command }}" in
++          case "$SCRAPE_COMMAND" in
+             batch)
+-              if [ -z "${{ inputs.source }}" ]; then
++              if [ -z "$SCRAPE_SOURCE" ]; then
+                 echo "::error::batch requires a source input (site ID, sitemap URL, or URL file)."
+                 exit 1
+               fi
+-              scraper batch "${{ inputs.source }}" --save --limit "${{ inputs.limit || '100' }}" | tee report.md
++              scraper batch "$SCRAPE_SOURCE" --save --limit "$SCRAPE_LIMIT" | tee report.md
+               ;;
+             generate)
+-              scraper generate --count "${{ inputs.limit || '100' }}" | tee report.md
++              scraper generate --count "$SCRAPE_LIMIT" | tee report.md
+               ;;
+             coverage)
+               scraper coverage | tee report.md
+diff --git a/.github/workflows/agent-tooling.yml b/.github/workflows/agent-tooling.yml
+index 955e5f0f56..611e7704e9 100644
+--- a/.github/workflows/agent-tooling.yml
++++ b/.github/workflows/agent-tooling.yml
+@@ -12,7 +12,7 @@ name: Agent Tooling
+ # own workflow, no build lock.
+ on:
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'scripts/hooks/**'
+       - 'scripts/agent/**'
+@@ -35,7 +35,7 @@ on:
+       - 'scripts/dev/safe-merge.sh'
+       - 'scripts/dev/test-safe-merge.sh'
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     # Duplicated verbatim from the push arm — GitHub Actions' workflow parser
+     # does not resolve YAML anchors, so an alias here would silently expand to
+     # nothing and the PR arm would match every path.
+diff --git a/.github/workflows/cd-functions.yml b/.github/workflows/cd-functions.yml
+index 12af4419d4..4e6cf38168 100644
+--- a/.github/workflows/cd-functions.yml
++++ b/.github/workflows/cd-functions.yml
+@@ -1,9 +1,10 @@
+ name: CD - Edge Functions Deploy
+ 
+ on:
+-  # 2026-09-01: was `branches: [main]`. `main` was deleted from the remote that
+-  # day and `dev` became the default branch, so this filter matched nothing and
+-  # the workflow deployed no function at all. Repointed to the live trunk.
++  # 2026-09-01: was `branches: [main]`. `dev` became the default branch that
++  # day and `main` stopped moving, so this filter matched nothing and the
++  # workflow deployed no function at all. Repointed to the live trunk. `main`
++  # still exists on the remote (checked 2026-10-22) as the release branch.
+   #
+   # Consequence, deliberately: dev IS the trunk, so any merge to dev touching
+   # supabase/functions/** now deploys those functions to PRODUCTION. There is no
+@@ -187,7 +188,7 @@ jobs:
+               exit 1
+             fi
+             CHANGED_DIRS=$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA" -- 'supabase/functions/*' \
+-              | awk -F/ 'NF >= 4 {print $3}' | sort -u || true)
++              | awk -F/ 'NF >= 4 {print $3}' | sort -u)
+             TARGETS=$(echo "$CHANGED_DIRS" | grep -v '^_' || true)
+ 
+             # _shared/ is inlined into each function's bundle AT DEPLOY, so a
+diff --git a/.github/workflows/ci-alerts.yml b/.github/workflows/ci-alerts.yml
+index 7ff445f421..ca9783cb4e 100644
+--- a/.github/workflows/ci-alerts.yml
++++ b/.github/workflows/ci-alerts.yml
+@@ -106,7 +106,7 @@ jobs:
+     # failed job" is NOT the right test.
+     if: |
+       contains(fromJSON('["failure", "timed_out", "startup_failure", "cancelled"]'), github.event.workflow_run.conclusion) &&
+-      contains(fromJSON('["dev", "staging", "main"]'), github.event.workflow_run.head_branch)
++      contains(fromJSON('["dev", "main"]'), github.event.workflow_run.head_branch)
+     # `shelfie-lite`, not ubuntu-latest: GitHub-hosted minutes are billing-
+     # suspended account-wide (2026-08-30), so an ubuntu-latest alert job never
+     # runs at all — strictly worse than one that can queue.
+diff --git a/.github/workflows/ci-scraper.yml b/.github/workflows/ci-scraper.yml
+index 1dc4ede44a..39a932ea62 100644
+--- a/.github/workflows/ci-scraper.yml
++++ b/.github/workflows/ci-scraper.yml
+@@ -8,13 +8,13 @@ name: Scraper CI
+ # Pure Python, no Xcode dependency, so it goes to shelfie-lite.
+ on:
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'python_scraper_service/pyproject.toml'
+       - 'python_scraper_service/uv.lock'
+       - '.github/workflows/ci-scraper.yml'
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'python_scraper_service/pyproject.toml'
+       - 'python_scraper_service/uv.lock'
+diff --git a/.github/workflows/ci-supabase.yml b/.github/workflows/ci-supabase.yml
+index c9ee4257de..5855fd0dbc 100644
+--- a/.github/workflows/ci-supabase.yml
++++ b/.github/workflows/ci-supabase.yml
+@@ -2,7 +2,7 @@ name: Supabase CI
+ 
+ on:
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'supabase/functions/**'
+       - 'supabase/migrations/**'
+@@ -19,7 +19,7 @@ on:
+       - 'scripts/ci/lib/check-schema-contract.py'
+       - 'scripts/ci/schema-contract-baseline.txt'
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'supabase/functions/**'
+       - 'supabase/migrations/**'
+diff --git a/.github/workflows/gitleaks.yml b/.github/workflows/gitleaks.yml
+index 5014b8aca8..2240cee1e3 100644
+--- a/.github/workflows/gitleaks.yml
++++ b/.github/workflows/gitleaks.yml
+@@ -17,7 +17,7 @@ name: Gitleaks Secret Scan
+ # leak detected within 24h instead of within minutes.
+ on:
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+   schedule:
+     - cron: '0 7 * * *'
+ 
+diff --git a/.github/workflows/hq-tests.yml b/.github/workflows/hq-tests.yml
+index b5a56e9e54..f94687f7d9 100644
+--- a/.github/workflows/hq-tests.yml
++++ b/.github/workflows/hq-tests.yml
+@@ -23,13 +23,13 @@ name: HQ Tests
+ # absent and self-arm the day either is recreated.
+ on:
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'hq/**'
+       - 'website/src/lib/observability/**'
+       - '.github/workflows/hq-tests.yml'
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'hq/**'
+       - 'website/src/lib/observability/**'
+diff --git a/.github/workflows/litmus-substitution.yml b/.github/workflows/litmus-substitution.yml
+index 7d8ce08f7e..eb70fd518c 100644
+--- a/.github/workflows/litmus-substitution.yml
++++ b/.github/workflows/litmus-substitution.yml
+@@ -19,7 +19,7 @@ name: litmus substitution evals
+ 
+ on:
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'config/ai/prompts/**'
+       - 'tests/eval/golden_sets/substitution.json'
+diff --git a/.github/workflows/native-ci.yml b/.github/workflows/native-ci.yml
+index ec5136bfcb..adf78e2bc6 100644
+--- a/.github/workflows/native-ci.yml
++++ b/.github/workflows/native-ci.yml
+@@ -9,7 +9,7 @@ on:
+   # and xcodebuild.sh live there and every lane sources them — changing the
+   # build changed nothing about which workflows ran.
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'ios/**'
+       - '.swiftlint.yml'
+@@ -40,7 +40,7 @@ on:
+       # agent-tooling gate is a ~5s shell script and runs in its own workflow,
+       # .github/workflows/agent-tooling.yml.
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     # Explicit types because specifying `types:` at all replaces GitHub's
+     # default set (opened, synchronize, reopened) — 'labeled' is added so
+     # applying 'ci:run-ui' fires this workflow without requiring a new push.
+@@ -2273,6 +2273,10 @@ jobs:
+     steps:
+       - uses: actions/checkout@v7
+       - name: Configure CI paths
++        env:
++          # The dispatch input reaches the shell as a variable, never as `${{ }}`
++          # text inside `run:`, and is checked before it goes into GITHUB_ENV.
++          SERVICES_SELECTOR_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.services_selector || '' }}
+         run: |
+           mkdir -p "${RUNNER_TEMP}/shelfie-ci-logs" "${HOME}/Library/Caches/shelfie-ci/derived-data-build"
+           # SHE-687: this lane builds the ShelfieServices package scheme, not the app,
+@@ -2284,8 +2288,12 @@ jobs:
+           echo "SHELFIE_DERIVED_DATA_PATH=${HOME}/Library/Caches/shelfie-ci/derived-data-build" >> "$GITHUB_ENV"
+           echo "SHELFIE_XCODEBUILD_LOG_DIR=${RUNNER_TEMP}/shelfie-ci-logs" >> "$GITHUB_ENV"
+           echo "SHELFIE_SIMULATOR_NAME=$SHELFIE_CI_SIMULATOR_NAME" >> "$GITHUB_ENV"
+-          if [ -n "${{ github.event_name == 'workflow_dispatch' && github.event.inputs.services_selector || '' }}" ]; then
+-            echo "SHELFIE_SERVICES_SELECTOR=${{ github.event.inputs.services_selector }}" >> "$GITHUB_ENV"
++          if [ -n "$SERVICES_SELECTOR_INPUT" ]; then
++            if ! printf '%s' "$SERVICES_SELECTOR_INPUT" | grep -Eq '^[A-Za-z0-9_/.,-]+$'; then
++              echo "::error::services_selector must match ^[A-Za-z0-9_/.,-]+$ (got a value with other characters)."
++              exit 1
++            fi
++            echo "SHELFIE_SERVICES_SELECTOR=$SERVICES_SELECTOR_INPUT" >> "$GITHUB_ENV"
+           fi
+ 
+       - name: Run ShelfieServices test lane
+diff --git a/.github/workflows/website-tests.yml b/.github/workflows/website-tests.yml
+index 457f0394ce..9e2364c34c 100644
+--- a/.github/workflows/website-tests.yml
++++ b/.github/workflows/website-tests.yml
+@@ -19,7 +19,7 @@ name: Website Tests
+ # absent and self-arm the day either is recreated.
+ on:
+   push:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'website/**'
+       - 'ios/Packages/ShelfieUI/Sources/ShelfieUI/Resources/icons/**'
+@@ -27,7 +27,7 @@ on:
+       - 'scripts/ci/website-icon-unmanaged.txt'
+       - '.github/workflows/website-tests.yml'
+   pull_request:
+-    branches: [dev, staging, main]
++    branches: [dev, main]
+     paths:
+       - 'website/**'
+       - 'ios/Packages/ShelfieUI/Sources/ShelfieUI/Resources/icons/**'
+diff --git a/README.md b/README.md
+index 90af4a76ae..883426d39d 100644
+--- a/README.md
++++ b/README.md
+@@ -5,10 +5,9 @@
+ [![Native CI](https://github.com/OrenSegal/shelfie/actions/workflows/native-ci.yml/badge.svg?branch=dev)](https://github.com/OrenSegal/shelfie/actions/workflows/native-ci.yml)
+ [![Supabase CI](https://github.com/OrenSegal/shelfie/actions/workflows/ci-supabase.yml/badge.svg?branch=dev)](https://github.com/OrenSegal/shelfie/actions/workflows/ci-supabase.yml)
+ [![Branch: dev](https://img.shields.io/badge/branch-dev-blue)](https://github.com/OrenSegal/shelfie/tree/dev)
+-[![Branch: staging](https://img.shields.io/badge/branch-staging-orange)](https://github.com/OrenSegal/shelfie/tree/staging)
+ [![Branch: main](https://img.shields.io/badge/branch-main-green)](https://github.com/OrenSegal/shelfie/tree/main)
+ 
+-**Branch model**: `feature/* → dev → staging → main`. `dev` is the default/integration branch, `staging` is the pre-release gate, `main` is production. See [`.github/pull_request_template.md`](.github/pull_request_template.md).
++**Branch model**: `feature/* → dev → main`. `dev` is the default/integration branch and deploys edge functions; `main` is the release branch (`.github/workflows/branch-flow.yml` holds the direction rule). There is no `staging` branch. See [`.github/pull_request_template.md`](.github/pull_request_template.md).
+ 
+ | Stack | Badge |
+ |-------|-------|
+diff --git a/hq/src/app/api/__tests__/route-guards.test.ts b/hq/src/app/api/__tests__/route-guards.test.ts
+new file mode 100644
+index 0000000000..bf78474e74
+--- /dev/null
++++ b/hq/src/app/api/__tests__/route-guards.test.ts
+@@ -0,0 +1,48 @@
++// Every /api/* route guards itself: hq/middleware.ts lets /api/* through, so a
++// new route file without a guard call is public and nothing else goes red.
++// This test is that red. Add a route to PUBLIC_ROUTES only with the reason.
++import { describe, it, expect } from 'vitest'
++import { readdirSync, readFileSync, statSync } from 'fs'
++import path from 'path'
++
++const API_ROOT = path.resolve(__dirname, '..')
++
++// Routes that are public by design.
++const PUBLIC_ROUTES: Record<string, string> = {
++  'health/route.ts': 'synthetic uptime probe, returns no data (docs/observability/OBSERVABILITY.md S20)',
++}
++
++// One of these must appear in every other route file.
++const GUARDS = ['requireAdminForApiRoute(', 'requireAdmin(', 'constantTimeEqual(']
++
++function routeFiles(dir: string): string[] {
++  const out: string[] = []
++  for (const name of readdirSync(dir)) {
++    const full = path.join(dir, name)
++    if (statSync(full).isDirectory()) {
++      if (name !== '__tests__') out.push(...routeFiles(full))
++    } else if (name === 'route.ts') {
++      out.push(path.relative(API_ROOT, full))
++    }
++  }
++  return out.sort()
++}
++
++describe('api route guards', () => {
++  const files = routeFiles(API_ROOT)
++
++  it('finds the route files', () => {
++    expect(files.length).toBeGreaterThan(10)
++  })
++
++  it.each(files)('%s calls a guard or is listed as public', (file) => {
++    if (file in PUBLIC_ROUTES) return
++    const source = readFileSync(path.join(API_ROOT, file), 'utf8')
++    const guarded = GUARDS.some((g) => source.includes(g))
++    expect(guarded, `${file} has no guard call (${GUARDS.join(' | ')}) and is not in PUBLIC_ROUTES`).toBe(true)
++  })
++
++  it('lists no public route that no longer exists', () => {
++    for (const file of Object.keys(PUBLIC_ROUTES)) expect(files).toContain(file)
++  })
++})
+diff --git a/hq/src/app/api/__tests__/secret-gated-routes.test.ts b/hq/src/app/api/__tests__/secret-gated-routes.test.ts
+new file mode 100644
+index 0000000000..ab9522665e
+--- /dev/null
++++ b/hq/src/app/api/__tests__/secret-gated-routes.test.ts
+@@ -0,0 +1,67 @@
++// The cron, setup, alert and webhook routes answer a request with no secret
++// before they touch any data. One case per route: no header → refused, and the
++// admin client is never created.
++import { describe, it, expect, vi, beforeEach } from 'vitest'
++import { NextRequest } from 'next/server'
++
++vi.mock('@/lib/secrets', () => ({
++  getSecrets: vi.fn().mockResolvedValue({
++    cronSecret: 'cron-secret',
++    telegramWebhookSecret: 'tg-secret',
++    telegramAdminUserId: '1',
++    telegramAdminChatId: '1',
++    telegramBotToken: 'bot',
++    supabaseAlertSecret: 'alert-secret',
++    rcWebhookAuthHeader: 'rc-secret',
++    vercelWebhookSecret: 'vercel-secret',
++  }),
++}))
++
++vi.mock('@/lib/supabase/admin', () => ({
++  createAdminClient: vi.fn(() => {
++    throw new Error('createAdminClient must not run before the secret check')
++  }),
++}))
++
++import { createAdminClient } from '@/lib/supabase/admin'
++
++type Handler = (req: NextRequest) => Promise<Response>
++type RouteModule = Record<string, Handler>
++type Case = { route: string; method: 'GET' | 'POST'; refused: number[]; load: () => Promise<RouteModule> }
++
++// `refused` lists the statuses a route answers with no secret. revenuecat-webhook
++// answers 200 on every path by design (its comment); it must still drop the
++// event, which the createAdminClient throw above proves. The imports are
++// static per route: Vite resolves a dynamic import only one level deep.
++const CASES: Case[] = [
++  { route: 'cron/alert-check', method: 'GET', refused: [401], load: () => import('../cron/alert-check/route') },
++  { route: 'cron/dunning-retry', method: 'GET', refused: [401], load: () => import('../cron/dunning-retry/route') },
++  { route: 'cron/runner-watchdog', method: 'GET', refused: [401], load: () => import('../cron/runner-watchdog/route') },
++  { route: 'cron/send-scheduled-campaigns', method: 'GET', refused: [401], load: () => import('../cron/send-scheduled-campaigns/route') },
++  { route: 'cron/weekly-brief', method: 'GET', refused: [401], load: () => import('../cron/weekly-brief/route') },
++  { route: 'setup/webhook', method: 'GET', refused: [403], load: () => import('../setup/webhook/route') },
++  { route: 'alerts/supabase', method: 'POST', refused: [401, 403], load: () => import('../alerts/supabase/route') },
++  { route: 'telegram-webhook', method: 'POST', refused: [403], load: () => import('../telegram-webhook/route') },
++  { route: 'revenuecat-webhook', method: 'POST', refused: [200], load: () => import('../revenuecat-webhook/route') },
++]
++
++describe('secret-gated routes refuse a request with no secret', () => {
++  beforeEach(() => {
++    vi.clearAllMocks()
++    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://db.test')
++    vi.stubEnv('SUPABASE_SECRET_KEY', 'service-key')
++  })
++
++  it.each(CASES)('$route $method', async ({ route, method, refused, load }) => {
++    const mod = await load()
++    const handler = mod[method]
++    expect(handler, `${route} exports ${method}`).toBeTypeOf('function')
++    const req = new NextRequest(`https://hq.test/api/${route}`, {
++      method,
++      ...(method === 'POST' ? { body: '{}', headers: { 'content-type': 'application/json' } } : {}),
++    })
++    const res = await handler(req)
++    expect(refused, `${route} answered ${res.status}`).toContain(res.status)
++    expect(createAdminClient).not.toHaveBeenCalled()
++  })
++})
+diff --git a/hq/src/app/api/support/[id]/route.ts b/hq/src/app/api/support/[id]/route.ts
+index a23c834c7c..902ec1cdae 100644
+--- a/hq/src/app/api/support/[id]/route.ts
++++ b/hq/src/app/api/support/[id]/route.ts
+@@ -25,6 +25,8 @@ export async function PATCH(
+       resolved_at: new Date().toISOString(),
+     })
+     .eq('id', id)
++    // Resolve once: a second PATCH must not move resolved_at.
++    .neq('status', 'resolved')
+     .select('id, status, resolved_at')
+     .maybeSingle()
+ 
+@@ -34,7 +36,7 @@ export async function PATCH(
+   }
+ 
+   if (!data) {
+-    return NextResponse.json({ error: 'Ticket not found' }, { status: 404 })
++    return NextResponse.json({ error: 'Ticket not found or already resolved' }, { status: 409 })
+   }
+ 
+   return NextResponse.json({ success: true, ticket: data })
+diff --git a/hq/src/app/api/telegram-webhook/route.ts b/hq/src/app/api/telegram-webhook/route.ts
+index faf9fae563..d0bc02a81e 100644
+--- a/hq/src/app/api/telegram-webhook/route.ts
++++ b/hq/src/app/api/telegram-webhook/route.ts
+@@ -33,7 +33,14 @@ export async function POST(req: NextRequest): Promise<Response> {
+       .filter(Boolean)
+   )
+ 
+-  const body = await req.json() as TelegramUpdate
++  // A malformed body from a secret holder is dropped with 200, like the other
++  // webhooks: a 500 makes Telegram retry the same bad payload every 5s.
++  let body: TelegramUpdate
++  try {
++    body = await req.json() as TelegramUpdate
++  } catch {
++    return new Response('ok', { status: 200 })
++  }
+ 
+   // Respond 200 immediately — Telegram retries after 5s if we don't.
+   // after() keeps the function alive until processUpdate ends; a bare void promise can be frozen.
+diff --git a/hq/src/lib/secrets/__tests__/secrets.test.ts b/hq/src/lib/secrets/__tests__/secrets.test.ts
+index da72746b5f..6594449031 100644
+--- a/hq/src/lib/secrets/__tests__/secrets.test.ts
++++ b/hq/src/lib/secrets/__tests__/secrets.test.ts
+@@ -33,4 +33,18 @@ describe('getSecrets', () => {
+     await getSecrets()
+     expect(rpc).toHaveBeenCalledTimes(1)
+   })
++
++  it('reads Vault again after the cache window, so a rotated secret takes effect', async () => {
++    vi.useFakeTimers()
++    try {
++      const rpc = mockRpc({ data: { hq_cron_secret: 'x' }, error: null })
++      const { getSecrets } = await import('../index')
++      await getSecrets()
++      vi.advanceTimersByTime(5 * 60 * 1000 + 1)
++      await getSecrets()
++      expect(rpc).toHaveBeenCalledTimes(2)
++    } finally {
++      vi.useRealTimers()
++    }
++  })
+ })
+diff --git a/hq/src/lib/secrets/index.ts b/hq/src/lib/secrets/index.ts
+index 31cadb3faf..4354c399fa 100644
+--- a/hq/src/lib/secrets/index.ts
++++ b/hq/src/lib/secrets/index.ts
+@@ -41,6 +41,10 @@ export interface HQSecrets {
+ }
+ 
+ let cache: HQSecrets | null = null
++let cachedAt = 0
++// A rotated Vault secret (hq_cron_secret, the RevenueCat header) takes effect on
++// a warm instance within this window; before, the cache never expired.
++const CACHE_TTL_MS = 5 * 60 * 1000
+ 
+ // Secrets that must be non-empty in production. An empty cronSecret allows any
+ // request to bypass Vercel cron authentication.
+@@ -57,7 +61,7 @@ const REQUIRED_IN_PROD: (keyof HQSecrets)[] = [
+ ]
+ 
+ export async function getSecrets(): Promise<HQSecrets> {
+-  if (cache) return cache
++  if (cache && Date.now() - cachedAt < CACHE_TTL_MS) return cache
+ 
+   const adminClient = createAdminClient()
+   const { data, error } = await adminClient.rpc('get_hq_secrets') as {
+@@ -115,6 +119,9 @@ export async function getSecrets(): Promise<HQSecrets> {
+     }
+   }
+ 
+-  if (!error) cache = secrets
++  if (!error) {
++    cache = secrets
++    cachedAt = Date.now()
++  }
+   return secrets
+ }
+diff --git a/scripts/ci/check-aasa.sh b/scripts/ci/check-aasa.sh
+index d843b2841b..ad218cd901 100755
+--- a/scripts/ci/check-aasa.sh
++++ b/scripts/ci/check-aasa.sh
+@@ -86,7 +86,7 @@ check_aasa_blob() {
+   fi
+ 
+   # 2. Must declare the correct appID.
+-  if ! printf '%s' "$blob" | grep -q "$EXPECTED_APPID"; then
++  if ! grep -q "$EXPECTED_APPID" <<<"$blob"; then
+     ci_fail "$label: missing expected appID $EXPECTED_APPID"
+     failures=$((failures + 1))
+   fi
+@@ -94,7 +94,7 @@ check_aasa_blob() {
+   # 3. Must NOT contain any forbidden (wrong team / old bundle) token.
+   local bad
+   for bad in "${FORBIDDEN[@]}"; do
+-    if printf '%s' "$blob" | grep -q "$bad"; then
++    if grep -q "$bad" <<<"$blob"; then
+       ci_fail "$label: contains forbidden token '$bad' (wrong team or pre-rename bundle)"
+       failures=$((failures + 1))
+     fi
+diff --git a/scripts/ci/check-dead-branch-refs.sh b/scripts/ci/check-dead-branch-refs.sh
+index ec065d44c7..9cd2ae861d 100755
+--- a/scripts/ci/check-dead-branch-refs.sh
++++ b/scripts/ci/check-dead-branch-refs.sh
+@@ -30,9 +30,9 @@ set -euo pipefail
+ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+ 
+-# Branches this repo actually keeps. `staging` is aspirational but referenced by
+-# existing filters; it is allowed so the gate does not fight them.
+-LIVE_BRANCHES="dev staging"
++# Branches this repo actually keeps (`git ls-remote --heads origin`, 2026-10-22:
++# `dev` and `main`). `staging` never existed and its filter arms are gone.
++LIVE_BRANCHES="dev main"
+ 
+ # Where a dead ref actually hurts: executable paths and the workflow doc that
+ # tells a human what to type.
+diff --git a/scripts/ops/db_backup.sh b/scripts/ops/db_backup.sh
+index a300786eeb..d8767f89cb 100755
+--- a/scripts/ops/db_backup.sh
++++ b/scripts/ops/db_backup.sh
+@@ -45,12 +45,15 @@ if [ "$(wc -c < "$WORK/schema.sql")" -lt 1000 ]; then
+   echo "::error::schema.sql is under 1000 bytes"
+   exit 1
+ fi
+-copies="$(grep -c '^COPY ' "$WORK/data.sql" || true)"
+-if [ "$copies" -lt 1 ]; then
+-  echo "::error::data.sql has no COPY statement"
++# `--use-copy` writes one `COPY ... FROM stdin;` header per table even when the
++# table is empty, so the header count says nothing. Count the data lines between
++# each header and its `\.` terminator.
++rows="$(awk '/^COPY .* FROM stdin;$/ {in_copy=1; next} /^\\\.$/ {in_copy=0; next} in_copy {n++} END {print n+0}' "$WORK/data.sql")"
++if [ "$rows" -lt 1 ]; then
++  echo "::error::data.sql has COPY headers but no data rows"
+   exit 1
+ fi
+-echo "dump: $copies table(s) with data"
++echo "dump: $rows data row(s)"
+ 
+ ARCHIVE="$WORK/shelfie-db-$STAMP.tar.gz"
+ tar -czf "$ARCHIVE" -C "$WORK" roles.sql schema.sql data.sql
+diff --git a/website/src/app/api/waitlist/upload-url/route.ts b/website/src/app/api/waitlist/upload-url/route.ts
+index da580b90d4..048a3df1d1 100644
+--- a/website/src/app/api/waitlist/upload-url/route.ts
++++ b/website/src/app/api/waitlist/upload-url/route.ts
+@@ -17,11 +17,15 @@ interface UploadUrlRequestBody {
+ 
+ export async function POST(request: NextRequest) {
+   // This endpoint mints service-role signed upload URLs with no auth — the
+-  // rate limit is the only thing standing between a loop and a full bucket.
++  // rate limit is the only thing standing between a loop and a full bucket,
++  // so it fails closed (503) when the limiter itself cannot run, like checkout.
++  // `createSignedUploadUrl` cannot bind the mime type or size checked below;
++  // the bucket's own limits are the only guard on the object itself.
+   const limited = await enforceRateLimit(request, {
+     name: 'waitlist-upload-url',
+     max: 10,
+     windowSeconds: 300,
++    failClosed: true,
+   });
+   if (limited) return limited;
+ 

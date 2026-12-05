@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -157,6 +158,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         except Exception as e:  # the ledger keeps the start line: the call counts at its cap
             print(f"ERROR {run_id}: {e}", flush=True)
             return
+        finally:  # keep the agent's output and diff, not the clone (shelfie is 1.2 GB)
+            for big in ("tree", "origin.git"):
+                shutil.rmtree(work / big, ignore_errors=True)
         text = " ".join(
             str(x) for x in (raw.get("result"), raw.get("subtype"), raw.get("api_error_status"))
         )
@@ -204,7 +208,7 @@ def cmd_report(args: argparse.Namespace) -> int:
         for r in rows
     ]
     manifest = json.loads((Path(args.cases) / "manifest.json").read_text())
-    kinds = {r["id"]: r["kind"] for r in manifest["cases"]}
+    kinds = {r["id"]: r.get("kind", "") for r in manifest["cases"]}
     controls = [r for r in runs if kinds.get(r.case) == "control"]
     cases = [r for r in runs if kinds.get(r.case) != "control"]
     base = reproduced(cases)

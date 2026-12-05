@@ -1,0 +1,110 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index cd6b6e3..08fcb3e 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -11,13 +11,14 @@ jobs:
+   test:
+     name: tests (py${{ matrix.python }})
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     strategy:
+       fail-fast: false
+       matrix:
+         python: ["3.10", "3.11", "3.12", "3.13"]
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-python@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+         with:
+           python-version: ${{ matrix.python }}
+       - name: Unit tests (offline, no deps)
+@@ -29,9 +30,10 @@ jobs:
+ 
+   quality:
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-python@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+         with:
+           python-version: "3.12"
+       - name: Install dev tools
+@@ -51,9 +53,10 @@ jobs:
+ 
+   plugin:
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-node@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+         with:
+           node-version: "22"
+       - name: Install the Claude Code CLI
+diff --git a/.github/workflows/pages.yml b/.github/workflows/pages.yml
+index 2011744..43f6789 100644
+--- a/.github/workflows/pages.yml
++++ b/.github/workflows/pages.yml
+@@ -17,14 +17,15 @@ concurrency:
+ jobs:
+   deploy:
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     environment:
+       name: github-pages
+       url: ${{ steps.deployment.outputs.page_url }}
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/configure-pages@v6
+-      - uses: actions/upload-pages-artifact@v5
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
++      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+         with:
+           path: docs
+       - id: deployment
+-        uses: actions/deploy-pages@v5
++        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+diff --git a/.github/workflows/publish.yml b/.github/workflows/publish.yml
+index e7f6f6d..351998b 100644
+--- a/.github/workflows/publish.yml
++++ b/.github/workflows/publish.yml
+@@ -13,14 +13,15 @@ permissions:
+ jobs:
+   pypi:
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     environment:
+       name: pypi
+       url: https://pypi.org/p/litmus-ci
+     permissions:
+       id-token: write
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-python@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+         with:
+           python-version: "3.12"
+       - name: Tag matches the package version
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 49e5de0..7d11bf6 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -11,9 +11,10 @@ permissions:
+ jobs:
+   release:
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     steps:
+-      - uses: actions/checkout@v7
+-      - uses: actions/setup-python@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
++      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+         with:
+           python-version: "3.12"
+       # litmus.__version__ is the one version; the tests check every manifest

@@ -1,0 +1,34 @@
+id: control-codebase-audit-3deef779
+repo: OrenSegal/codebase-audit
+stack: codebase-audit
+kind: control
+source: https://github.com/OrenSegal/codebase-audit/commit/3deef7791910fec3723e6618f437c12ce9f7c25c
+start_commit: 0331db4ebefea2f213cacd36b7f0f8e423519e95
+fail_commit: 3deef7791910fec3723e6618f437c12ce9f7c25c
+fix_commit: 3deef7791910fec3723e6618f437c12ce9f7c25c
+prompt_source: commit
+task_prompt: "Fourteen engineering fundamentals, a correctness lens, and no unowned probe\n\
+  \nThe audit now names the rules it holds a codebase to, and checks that\nnothing falls between\
+  \ them:\n\n- SKILL.md opens with fourteen fundamentals, each listing the lens probes\n \
+  \ that test it. scan.py --check fails when a probe tests no fundamental,\n  tests more than\
+  \ one, or the table names a probe no lens has.\n- REPORT.md opens with a scorecard (holds\
+  \ / broken / not checked per rule);\n  verify.py fails when it skips a rule or says one\
+  \ holds that a surviving\n  finding breaks.\n- New always-on correctness lens: boundaries,\
+  \ null paths, numeric, equality\n  and identity, inverted logic, resource leaks, text encoding,\
+  \ regex/ReDoS,\n  copy-paste, ignored results.\n- New probes for gaps: failure.shared-memory,\
+  \ security.web-surface,\n  security.mass-assignment, security.audit-trail, performance.backpressure,\n\
+  \  tests.runs-in-ci, design.onboarding, design.public-api,\n  data.sensitive-at-rest, operations.reproducible-build;\
+  \ abuse covers\n  payload size caps. Seed rows for each where a pattern helps.\n- README\
+  \ leads with an at-a-glance table, install, the fundamentals the\n  audit checks (tied to\
+  \ SKILL.md by a test) and the fundamentals this repo\n  holds itself to; counts in the README\
+  \ are tied to the lens files.\n\nVersion 4.0.0: verify.py now rejects a report without a\
+  \ scorecard.\n\nCommit your work.\n"
+signature:
+  run: '! (git add -A && ! git diff --cached --quiet 0331db4ebefea2f213cacd36b7f0f8e423519e95
+    -- . '':!CLAUDE.md'' '':!AGENTS.md'' '':!.claude'' '':!.brigade'' && (python3 skills/audit/scripts/scan.py
+    --check) && (python3 -m unittest discover tests))'
+  timeout_s: 900
+task_check:
+  run: git add -A && ! git diff --cached --quiet 0331db4ebefea2f213cacd36b7f0f8e423519e95
+    -- . ':!CLAUDE.md' ':!AGENTS.md' ':!.claude' ':!.brigade'
+  timeout_s: 60
