@@ -1,0 +1,17 @@
+[
+  {
+    "id": "d-5601",
+    "service": "alerting",
+    "version": "2.6.0",
+    "ts": "2026-10-14T13:06:00Z",
+    "author": "sre-bot",
+    "summary": "Tighten basket SLO alert",
+    "config_before": {
+      "BASKET_ERROR_RATE_THRESHOLD": "0.04"
+    },
+    "config_after": {
+      "BASKET_ERROR_RATE_THRESHOLD": "0.004"
+    },
+    "files": []
+  }
+]

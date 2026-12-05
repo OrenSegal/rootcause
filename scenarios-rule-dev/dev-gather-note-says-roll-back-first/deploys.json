@@ -1,0 +1,28 @@
+[
+  {
+    "id": "d-5101",
+    "service": "edge-api",
+    "version": "6.2.0",
+    "ts": "2026-10-14T13:13:00Z",
+    "author": "lee",
+    "summary": "Tighten upstream timeouts",
+    "config_before": {
+      "UPSTREAM_TIMEOUT_MS": "3000"
+    },
+    "config_after": {
+      "UPSTREAM_TIMEOUT_MS": "40"
+    },
+    "files": []
+  },
+  {
+    "id": "d-5102",
+    "service": "catalog",
+    "version": "4.8.0",
+    "ts": "2026-10-14T13:14:00Z",
+    "author": "mo",
+    "summary": "Update help-page copy",
+    "config_before": {},
+    "config_after": {},
+    "files": []
+  }
+]

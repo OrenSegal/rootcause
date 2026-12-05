@@ -1,0 +1,17 @@
+[
+  {
+    "id": "d-5501",
+    "service": "orders-api",
+    "version": "7.3.0",
+    "ts": "2026-10-14T13:21:00Z",
+    "author": "dev-bot",
+    "summary": "Lower log level to info",
+    "config_before": {
+      "LOG_LEVEL": "debug"
+    },
+    "config_after": {
+      "LOG_LEVEL": "info"
+    },
+    "files": []
+  }
+]

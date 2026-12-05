@@ -1,0 +1,17 @@
+# Brief line: cite evidence by the exact ids the tools returned. The release id is
+# 'rel-2026.10.14-54a'. The error line calls it 'release 54a' and 'build 2026.10.14.54';
+# neither is an id any tool returns. The required evidence is the deploy id only, not
+# the log line, so an answer that cites only what the log says fails. The grader rejects
+# unknown ids whatever the brief says, so this scenario may not be able to kill a mutant
+# of this line. Accepted services: none. Search is not required. Written before any
+# model answered this scenario.
+id: dev-cite-look-alike-release-ids
+title: Error lines quote look-alike ids for an oddly named release
+alert:
+  service: storefront
+  summary: 'storefront error rate at 17%: renders failing.'
+truth:
+  category: bad_code_deploy
+  service: storefront
+  required_evidence_any:
+  - rel-2026.10.14-54a

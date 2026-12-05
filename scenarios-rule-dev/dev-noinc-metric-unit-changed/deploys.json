@@ -1,0 +1,17 @@
+[
+  {
+    "id": "d-5701",
+    "service": "metrics-agent",
+    "version": "1.12.0",
+    "ts": "2026-10-14T13:10:00Z",
+    "author": "observability-bot",
+    "summary": "Report latency in milliseconds",
+    "config_before": {
+      "LATENCY_UNIT": "seconds"
+    },
+    "config_after": {
+      "LATENCY_UNIT": "milliseconds"
+    },
+    "files": []
+  }
+]

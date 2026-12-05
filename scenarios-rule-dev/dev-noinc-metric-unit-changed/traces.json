@@ -1,0 +1,62 @@
+[
+  {
+    "span_id": "sp-570",
+    "trace_id": "tr-570",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:02:00Z",
+    "duration_ms": 176.0,
+    "status": "ok"
+  },
+  {
+    "span_id": "sp-571",
+    "trace_id": "tr-571",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:08:00Z",
+    "duration_ms": 177.0,
+    "status": "ok"
+  },
+  {
+    "span_id": "sp-572",
+    "trace_id": "tr-572",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:14:00Z",
+    "duration_ms": 178.0,
+    "status": "ok"
+  },
+  {
+    "span_id": "sp-573",
+    "trace_id": "tr-573",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:20:00Z",
+    "duration_ms": 179.0,
+    "status": "ok"
+  },
+  {
+    "span_id": "sp-574",
+    "trace_id": "tr-574",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:26:00Z",
+    "duration_ms": 180.0,
+    "status": "ok"
+  },
+  {
+    "span_id": "sp-575",
+    "trace_id": "tr-575",
+    "parent_id": null,
+    "service": "feed",
+    "name": "GET /v1/feed",
+    "start": "2026-10-14T13:32:00Z",
+    "duration_ms": 181.0,
+    "status": "ok"
+  }
+]

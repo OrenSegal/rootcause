@@ -24,6 +24,13 @@ CASES = discover(SCENARIOS)
 EXTERNAL = SCENARIOS.parent / "scenarios-external"
 EXTERNAL_AUTHORING = SCENARIOS.parent / "scripts" / "author_external.py"
 EXTERNAL_CASES = discover(EXTERNAL)
+# The second rule suite (results/litmus/2026-12-05-loop-prereg.md): a dev copy used to
+# change the design and a scored copy frozen before its one run. Own directories, so no
+# suite-level test or sweep over scenarios/ picks them up.
+RULE_AUTHORING = SCENARIOS.parent / "scripts" / "author_rule_scenarios.py"
+RULE_DEV = SCENARIOS.parent / "scenarios-rule-dev"
+RULE_V2 = SCENARIOS.parent / "scenarios-rule-v2"
+RULE_CASES = discover(RULE_DEV) + (discover(RULE_V2) if RULE_V2.exists() else [])
 
 
 def _authoring_module(path: Path = AUTHORING):
@@ -34,7 +41,7 @@ def _authoring_module(path: Path = AUTHORING):
     return module
 
 
-@pytest.mark.parametrize("path", CASES + EXTERNAL_CASES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", CASES + EXTERNAL_CASES + RULE_CASES, ids=lambda p: p.name)
 def test_truth_cites_evidence_that_exists(path: Path):
     assert load_case(path).unknown_truth_evidence() == []
 
@@ -58,12 +65,21 @@ def test_external_set_is_five_to_ten_cases():
 
 
 @pytest.mark.parametrize(
-    ("root", "script"),
-    [(SCENARIOS, AUTHORING), (EXTERNAL, EXTERNAL_AUTHORING)],
-    ids=["main", "external"],
+    ("root", "script", "attr"),
+    [
+        (SCENARIOS, AUTHORING, "SCENARIOS"),
+        (EXTERNAL, EXTERNAL_AUTHORING, "SCENARIOS"),
+        (RULE_DEV, RULE_AUTHORING, "DEV_SCENARIOS"),
+        (RULE_V2, RULE_AUTHORING, "V2_SCENARIOS"),
+    ],
+    ids=["main", "external", "rule-dev", "rule-v2"],
 )
-def test_committed_fixtures_match_the_authoring_script(tmp_path: Path, root: Path, script: Path):
-    authored = _authoring_module(script).SCENARIOS
+def test_committed_fixtures_match_the_authoring_script(
+    tmp_path: Path, root: Path, script: Path, attr: str
+):
+    authored = getattr(_authoring_module(script), attr)
+    committed_ids = {p.name for p in discover(root)} if root.exists() else set()
+    assert {b.id for b in authored} <= committed_ids
     for builder in authored:
         builder.write(tmp_path)
         committed, fresh = root / builder.id, tmp_path / builder.id
@@ -119,7 +135,7 @@ def _graded(
     ).passed  # fmt: skip
 
 
-@pytest.mark.parametrize("path", CASES + EXTERNAL_CASES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", CASES + EXTERNAL_CASES + RULE_CASES, ids=lambda p: p.name)
 def test_the_grader_passes_the_oracle_and_fails_the_null_and_a_confident_wrong_answer(path):
     """Harness check: an answer built from the truth must pass, no answer must fail,
     and the right service and evidence under the wrong category must fail too."""

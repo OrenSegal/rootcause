@@ -58,3 +58,59 @@ def verdicts(
             name=name, verdict=verdict, killed_by=killed_by, runs=len(rows), errors=len(errs)
         )
     return out
+
+
+class ScenarioKill(BaseModel):
+    """One mutant on one scenario under a k-of-n rule: how many scored runs failed."""
+
+    mutant: str
+    scenario_id: str
+    runs: int
+    failures: int
+    errors: int
+    stable: bool
+    killed: bool
+
+
+def kills_k_of_n(
+    baseline: Sequence[Row],
+    mutants: Sequence[Row],
+    names: Sequence[str],
+    *,
+    min_failures: int = 2,
+    min_baseline_runs: int = 3,
+) -> list[ScenarioKill]:
+    """The k-of-n kill rule of the 2026-12-05 pre-registration. A scenario is stable when
+    the baseline has at least `min_baseline_runs` scored runs on it and passed all of
+    them. A mutant is killed on a stable scenario when at least `min_failures` of its
+    scored runs there failed. Harness errors are counted apart and are never failures."""
+    by_scenario: dict[str, list[bool]] = defaultdict(list)
+    for r in baseline:
+        if r.grade.status == "scored":
+            by_scenario[r.scenario_id].append(r.grade.passed)
+    stable = {
+        sid
+        for sid, results in by_scenario.items()
+        if len(results) >= min_baseline_runs and all(results)
+    }
+    scenarios = sorted({r.scenario_id for r in mutants} | set(by_scenario))
+    out = []
+    for name in names:
+        for sid in scenarios:
+            rows = [r for r in mutants if r.config == name and r.scenario_id == sid]
+            scored = [r for r in rows if r.grade.status == "scored"]
+            if not rows:
+                continue
+            failures = sum(not r.grade.passed for r in scored)
+            out.append(
+                ScenarioKill(
+                    mutant=name,
+                    scenario_id=sid,
+                    runs=len(scored),
+                    failures=failures,
+                    errors=len(rows) - len(scored),
+                    stable=sid in stable,
+                    killed=sid in stable and failures >= min_failures,
+                )
+            )
+    return out
