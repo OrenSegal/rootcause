@@ -10,6 +10,7 @@ from typing import Annotated
 
 import typer
 
+from rootcause.application.agreement import report_markdown as agreement_markdown
 from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
@@ -27,6 +28,7 @@ from rootcause.composition import (
     QueryKind,
     Retrieval,
     TraceExporter,
+    agreement_report,
     compare,
     configure_tracing,
     discover,
@@ -688,3 +690,74 @@ def monitor_promote_cmd(
     except ValueError as e:
         raise typer.BadParameter(str(e)) from e
     typer.echo(done.model_dump_json(indent=2))
+
+
+@app.command("agreement")
+def agreement_cmd(
+    offline: Annotated[
+        list[str],
+        typer.Option(
+            help="SWEEP_DIR:CONFIG[=PROVIDER], repeatable. PROVIDER is the name the ledger "
+            "records for this configuration; default CONFIG."
+        ),
+    ],
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    bench: Annotated[Path, typer.Option(help="The versioned benchmark.")] = Path("benchmarks/ci"),
+    frozen_at: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="VERSION=DATE (ISO, UTC when no offset), repeatable. Default: the commit "
+            "date of the version's manifest."
+        ),
+    ] = None,
+    window_days: Annotated[int, typer.Option(min=1)] = 7,
+    min_labels: Annotated[
+        int, typer.Option(min=1, help="Labels a window needs to count as usable.")
+    ] = 20,
+    min_windows: Annotated[
+        int, typer.Option(min=3, help="Usable windows a half-life fit needs.")
+    ] = 4,
+    effect: Annotated[
+        float | None,
+        typer.Option(
+            min=0.001,
+            max=1.0,
+            help="The gap (fraction) the half-life is defined at. Default: the distance "
+            "from the offline rate to the edge of its 95% interval.",
+        ),
+    ] = None,
+    md: Annotated[Path | None, typer.Option(help="Also write the markdown here.")] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
+) -> None:
+    """How fast does a frozen benchmark stop predicting production? Per window: live
+    accuracy with a Wilson interval beside the offline pass rate of the version current
+    then, the gap, Kendall tau between configurations, and the half-life since the
+    freeze. Says "not enough data", with the labels it needs, rather than fit too few."""
+    frozen: dict[int, datetime] = {}
+    for item in frozen_at or []:
+        version, sep, date = item.partition("=")
+        try:
+            when = datetime.fromisoformat(date)
+            frozen[int(version)] = when if when.tzinfo else when.replace(tzinfo=UTC)
+        except ValueError as e:
+            raise typer.BadParameter(f"{item!r}: need VERSION=ISO-DATE") from e
+        if not sep:
+            raise typer.BadParameter(f"{item!r}: need VERSION=ISO-DATE")
+    try:
+        report = agreement_report(
+            ledger,
+            offline,
+            now=datetime.now(UTC),
+            bench=bench,
+            frozen=frozen,
+            window_days=window_days,
+            min_labels=min_labels,
+            min_windows=min_windows,
+            effect=effect,
+        )
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    body = agreement_markdown(report)
+    if md:
+        md.write_text(body)
+    typer.echo(report.model_dump_json(indent=2) if json_out else body)

@@ -22,7 +22,7 @@ from rootcause.application.monitor import (
     key,
     sampled,
 )
-from rootcause.domain.scenario import TruthClass
+from rootcause.domain.scenario import TruthClass, same_answer
 
 # --- 1. The review queue ----------------------------------------------------------------
 
@@ -47,18 +47,6 @@ class QueueItem(BaseModel):
     label_class: TruthClass | None  # None: no label yet, or the label rules dropped it
     label_commit: str | None
     label_reason: str  # the label rule's reason, "pending" when there is no label row
-
-
-def _same_answer(
-    cls_a: TruthClass | None, commit_a: str | None, cls_b: TruthClass | None, commit_b: str | None
-) -> bool:
-    if cls_a != cls_b:
-        return False
-    if cls_a != "change":
-        return True
-    a, b = commit_a or "", commit_b or ""
-    n = min(len(a), len(b))
-    return n >= 7 and a[:n] == b[:n]
 
 
 def rules_answer(
@@ -101,7 +89,7 @@ def queue(
         if v.provider != rules_provider:
             r_cls, r_commit = rules_answer(s, rules_rows)
             answered = v.truth_class is not None and r_cls is not None
-            if answered and not _same_answer(v.truth_class, v.commit, r_cls, r_commit):
+            if answered and not same_answer(v.truth_class, v.commit, r_cls, r_commit):
                 reasons.append("disagrees with rules")
         if (
             not reasons

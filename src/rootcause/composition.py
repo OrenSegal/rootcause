@@ -46,6 +46,9 @@ from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
+from rootcause.application.agreement import AgreementReport, OfflineScore, offline_score
+from rootcause.application.agreement import evaluate as evaluate_agreement
+from rootcause.application.agreement import outcomes as live_outcomes
 from rootcause.application.approval import StaticApproval
 from rootcause.application.budget import Budget
 from rootcause.application.diff import RunRecord
@@ -1081,3 +1084,41 @@ def monitor_promote(
 def grader_check_dir(scenarios: Path) -> GraderCheck:
     """Mutation-test the class grader on every case under `scenarios`."""
     return check_grader([load_case(p) for p in discover(scenarios)])
+
+
+# --- Offline-online agreement (docs/agreement.md) ----------------------------------------
+
+
+def read_offline(source: str, bench: Path = BENCH_CI) -> OfflineScore:
+    """SWEEP_DIR:CONFIG[=PROVIDER]. PROVIDER is the name the monitor ledger records for this
+    configuration (`rules`, `claude-code:MODEL:EFFORT`); it defaults to CONFIG. The version
+    is the first frozen version that holds every case the sweep scored."""
+    folder, _, tail = source.rpartition(":")
+    config, _, provider = tail.partition("=")
+    records = read_results(f"{folder}:{config}")
+    runs: dict[str, list[bool]] = {}
+    for r in records:
+        if not r.error:
+            runs.setdefault(r.case, []).append(r.passed)
+    version = bv.version_of(bench, runs)
+    return offline_score(config, provider or config, version, f"{folder}:{config}", runs)
+
+
+def agreement_report(
+    ledger: Path,
+    offline: list[str],
+    *,
+    now: datetime,
+    bench: Path = BENCH_CI,
+    frozen: dict[int, datetime] | None = None,
+    **params: Any,
+) -> AgreementReport:
+    """Read the ledger and the sweeps, date each version, and compare. A version with no
+    date in `frozen` takes the commit date of its manifest."""
+    scores = [read_offline(s, bench) for s in offline]
+    dates = dict(frozen or {})
+    for v in sorted({s.version for s in scores} - set(dates)):
+        dates[v] = bv.frozen_at(bench, v)
+    verdicts, labels = ledger_io.read(ledger)
+    live = live_outcomes(verdicts, labels, ledger_io.read_reviews(ledger))
+    return evaluate_agreement(live, scores, dates, now=now, **params)

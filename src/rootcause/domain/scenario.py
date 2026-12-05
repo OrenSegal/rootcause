@@ -29,6 +29,21 @@ def category_class(category: Category) -> TruthClass:
     return "change" if category in CHANGE_CATEGORIES else "not_change"
 
 
+def same_answer(
+    cls_a: TruthClass | None, commit_a: str | None, cls_b: TruthClass | None, commit_b: str | None
+) -> bool:
+    """Two class-graded answers agree: the same class and, for "change", the same commit.
+    Commits match on their common prefix of 7 or more characters, so a short sha and a
+    full sha of one commit agree."""
+    if cls_a != cls_b:
+        return False
+    if cls_a != "change":
+        return True
+    a, b = commit_a or "", commit_b or ""
+    n = min(len(a), len(b))
+    return n >= 7 and a[:n] == b[:n]
+
+
 class Alert(BaseModel):
     """The page that starts an investigation. `render` is the only definition of
     the text an investigator receives, and `parse` reads it back."""
