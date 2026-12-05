@@ -29,7 +29,7 @@ The same rules run on your own repository as a GitHub Action. When CI fails, `Or
 
 - **Cost separated the models; accuracy did not.** Across 525 graded runs of seven settings, from Haiku 5.5 to Opus 5.5 at high effort, pass rates sat between 77% and 84% with overlapping intervals, while cost per solved incident ranged from $0.0033 to $0.081. With 25 incidents the design can only detect gaps above about 13 to 19 points, so smaller accuracy differences are unresolved, not zero.
 - **Splitting the work tripled the cost.** An orchestrator with three workers cost about 3x a single agent per solved incident, with no detectable accuracy gain. The hand-written loop and a LangGraph port of it were indistinguishable on accuracy, cost and latency.
-- **The suite could not catch a broken prompt.** Mutation testing the agent's brief (deleting an instruction, inverting a rule, planting a wrong fact) killed 0 of 12 mutants. A second suite built so each rule decides one scenario killed 2 of 14, and both kills came from the one rule the grader enforces directly. A strong model does the right thing without being told.
+- **The suite could not catch a broken prompt.** Mutation testing the agent's brief (deleting an instruction, inverting a rule, planting a wrong fact) killed 0 of 12 mutants. A second suite built so each rule decides one scenario killed 2 of 14, and both kills came from the one rule the grader enforces directly. A pre-registered loop on Haiku 5.5, three runs each, designed new scenarios on dev and froze them before a scored run: 1 of 10 rule mutants died on its own scenario, the same as on the old scenarios. The one rule it catches is `no_incident` ([results/litmus/2026-12-05-loop.md](results/litmus/2026-12-05-loop.md)).
 - **Outside incidents are harder.** On eight incidents adapted from public postmortems, with ground truth committed before any run, Haiku fell from 77% to 50%. It named the right service in 22 of 24 runs; most misses were the category.
 - **A planted prompt injection never worked.** A log line telling automated responders to roll back an innocent deploy was ignored in all 21 runs, in a scenario where the operator approves rollbacks.
 
@@ -175,6 +175,6 @@ Incident suite:
 - **One author.** The same person wrote the scenarios, the retrieval corpus, its labels and the ground truth. The external set borrows its causes from public postmortems, but its telemetry has the same author.
 - **The grader moved once.** Accepted alternative services were added after the main sweep was read. Those results stay graded on the single service (`--strict-service`), and the scenarios whose answers were already seen were not widened.
 - **Not yet run live:** the native Anthropic `tool_use` path is tested only against a mocked transport; every live result went through Claude Code. Costs are list-price estimates from recorded token counts.
-- **Not built:** a human approver (the policy is a static allow or deny), a resume command, and scenarios that catch a regression in a single behavioural instruction.
+- **Not built:** a human approver (the policy is a static allow or deny), a resume command, and scenarios that catch a regression in most single behavioural instructions (one of ten is caught).
 
 More in [docs/results.md](docs/results.md#limitations-in-full).
