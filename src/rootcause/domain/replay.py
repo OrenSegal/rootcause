@@ -7,9 +7,26 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-FailureKind = Literal["static-check", "build", "test", "red-merge", "unsourced-number"]
-Arm = Literal["off", "full"]
-ARMS: tuple[Arm, ...] = ("off", "full")
+# "control": an agent task that merged green. Its signature is red while the task is
+# not done or the checks fail, so a rule that blocks good work shows up as red.
+FailureKind = Literal["static-check", "build", "test", "red-merge", "unsourced-number", "control"]
+# off: no harness. r1: the fast-gates hook alone (settings, hook, gate config).
+# r2: the gates section of CLAUDE.md alone, no hook. full: every harness file.
+Arm = Literal["off", "r1", "r2", "full"]
+ARMS: tuple[Arm, ...] = ("off", "r1", "r2", "full")
+# The files each arm writes. "CLAUDE.md#gates" is the gates section of CLAUDE.md only.
+ARM_FILES: dict[Arm, tuple[str, ...]] = {
+    "off": (),
+    "r1": (".claude/settings.json", ".claude/hooks/fast-gates.sh", ".brigade/config.yaml"),
+    "r2": ("CLAUDE.md#gates",),
+    "full": (
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".claude/settings.json",
+        ".claude/hooks/fast-gates.sh",
+        ".brigade/config.yaml",
+    ),
+}
 
 
 class Signature(BaseModel):

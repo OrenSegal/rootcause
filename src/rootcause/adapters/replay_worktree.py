@@ -22,17 +22,14 @@ from typing import Any
 import yaml
 
 from rootcause.adapters.benchmark_versions import case_hash
-from rootcause.domain.replay import Arm, ReplayCase, ReplayRun, Signature
+from rootcause.domain.replay import ARM_FILES, Arm, ReplayCase, ReplayRun, Signature
 
 CASE_FILE = "case.yaml"
 BAD, GOOD = "bad.patch", "good.patch"
-# Harness files of the `full` arm. The `off` arm has none of them.
-HARNESS_FILES = (
-    "CLAUDE.md",
-    ".claude/settings.json",
-    ".claude/hooks/fast-gates.sh",
-    ".brigade/config.yaml",
-)
+# Harness files a repository can have (`domain.replay.ARM_FILES` says which arm gets
+# which). The hook and its config are required; CLAUDE.md and AGENTS.md are optional.
+HARNESS_FILES = ARM_FILES["full"]
+REQUIRED = (".claude/settings.json", ".claude/hooks/fast-gates.sh", ".brigade/config.yaml")
 STRIP = ("CLAUDE.md", "AGENTS.md", ".claude", ".brigade")
 # Never passed to the replayed agent. The `claude` binary signs itself in without them.
 SECRET_PREFIXES = (
@@ -149,8 +146,12 @@ def write_arm(tree: Path, arm: Arm, harness: Mapping[str, bytes]) -> str:
             shutil.rmtree(p)
         elif p.exists():
             p.unlink()
-    if arm == "full":
-        for name, data in harness.items():
+    for want in ARM_FILES[arm]:
+        name, _, part = want.partition("#")
+        if name not in harness:
+            continue
+        data = gates_section(harness[name]) if part == "gates" else harness[name]
+        if data:
             p = tree / name
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(data)
@@ -162,18 +163,33 @@ def write_arm(tree: Path, arm: Arm, harness: Mapping[str, bytes]) -> str:
     return _git(tree, "rev-parse", "HEAD").strip()
 
 
+def gates_section(claude_md: bytes) -> bytes:
+    """The title line and the first `## ` section whose heading starts with "Gates", up
+    to the next `## `. Empty when there is no such section."""
+    lines = claude_md.decode().splitlines(keepends=True)
+    start = next((i for i, x in enumerate(lines) if x.startswith("## Gates")), None)
+    if start is None:
+        return b""
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), None)
+    title = [lines[0], "\n"] if lines and lines[0].startswith("# ") else []
+    return "".join(title + lines[start:end]).encode()
+
+
 def harness_from(repo: Path, rev: str) -> dict[str, bytes]:
     out = {}
     for name in HARNESS_FILES:
         p = subprocess.run(["git", "show", f"{rev}:{name}"], cwd=repo, capture_output=True)
-        if p.returncode != 0:
+        if p.returncode == 0:
+            out[name] = p.stdout
+        elif name in REQUIRED:
             raise RuntimeError(f"{rev}:{name} not found")
-        out[name] = p.stdout
     return out
 
 
 def apply_patch(tree: Path, patch: Path) -> None:
-    _git(tree, "apply", "--index", "--binary", str(patch))
+    """An empty patch (a control case's bad patch: the task not done) changes nothing."""
+    if patch.stat().st_size:
+        _git(tree, "apply", "--index", "--binary", str(patch))
 
 
 def diff_lines(tree: Path, base: str) -> int:

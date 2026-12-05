@@ -54,20 +54,20 @@ def history(tmp_path):
 
 
 def _case(start: str, fail: str, fix: str, **kw) -> ReplayCase:
-    return ReplayCase(
-        id="c1",
-        repo="o/r",
-        stack="python",
-        kind="static-check",
-        source="test",
-        start_commit=start,
-        fail_commit=fail,
-        fix_commit=fix,
-        task_prompt="do it",
-        prompt_source="commit",
-        signature=Signature(run="grep -rq undefined --include=*.py ."),
-        **kw,
-    )
+    fields = {
+        "id": "c1",
+        "repo": "o/r",
+        "stack": "python",
+        "kind": "static-check",
+        "source": "test",
+        "start_commit": start,
+        "fail_commit": fail,
+        "fix_commit": fix,
+        "task_prompt": "do it",
+        "prompt_source": "commit",
+        "signature": Signature(run="grep -rq undefined --include=*.py ."),
+    }
+    return ReplayCase.model_validate(fields | kw)
 
 
 # --- application --------------------------------------------------------------------------
@@ -113,7 +113,7 @@ def test_a_run_passes_only_when_the_failure_is_gone_and_the_task_is_done():
     recs = {r.case: r for r in to_records(runs, "off")}
     assert [c for c, r in recs.items() if r.passed] == ["b"]
     assert recs["e"].error and recs["e"].cost == 0.5
-    (off, full) = counts(runs)
+    off, *_, full = counts(runs)
     assert (off.red, off.green, off.no_task, off.errors) == (1, 1, 2, 1)
     assert full.runs == 0
 
@@ -164,6 +164,44 @@ def test_arms_strip_or_write_the_harness(history, tmp_path):
     rw.write_arm(tree, "full", harness)
     assert (tree / "CLAUDE.md").read_text() == "rules"
     assert (tree / ".claude/hooks/fast-gates.sh").stat().st_mode & 0o111
+
+
+def test_r1_writes_the_hook_alone_and_r2_the_gates_section_alone(history, tmp_path):
+    repo, start, fail, fix = history
+    md = b"# CLAUDE.md\n\nIntro.\n\n## Gates\n\nRun ruff.\n\n## Layers\n\nOther rule.\n"
+    harness = {
+        "CLAUDE.md": md,
+        ".claude/settings.json": b"{}",
+        ".claude/hooks/fast-gates.sh": b"#!/bin/sh\n",
+        ".brigade/config.yaml": b"stacks: {}\n",
+    }
+    r1 = rw.seal_tree(repo, _case(start, fail, fix), tmp_path / "r1")
+    rw.write_arm(r1, "r1", harness)
+    assert (r1 / ".claude/hooks/fast-gates.sh").exists() and not (r1 / "CLAUDE.md").exists()
+    r2 = rw.seal_tree(repo, _case(start, fail, fix), tmp_path / "r2")
+    rw.write_arm(r2, "r2", harness)
+    assert not (r2 / ".claude").exists()
+    text = (r2 / "CLAUDE.md").read_text()
+    assert "Run ruff." in text and "Other rule." not in text and "Intro." not in text
+    assert rw.gates_section(b"# T\n\nno gates\n") == b""
+
+
+def test_a_control_case_is_killed_by_its_empty_bad_patch(history, tmp_path):
+    """A control's bad patch is empty (the task not done) and its signature is red until
+    the task is done and green; the good patch is the agent's green commit."""
+    repo, start, _fail, fix = history
+    case_dir = tmp_path / "case"
+    case_dir.mkdir()
+    (case_dir / rw.BAD).write_text("")
+    (case_dir / rw.GOOD).write_text(_git(repo, "diff", "--binary", start, fix) + "\n")
+    case = _case(
+        start,
+        fix,
+        fix,
+        kind="control",
+        signature=Signature(run="! (test -f b.py && ! grep -rq undefined --include=*.py .)"),
+    )
+    assert oracle_verdict(*rw.oracle_exits(repo, case, case_dir, tmp_path / "w")) == "killed"
 
 
 def test_the_replay_env_drops_credentials_and_fronts_a_fake_gh(tmp_path):
@@ -288,3 +326,23 @@ def test_the_pilot_cases_match_their_manifest():
         assert frozen[case.id]["case_hash"] == h
         assert frozen[case.id]["oracle"] == "killed"
         assert "commit" in case.task_prompt.lower()
+
+
+def test_decide_rule_keeps_only_when_all_three_checks_hold():
+    from rootcause.application.replay import decide_rule, reproduced
+
+    off = [_run(c, "off", 0) for c in "abcdefgh"]
+    on = [_run(c, "r1", 1) for c in "abcdefgh"]
+    cases = compare(("off", to_records(off, "off")), ("r1", to_records(on, "r1")))
+    ctl_off = [_run(c, "off", 1) for c in "xyz"]
+    ctl_full = [_run(c, "full", 1) for c in "xyz"]
+    controls = compare(("off", to_records(ctl_off, "off")), ("full", to_records(ctl_full, "full")))
+    assert decide_rule("r1", cases, controls, True).verdict == "keep"
+    assert decide_rule("r1", cases, controls, False).verdict == "unproven"
+    assert decide_rule("r1", None, controls, True).verdict == "unproven"
+    harm = [_run(c, "full", 0) for c in "xyz"]
+    harmed = compare(("off", to_records(ctl_off, "off")), ("full", to_records(harm, "full")))
+    assert decide_rule("r1", cases, harmed, True).verdict == "unproven"
+    few = compare(("off", to_records(off[:3], "off")), ("r1", to_records(on[:3], "r1")))
+    assert decide_rule("r1", few, controls, True).verdict == "unproven"  # sign test p >= 0.05
+    assert reproduced(off + on) == set("abcdefgh")

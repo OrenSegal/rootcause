@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -43,7 +44,19 @@ from rootcause.domain.replay import ARMS, Arm, ReplayRun
 
 ROOT = Path(__file__).resolve().parent.parent
 PILOT = ROOT / "benchmarks" / "harness" / "pilot"
-MANIFEST = PILOT / "manifest.json"
+MANIFEST_FILE = "manifest.json"
+
+
+def repo_path(args: argparse.Namespace, repo: str) -> Path:
+    """This checkout for rootcause cases, else the clone under --clones."""
+    name = repo.split("/")[-1]
+    if name == ROOT.name:
+        return ROOT
+    if not args.clones:
+        sys.exit(f"{repo}: pass --clones DIR with a full-history clone named {name}")
+    return Path(args.clones) / name
+
+
 LEDGER_FILE, RUNS_FILE = "ledger.jsonl", "runs.jsonl"
 # The MVP plan in docs/harness-replay.md, section 8: 144 case runs + 72 control runs.
 MVP_RUNS, MVP_PARALLEL = 216, 4
@@ -62,26 +75,45 @@ def _append(path: Path, obj: dict) -> None:
 
 def cmd_oracle(args: argparse.Namespace) -> int:
     rows, ok = [], True
-    for case, case_dir, h in load_cases(PILOT):
+    cases_dir = Path(args.cases)
+    old = cases_dir / MANIFEST_FILE
+    kept = json.loads(old.read_text())["cases"] if old.exists() and args.case else []
+    for case, case_dir, h in load_cases(cases_dir):
+        if args.case and case.id not in args.case:
+            continue
+        t0 = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="replay-oracle-") as tmp:
-            bad, good = oracle_exits(ROOT, case, case_dir, Path(tmp))
+            bad, good = oracle_exits(repo_path(args, case.repo), case, case_dir, Path(tmp))
+        seconds = round(time.monotonic() - t0, 1)
         verdict = oracle_verdict(bad, good)
         ok &= verdict == "killed"
         rows.append(
-            {"id": case.id, "case_hash": h, "bad_exit": bad, "good_exit": good, "oracle": verdict}
+            {
+                "id": case.id,
+                "repo": case.repo,
+                "kind": case.kind,
+                "case_hash": h,
+                "bad_exit": bad,
+                "good_exit": good,
+                "oracle": verdict,
+                "oracle_s": seconds,  # two sealed trees and two signature runs
+            }
         )
-        print(f"{case.id:32} bad={bad} good={good} {verdict}")
+        print(f"{case.id:32} bad={bad} good={good} {verdict}", flush=True)
     version = subprocess.run([args.claude, "--version"], capture_output=True, text=True).stdout
-    MANIFEST.write_text(
+    (cases_dir / MANIFEST_FILE).write_text(
         json.dumps(
             {
-                "version": "pilot",
+                "version": cases_dir.name,
                 "model": args.model,
                 "claude_code": version.strip(),
                 "harness_rev": subprocess.run(
                     ["git", "rev-parse", args.harness_rev], cwd=ROOT, capture_output=True, text=True
                 ).stdout.strip(),
-                "cases": rows,
+                "cases": sorted(
+                    [r for r in kept if r["id"] not in {x["id"] for x in rows}] + rows,
+                    key=lambda r: r["id"],
+                ),
             },
             indent=2,
         )
@@ -94,9 +126,11 @@ def cmd_run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     LEDGER, RUNS = out / LEDGER_FILE, out / RUNS_FILE
-    manifest = json.loads(MANIFEST.read_text())
+    manifest = json.loads((Path(args.cases) / MANIFEST_FILE).read_text())
     frozen = {r["id"]: r for r in manifest["cases"]}
-    cases = [(c, h) for c, _, h in load_cases(PILOT) if not args.case or c.id in args.case]
+    cases = [
+        (c, h) for c, _, h in load_cases(Path(args.cases)) if not args.case or c.id in args.case
+    ]
     for c, h in cases:
         if frozen.get(c.id, {}).get("case_hash") != h:
             sys.exit(f"{c.id}: case changed since the manifest was written")
@@ -128,7 +162,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             run, raw = run_case(
                 case,
                 arm,
-                repo=ROOT,
+                repo=repo_path(args, case.repo),
                 harness=harness,
                 work=work,
                 claude=args.claude,
@@ -208,8 +242,11 @@ def main() -> int:
     p.add_argument("--claude", default="claude")
     p.add_argument("--model", default="sonnet")
     p.add_argument("--harness-rev", default="HEAD")
+    p.add_argument("--cases", default=str(PILOT), help="Directory of case directories.")
+    p.add_argument("--clones", help="Full-history clones of the cases' other repositories.")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("oracle")
+    o = sub.add_parser("oracle")
+    o.add_argument("--case", action="append", help="Check only this case id (repeatable).")
     r = sub.add_parser("run")
     r.add_argument("--work", required=True, help="Directory outside this checkout.")
     r.add_argument("--arms", default="off,full")

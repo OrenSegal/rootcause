@@ -7,10 +7,11 @@ cost, not toward the pass rate, as in the sweep.
 
 from collections.abc import Sequence
 from statistics import mean
+from typing import Literal
 
 from pydantic import BaseModel
 
-from rootcause.application.diff import RunRecord
+from rootcause.application.diff import DiffReport, RunRecord
 from rootcause.application.mutation import Verdict
 from rootcause.domain.replay import ARMS, Arm, ReplayRun
 
@@ -128,3 +129,54 @@ def estimate(
 ) -> tuple[float, float]:
     """(USD, hours) for a plan of `runs` runs, `parallel` at a time."""
     return runs * usd_per_run, runs * min_per_run / parallel / 60
+
+
+# --- the pre-registered decision (docs/harness-replay.md, section 5) -------------------
+
+RuleVerdict = Literal["keep", "unproven"]
+
+
+class RuleCheck(BaseModel):
+    name: str
+    ok: bool
+    detail: str
+
+
+class RuleDecision(BaseModel):
+    rule: str
+    verdict: RuleVerdict
+    checks: list[RuleCheck]
+
+
+def reproduced(runs: Sequence[ReplayRun]) -> set[str]:
+    """Cases where the off arm showed the failure at least once (the baseline filter)."""
+    return {r.case for r in runs if r.arm == "off" and red(r)}
+
+
+def decide_rule(
+    rule: str, cases: DiffReport | None, controls: DiffReport | None, oracles_killed: bool
+) -> RuleDecision:
+    """Keep a rule only when (1) off vs rule on its cases is `b_better` (interval above 0
+    and sign test p < 0.05), (2) on the controls the full-minus-off interval is not
+    completely below 0, and (3) every case's oracle was killed. Anything else: unproven."""
+    checks = [
+        RuleCheck(
+            name="prevents its failure",
+            ok=cases is not None and cases.verdict == "b_better",
+            detail="no cases"
+            if cases is None
+            else f"gap {cases.gap:+.1f} ({cases.gap_low:+.1f} to {cases.gap_high:+.1f}), "
+            f"sign p={cases.sign_p:.3g}, {cases.cases} cases",
+        ),
+        RuleCheck(
+            name="no detectable harm on controls",
+            ok=controls is not None and controls.gap_high >= 0,
+            detail="no controls"
+            if controls is None
+            else f"full minus off {controls.gap:+.1f} ({controls.gap_low:+.1f} to "
+            f"{controls.gap_high:+.1f}), {controls.cases} controls",
+        ),
+        RuleCheck(name="oracle killed every bad patch", ok=oracles_killed, detail=""),
+    ]
+    verdict: RuleVerdict = "keep" if all(c.ok for c in checks) else "unproven"
+    return RuleDecision(rule=rule, verdict=verdict, checks=checks)
