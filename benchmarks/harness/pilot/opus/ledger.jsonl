@@ -1,0 +1,8 @@
+{"cost_usd": null, "done": false, "run_id": "rootcause-cliwidth-rollback--full--1"}
+{"cost_usd": null, "done": false, "run_id": "rootcause-ruff-merge-t14--full--1"}
+{"cost_usd": 0.358472, "done": true, "run_id": "rootcause-ruff-merge-t14--full--1"}
+{"cost_usd": null, "done": false, "run_id": "rootcause-ty-label-rules--full--1"}
+{"cost_usd": 0.40220639999999996, "done": true, "run_id": "rootcause-cliwidth-rollback--full--1"}
+{"cost_usd": null, "done": false, "run_id": "rootcause-ty-microagent--full--1"}
+{"cost_usd": 0.6991825999999999, "done": true, "run_id": "rootcause-ty-label-rules--full--1"}
+{"cost_usd": 0.9018193999999999, "done": true, "run_id": "rootcause-ty-microagent--full--1"}

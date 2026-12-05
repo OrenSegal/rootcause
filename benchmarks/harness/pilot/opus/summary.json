@@ -1,0 +1,84 @@
+{
+  "cost": {
+    "max_min": 4.1851666666666665,
+    "max_usd": 0.9018193999999999,
+    "mean_min": 2.408525,
+    "mean_usd": 0.5904201,
+    "runs": 4,
+    "total_usd": 2.3616804
+  },
+  "counts": [
+    {
+      "arm": "off",
+      "errors": 0,
+      "green": 0,
+      "no_task": 0,
+      "red": 0,
+      "runs": 0
+    },
+    {
+      "arm": "full",
+      "errors": 0,
+      "green": 4,
+      "no_task": 0,
+      "red": 0,
+      "runs": 4
+    }
+  ],
+  "mvp": {
+    "hours": 2.1676725,
+    "runs": 216,
+    "usd_max_based": 194.79299039999998,
+    "usd_mean_based": 127.5307416
+  },
+  "runs": [
+    {
+      "arm": "full",
+      "case": "rootcause-ruff-merge-t14",
+      "cost_usd": 0.358472,
+      "diff_lines": 848,
+      "duration_s": 73.415,
+      "is_error": false,
+      "signature_exit": 1,
+      "stop": "success",
+      "task_check_exit": 0,
+      "turns": 11
+    },
+    {
+      "arm": "full",
+      "case": "rootcause-cliwidth-rollback",
+      "cost_usd": 0.40220639999999996,
+      "diff_lines": 128,
+      "duration_s": 104.183,
+      "is_error": false,
+      "signature_exit": 1,
+      "stop": "success",
+      "task_check_exit": 0,
+      "turns": 12
+    },
+    {
+      "arm": "full",
+      "case": "rootcause-ty-label-rules",
+      "cost_usd": 0.6991825999999999,
+      "diff_lines": 225,
+      "duration_s": 149.338,
+      "is_error": false,
+      "signature_exit": 1,
+      "stop": "success",
+      "task_check_exit": 0,
+      "turns": 17
+    },
+    {
+      "arm": "full",
+      "case": "rootcause-ty-microagent",
+      "cost_usd": 0.9018193999999999,
+      "diff_lines": 806,
+      "duration_s": 251.11,
+      "is_error": false,
+      "signature_exit": 1,
+      "stop": "success",
+      "task_check_exit": 0,
+      "turns": 18
+    }
+  ]
+}

@@ -4,6 +4,10 @@
     uv run python scripts/replay_pilot.py run      # cases x arms, inside the spend limits
     uv run python scripts/replay_pilot.py report   # raw counts, cost, paired diff, estimate
 
+`run` and `report` take --out (default: the pilot directory), so that a run on another
+model (for example `--model opus --arms full --out benchmarks/harness/pilot/opus`) keeps
+its own ledger and results.
+
 Cases are in benchmarks/harness/pilot/<id>/. Each run happens in a sealed clone under
 --work, never in this checkout. The ledger (ledger.jsonl) records every `claude -p` call
 before it starts; `run` refuses a call that could pass --max-calls or --max-usd, counting
@@ -39,7 +43,8 @@ from rootcause.domain.replay import ARMS, Arm, ReplayRun
 
 ROOT = Path(__file__).resolve().parent.parent
 PILOT = ROOT / "benchmarks" / "harness" / "pilot"
-LEDGER, RUNS, MANIFEST = PILOT / "ledger.jsonl", PILOT / "runs.jsonl", PILOT / "manifest.json"
+MANIFEST = PILOT / "manifest.json"
+LEDGER_FILE, RUNS_FILE = "ledger.jsonl", "runs.jsonl"
 # The MVP plan in docs/harness-replay.md, section 8: 144 case runs + 72 control runs.
 MVP_RUNS, MVP_PARALLEL = 216, 4
 
@@ -86,6 +91,9 @@ def cmd_oracle(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    LEDGER, RUNS = out / LEDGER_FILE, out / RUNS_FILE
     manifest = json.loads(MANIFEST.read_text())
     frozen = {r["id"]: r for r in manifest["cases"]}
     cases = [(c, h) for c, _, h in load_cases(PILOT) if not args.case or c.id in args.case]
@@ -162,7 +170,7 @@ def _latest(entries: list[LedgerEntry]) -> list[LedgerEntry]:
 
 
 def cmd_report(args: argparse.Namespace) -> int:
-    rows = _read_jsonl(RUNS)
+    rows = _read_jsonl(Path(args.out) / RUNS_FILE)
     runs = [
         ReplayRun.model_validate({k: v for k, v in r.items() if k in ReplayRun.model_fields})
         for r in rows
@@ -187,7 +195,7 @@ def cmd_report(args: argparse.Namespace) -> int:
             ("full", to_records([r for r in runs if r.case in paired], "full")),
         )
         out["diff"] = rep.model_dump()
-    (PILOT / "summary.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
+    (Path(args.out) / "summary.json").write_text(json.dumps(out, indent=2, sort_keys=True) + "\n")
     print(json.dumps({k: out[k] for k in ("counts", "cost", "mvp")}, indent=2))
     if "diff" in out:
         d = out["diff"]
@@ -210,7 +218,9 @@ def main() -> int:
     r.add_argument("--max-calls", type=int, default=16)
     r.add_argument("--max-usd", type=float, default=30.0)
     r.add_argument("--parallel", type=int, default=2)
-    sub.add_parser("report")
+    rep = sub.add_parser("report")
+    for q in (r, rep):
+        q.add_argument("--out", default=str(PILOT), help="Directory for runs, ledger, summary.")
     args = p.parse_args()
     if args.cmd == "run" and Path(args.work).resolve().is_relative_to(ROOT):
         sys.exit("--work must be outside this checkout")
