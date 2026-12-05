@@ -102,4 +102,61 @@ Write these results before you read the per-case output.
 
 ## Deviations
 
-None.
+Recorded on 2026-12-05, before any training run that produces an adapter for evaluation, and before any model output on any benchmark case. The only runs before this record were two optimizer steps on fold 0, to measure the speed. That run saved nothing.
+
+The study as run is the design below. The sections above stay as the original plan.
+
+### D1. Leave-repository-out cross-validation replaces mined training data
+
+**Reason.** Mining needs the GitHub Actions API for public repositories. The session that runs the study cannot reach it, and no computer of the author was available. Thus no new training cases exist.
+
+**Design as run.** `finetune/cv.py` puts each of the 55 repositories into one of five folds. A fold has 33 or 34 cases. For fold k, the adapter trains on the four other folds (134 or 135 cases) and gives answers on fold k. Thus each of the 168 cases gets one answer from an adapter that never saw its repository. The labels are the reviewed benchmark labels, not unreviewed mined labels.
+
+**Consequences.**
+
+- The 150-case stop rule is not met (134 to 135 per fold). The study continues because the labels are reviewed. Report the count.
+- These Qwen results use the test-split cases as training data in other folds. They are not "held-out set" results in the sense of `sweeps/ci-test.yaml`. The Claude results in that sweep do not change.
+- Repositories do not overlap between training and grading. Owners can overlap (for example two repositories of one organization). Report the owners that are in more than one fold.
+- Fold 1 has only 4 `not_change` cases. Do not read per-fold class results. Read the pooled 168 answers.
+
+### D2. The model and the server
+
+- Base model: `Qwen/Qwen2.5-0.5B-Instruct`, not 1.5B. Reason: CPU only. One training example takes about 25 seconds for 0.5B.
+- Float32 on 4 CPU threads.
+- Serving: `finetune/serve_cpu.py` (transformers, greedy, at most 64 new tokens), not vLLM. The rootcause `openai-compat` provider calls it, so the real grader grades each answer.
+
+### D3. Training length and checkpoint
+
+- 2 epochs, not 3. Reason: 3 epochs on 5 folds takes about 14 hours on this CPU.
+- No checkpoint selection. No validation split remains, because each case is in the grading fold of one adapter. The adapter after the last step is the adapter that gives the answers.
+- Batch 1 with 8 accumulation steps (effective batch 8, not 16).
+- All other settings stay: LoRA rank 16, alpha 32, dropout 0.05, all linear layers, learning rate 2e-4, cosine schedule, 5% warm-up, loss on the answer tokens only, seed 20261204.
+
+### D4. Primary metric and comparisons as run
+
+**Primary.** Balanced accuracy over the 168 answers, `qwen-base` against `qwen-cv`, paired by case with `rootcause diff`.
+
+**Secondary readings**, each with `rootcause diff`:
+
+1. Each class (`--class change`, `--class not_change`).
+2. The 136 single-commit cases (100 `change`, 36 `not_change`).
+3. The 117 test-split cases.
+4. `qwen-cv` against `heuristic` (blame the head commit).
+5. `qwen-cv` against the commit-count rule: "not caused" when more than one commit is under test, otherwise blame the head commit. This rule reads no log. On all cases it uses the known leak. A tuned model that only learns the leak does not beat it on single-commit cases.
+
+The decision rules in "Decision rules" apply unchanged, to the 168 answers in place of the 117 test cases.
+
+**Minimum detectable effect**, 80% power, two-sided 5%, paired (`application/stats.mde80`):
+
+| cases | 15% disagree | 20% | 30% | 40% |
+|---|---|---|---|---|
+| all 168 | 8.4 | 9.8 | 11.9 | 13.8 |
+| 108 `change` | 10.5 | 12.3 | 14.9 | 17.2 |
+| 60 `not_change` | 14.4 | 16.6 | 20.3 | 23.5 |
+| 136 single-commit | 9.3 | 10.8 | 13.3 | 15.3 |
+
+### D5. Also report
+
+- The no-answer rate of each configuration (invalid JSON, or a commit that is not in the case).
+- The training loss per fold and the training time per fold (`finetune/cv/fold*/lora/run.json`).
+- The class of each answer, not only pass or fail. A model that always says `change` passes about 64% of cases and has a balanced accuracy near 50%.

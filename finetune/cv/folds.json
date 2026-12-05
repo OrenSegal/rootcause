@@ -1,0 +1,104 @@
+{
+  "folds": {
+    "0": {
+      "repos": [
+        "aio-libs/multidict",
+        "delgan/loguru",
+        "encode/starlette",
+        "ipython/ipykernel",
+        "numpy/numpy",
+        "pypa/pip-tools",
+        "pyvista/pyvista",
+        "scikit-learn/scikit-learn",
+        "streamlink/streamlink",
+        "tornadoweb/tornado",
+        "urllib3/urllib3"
+      ],
+      "cases": 34,
+      "classes": {
+        "not_change": 15,
+        "change": 19
+      }
+    },
+    "1": {
+      "repos": [
+        "agronholm/anyio",
+        "aio-libs/yarl",
+        "fastapi/fastapi",
+        "nedbat/coveragepy",
+        "networkx/networkx",
+        "pandas-dev/pandas",
+        "pyca/cryptography",
+        "pypa/pipx",
+        "pytest-dev/pytest-asyncio",
+        "scikit-image/scikit-image",
+        "sphinx-doc/sphinx"
+      ],
+      "cases": 34,
+      "classes": {
+        "not_change": 4,
+        "change": 30
+      }
+    },
+    "2": {
+      "repos": [
+        "beetbox/beets",
+        "bokeh/bokeh",
+        "encode/uvicorn",
+        "joblib/joblib",
+        "pallets/click",
+        "pallets/jinja",
+        "pydantic/pydantic",
+        "pydantic/pydantic-settings",
+        "pytest-dev/pytest",
+        "sympy/sympy",
+        "vega/altair"
+      ],
+      "cases": 34,
+      "classes": {
+        "not_change": 15,
+        "change": 19
+      }
+    },
+    "3": {
+      "repos": [
+        "aio-libs/propcache",
+        "django/django",
+        "encode/django-rest-framework",
+        "getsentry/sentry-python",
+        "holoviz/panel",
+        "matplotlib/matplotlib",
+        "pydata/xarray",
+        "pypa/build",
+        "pypa/pip",
+        "pytest-dev/pytest-xdist",
+        "python-poetry/poetry"
+      ],
+      "cases": 33,
+      "classes": {
+        "change": 23,
+        "not_change": 10
+      }
+    },
+    "4": {
+      "repos": [
+        "dask/dask",
+        "dask/distributed",
+        "geopandas/geopandas",
+        "huggingface/huggingface_hub",
+        "ipython/ipython",
+        "jupyter-server/jupyter_server",
+        "pypa/cibuildwheel",
+        "python-attrs/attrs",
+        "python-poetry/poetry-core",
+        "python/mypy",
+        "scrapy/scrapy"
+      ],
+      "cases": 33,
+      "classes": {
+        "change": 17,
+        "not_change": 16
+      }
+    }
+  }
+}

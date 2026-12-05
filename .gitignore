@@ -23,3 +23,7 @@ scenarios-ft/
 finetune/data/
 finetune/out/
 .venv-gpu/
+finetune/cv/all/
+finetune/cv/fold*/cases/
+finetune/cv/fold*/lora/ckpt/
+.venv-cpu/
