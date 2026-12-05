@@ -25,3 +25,4 @@ jobs:
       - uses: ./triage
         with:
           provider: rules
+          comment: "false"

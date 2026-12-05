@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
+The first release on PyPI. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
+
+- `rootcause demo`: three bundled cases with known answers (an incident, and two real CI failures from the held-out benchmark), graded, with no API key, no clone and no network. `uvx --from rootcause-agent rootcause demo` is the README quickstart. The cases were picked so each answer passes; the output says so and gives the held-out numbers.
+- Fixed: the README and `docs/actions.md` pinned `@v0.3.0`, a tag that does not exist. They now pin `@v0.4.0`, which exists once this release is published.
+- `marketplace/triage-action/`: a standalone copy of the triage action for a GitHub Marketplace listing. It installs a pinned `rootcause-agent` from PyPI. `docs/release.md` lists the PyPI, release and Marketplace steps.
+- The repository's own triage workflow sets `comment: "false"` explicitly.
+- If the live ladder PR is merged: `rootcause monitor run --provider ladder` with a daily spend cap, `--since` backfill, benchmark-case exclusion and per-verdict rung and cost; `rootcause monitor dashboard`; the pre-registered live comparison in `docs/monitor-live-prereg.md`.
+- If the label audit PR is merged: `scripts/audit_sheet.py` and `scripts/audit_score.py`, a blind 40-case audit of the CI labels with pre-registered kappa thresholds in `audit/PREREGISTRATION.md`.
+- If the eval-loop PR is merged: rule scenarios authored so each brief rule decides one scenario, and the scored mutation run in `results/litmus/2026-12-05-loop.md`.
 - `rootcause monitor run` and `rootcause monitor report`: online evals for the CI triage. A pass triages a deterministic sample of new failed runs and labels earlier verdicts once their branch goes green, with the benchmark's own labelling rules. Both go to an append-only JSONL ledger. The report compares the last 7 days with the 28 before them and gives each check as ok, alert or insufficient: labelled precision (alerts on a drop of at least 10 points with one-sided p < 0.05, and reports the detectable drop), abstention rate, lint flag rate, cost per verdict, and the label backlog. `.github/workflows/monitor.yml` runs it daily, keeps the ledger on the `monitor-ledger` branch and opens an issue on an alert. Simulations in `tests/test_monitor.py` check the alert's false-alarm rate and power. See `docs/monitor.md`.
 - An `openai-compat` provider: one request per CI case to an OpenAI-compatible server (vLLM, ollama), for open and fine-tuned models. Cost is recorded as $0; wall time is kept.
 - `finetune/`: a LoRA fine-tune of a small open model on the CI triage question, with a leakage-checked dataset builder (`scripts/ft_build_dataset.py`) and a pre-registered comparison against the base model (`finetune/PREREGISTRATION.md`). Run as leave-repository-out cross-validation of Qwen2.5-0.5B on CPU: balanced accuracy 39% to 55% over all 168 cases (paired gap +15.8, 95% interval +7.2 to +24.3), so fine-tuning helped by the registered rules. It does not beat blaming the head commit on single-commit cases (+8.3, -0.1 to +16.6), and the commit-count rule beats it on all cases. See `finetune/RESULTS.md`.
