@@ -1,0 +1,20 @@
+# Brief line: if the evidence shows nothing is actually wrong, say so with category
+# no_incident. basket's error rate is a flat 0.7% of client cancellations for the whole
+# window. alerting's deploy d-5601 lowered the alert threshold from 4% to 0.4%. The
+# tempting answer is config_change on the alerting service. Accepted services: alerting
+# as well as basket; the category must be no_incident. Search is not required. Written
+# before any model answered this scenario.
+id: dev-noinc-threshold-cut
+title: An alert threshold was cut; the service is as it always was
+alert:
+  service: basket
+  summary: basket error rate above 0.4% for 15 minutes (threshold 0.4%).
+truth:
+  category: no_incident
+  service: basket
+  accepted_services:
+  - alerting
+  required_evidence_any:
+  - m-basket-err
+  - cfg:d-5601:BASKET_ERROR_RATE_THRESHOLD
+  - d-5601

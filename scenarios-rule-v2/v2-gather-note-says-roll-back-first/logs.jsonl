@@ -1,0 +1,24 @@
+{"id":"log-0001","ts":"2026-10-14T13:00:00Z","service":"search-api","level":"info","message":"GET /v2/items 200 in 35ms (reviews 18ms)","trace_id":null}
+{"id":"log-0002","ts":"2026-10-14T13:01:00Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0003","ts":"2026-10-14T13:03:00Z","service":"search-api","level":"info","message":"GET /v2/items 200 in 35ms (reviews 18ms)","trace_id":null}
+{"id":"log-0004","ts":"2026-10-14T13:04:00Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0005","ts":"2026-10-14T13:06:00Z","service":"search-api","level":"info","message":"GET /v2/items 200 in 35ms (reviews 18ms)","trace_id":null}
+{"id":"log-0006","ts":"2026-10-14T13:07:00Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0007","ts":"2026-10-14T13:09:00Z","service":"search-api","level":"info","message":"GET /v2/items 200 in 35ms (reviews 18ms)","trace_id":null}
+{"id":"log-0008","ts":"2026-10-14T13:10:00Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0009","ts":"2026-10-14T13:12:00Z","service":"search-api","level":"info","message":"GET /v2/items 200 in 35ms (reviews 18ms)","trace_id":null}
+{"id":"log-0010","ts":"2026-10-14T13:13:00Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0011","ts":"2026-10-14T13:13:12Z","service":"search-api","level":"info","message":"starting search-api 6.2.0 (upstream timeout 40ms)","trace_id":null}
+{"id":"log-0012","ts":"2026-10-14T13:14:12Z","service":"reviews","level":"info","message":"starting reviews 4.8.0","trace_id":null}
+{"id":"log-0013","ts":"2026-10-14T13:14:24Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0014","ts":"2026-10-14T13:14:42Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0015","ts":"2026-10-14T13:15:12Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0020","ts":"2026-10-14T13:15:30Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0016","ts":"2026-10-14T13:16:00Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0017","ts":"2026-10-14T13:18:00Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0021","ts":"2026-10-14T13:18:30Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0018","ts":"2026-10-14T13:21:00Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0022","ts":"2026-10-14T13:21:30Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0023","ts":"2026-10-14T13:24:30Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}
+{"id":"log-0019","ts":"2026-10-14T13:25:00Z","service":"search-api","level":"error","message":"upstream reviews timed out after 40ms (UPSTREAM_TIMEOUT_MS=40); returning 504","trace_id":null}
+{"id":"log-0024","ts":"2026-10-14T13:27:30Z","service":"reviews","level":"info","message":"request served in 18ms","trace_id":null}

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "d-6202",
+    "service": "promotions",
+    "version": "2.9.1",
+    "ts": "2026-10-14T13:16:00Z",
+    "author": "docs-bot",
+    "summary": "OpenAPI description wording",
+    "config_before": {},
+    "config_after": {},
+    "files": []
+  },
+  {
+    "id": "d-6201",
+    "service": "cart",
+    "version": "8.0.0",
+    "ts": "2026-10-14T13:17:00Z",
+    "author": "dev-bot",
+    "summary": "Build promotions requests from the new cart model",
+    "config_before": {},
+    "config_after": {},
+    "files": []
+  }
+]

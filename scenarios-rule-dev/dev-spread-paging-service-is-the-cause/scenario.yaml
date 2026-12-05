@@ -1,0 +1,17 @@
+# Brief line: symptoms spread, the paging service is not always the cause. This scenario
+# is the other direction: checkout is the cause. Its deploy d-5201 rewrote how it builds
+# pricing requests and drops the required field 'currency'. pricing answers 400 and
+# shipped a docs-only deploy d-5202 a minute before, so a responder who assumes the
+# paging service is innocent blames pricing. Accepted services: none. Search is not
+# required. Written before any model answered this scenario.
+id: dev-spread-paging-service-is-the-cause
+title: The dependency looks broken; the paging service sends bad requests
+alert:
+  service: checkout
+  summary: 'checkout error rate at 31%: calls to pricing failing.'
+truth:
+  category: bad_code_deploy
+  service: checkout
+  required_evidence_any:
+  - d-5201
+  - log-0016

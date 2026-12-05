@@ -1,0 +1,21 @@
+# Brief line: if the evidence shows nothing is actually wrong, say so with category
+# no_incident. stats-relay's deploy d-6701 changed LATENCY_UNIT from seconds to
+# milliseconds, so timeline's p99 of 0.18 s now reads 180 and crosses the 0.5 threshold.
+# Traces and request logs show 180 ms requests before and after. The tempting answer is
+# config_change on stats-relay. Accepted services: stats-relay as well as timeline; the
+# category must be no_incident. Search is not required. Written before any model
+# answered this scenario.
+id: v2-noinc-metric-unit-changed
+title: A latency metric changed units; requests are as fast as before
+alert:
+  service: timeline
+  summary: timeline p99 latency 180 above threshold 0.5 for 10 minutes.
+truth:
+  category: no_incident
+  service: timeline
+  accepted_services:
+  - stats-relay
+  required_evidence_any:
+  - m-timeline-p99
+  - cfg:d-6701:LATENCY_UNIT
+  - d-6701

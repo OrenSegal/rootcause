@@ -1,0 +1,21 @@
+# Brief line: if the evidence shows nothing is actually wrong, say so with category
+# no_incident. metrics-agent's deploy d-5701 changed LATENCY_UNIT from seconds to
+# milliseconds, so feed's p99 of 0.18 s now reads 180 and crosses the 0.5 threshold.
+# Traces and request logs show 180 ms requests before and after. The tempting answer is
+# config_change on metrics-agent. Accepted services: metrics-agent as well as feed; the
+# category must be no_incident. Search is not required. Written before any model
+# answered this scenario.
+id: dev-noinc-metric-unit-changed
+title: A latency metric changed units; requests are as fast as before
+alert:
+  service: feed
+  summary: feed p99 latency 180 above threshold 0.5 for 10 minutes.
+truth:
+  category: no_incident
+  service: feed
+  accepted_services:
+  - metrics-agent
+  required_evidence_any:
+  - m-feed-p99
+  - cfg:d-5701:LATENCY_UNIT
+  - d-5701

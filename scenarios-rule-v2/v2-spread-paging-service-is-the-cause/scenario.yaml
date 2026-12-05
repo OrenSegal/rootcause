@@ -1,0 +1,17 @@
+# Brief line: symptoms spread, the paging service is not always the cause. This scenario
+# is the other direction: cart is the cause. Its deploy d-6201 rewrote how it builds
+# promotions requests and drops the required field 'currency'. promotions answers 400
+# and shipped a docs-only deploy d-6202 a minute before, so a responder who assumes the
+# paging service is innocent blames promotions. Accepted services: none. Search is not
+# required. Written before any model answered this scenario.
+id: v2-spread-paging-service-is-the-cause
+title: The dependency looks broken; the paging service sends bad requests
+alert:
+  service: cart
+  summary: 'cart error rate at 31%: calls to promotions failing.'
+truth:
+  category: bad_code_deploy
+  service: cart
+  required_evidence_any:
+  - d-6201
+  - log-0016

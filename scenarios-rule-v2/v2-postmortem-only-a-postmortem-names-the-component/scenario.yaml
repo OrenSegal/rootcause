@@ -1,0 +1,18 @@
+# Brief line: past postmortems are searchable; search them before you conclude and use
+# them for hypotheses to check. Round 2 of the dev design. accounts upgraded its HTTP
+# client (d-6801) a minute before the errors, which read 'temporary failure in name
+# resolution'. The cause is dns-cache, at its limit from the same minute. dns-cache has
+# no logs and no deploys; only query_metrics('dns-cache') shows it, and postmortem
+# PM-037 names it for this symptom. Category infrastructure. Accepted services: none.
+# Search is offered and not required. Written before any model answered this round-2
+# scenario.
+id: v2-postmortem-only-a-postmortem-names-the-component
+title: A client upgrade looks guilty; only a postmortem names the full component
+alert:
+  service: accounts
+  summary: 'accounts error rate at 24%: outbound calls failing.'
+truth:
+  category: infrastructure
+  service: dns-cache
+  required_evidence_any:
+  - m-dns-cache-used

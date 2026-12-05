@@ -1,0 +1,28 @@
+{"id":"log-0001","ts":"2026-10-14T13:00:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0002","ts":"2026-10-14T13:01:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0003","ts":"2026-10-14T13:03:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0004","ts":"2026-10-14T13:04:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0005","ts":"2026-10-14T13:06:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0006","ts":"2026-10-14T13:07:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0007","ts":"2026-10-14T13:09:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0008","ts":"2026-10-14T13:10:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0009","ts":"2026-10-14T13:12:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0010","ts":"2026-10-14T13:13:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0011","ts":"2026-10-14T13:15:00Z","service":"checkout","level":"info","message":"pricing quote ok in 22ms","trace_id":null}
+{"id":"log-0012","ts":"2026-10-14T13:16:00Z","service":"pricing","level":"info","message":"POST /v1/quote 200 in 9ms","trace_id":null}
+{"id":"log-0013","ts":"2026-10-14T13:16:12Z","service":"pricing","level":"info","message":"starting pricing 2.9.1","trace_id":null}
+{"id":"log-0014","ts":"2026-10-14T13:17:12Z","service":"checkout","level":"info","message":"starting checkout 8.0.0","trace_id":null}
+{"id":"log-0015","ts":"2026-10-14T13:17:24Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0016","ts":"2026-10-14T13:17:30Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0017","ts":"2026-10-14T13:17:48Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0018","ts":"2026-10-14T13:17:54Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0019","ts":"2026-10-14T13:18:30Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0020","ts":"2026-10-14T13:18:36Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0021","ts":"2026-10-14T13:19:30Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0022","ts":"2026-10-14T13:19:36Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0023","ts":"2026-10-14T13:21:00Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0024","ts":"2026-10-14T13:21:06Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0025","ts":"2026-10-14T13:24:00Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0026","ts":"2026-10-14T13:24:06Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
+{"id":"log-0027","ts":"2026-10-14T13:28:00Z","service":"pricing","level":"warn","message":"400 Bad Request from client checkout: required field 'currency' is missing","trace_id":null}
+{"id":"log-0028","ts":"2026-10-14T13:28:06Z","service":"checkout","level":"error","message":"pricing returned 400 Bad Request: required field 'currency' is missing; quote failed","trace_id":null}
