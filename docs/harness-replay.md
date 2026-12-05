@@ -1,6 +1,6 @@
 # Harness replay eval: scope
 
-Status: phase 0 (the pilot) is done (`docs/harness-replay-pilot.md`). Case mining for phase 1 is done, and phase 1 is pre-registered in section 10. The results are in `docs/harness-replay-results.md`.
+Status: phase 0 (the pilot) is done (`docs/harness-replay-pilot.md`). Case mining for phase 1 is done, and phase 1 is pre-registered in section 10. Phase 1 has not run.
 
 This document scopes an eval of the agent harness itself. A harness rule is a line in `CLAUDE.md`, a hook, or a permission rule. Each rule claims to prevent a failure. This eval tests that claim. It takes real failures from the history of the repositories, replays each one with the rule on and off, and keeps a rule only when the evidence shows that it prevents the failure.
 
@@ -333,6 +333,13 @@ Each arm writes harness files from the repository's own harness at a fixed commi
 - Each run: `--max-budget-usd 3`. At most 4 runs at a time. The ledger records each call before it starts.
 - Hard stops: $600 of reported `total_cost_usd`, 400 `claude -p` calls, or a second limit error after a 15-minute pause.
 - Isolation is as in the pilot: a sealed clone, a local bare origin, a fake `gh`, no GitHub or cloud variables.
+
+Estimate for the 129 runs, 4 at a time. Cost a run and agent time come from the pilot (Sonnet: 8 runs, `benchmarks/harness/pilot/summary.json`; Opus: 4 runs, `benchmarks/harness/pilot/opus/summary.json`). Check time is 0.4 minutes a run (`check_times.json`). The shelfie checks take longer (about 30 seconds a signature: `oracle_s` in `manifest.json` is about 60 seconds for two signatures).
+
+| Model | Cost (mean-based) | Cost (max-based) | Cap bound ($3 a run) | Wall time |
+|---|---|---|---|---|
+| Sonnet | $26 (129 × $0.20) | $43 (129 × $0.33) | $387 | 1.2 hours (129 × 2.2 min / 4) |
+| Opus | $76 (129 × $0.59) | $116 (129 × $0.90) | $387 | 1.5 hours (129 × 2.8 min / 4) |
 
 ### 10.5 Analysis, fixed now
 
