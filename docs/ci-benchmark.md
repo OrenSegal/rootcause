@@ -19,7 +19,7 @@ The split is by repository. Dev has 51 cases from 16 repositories. The held-out 
 
 An answer passes when it gets the class right and, for a change case, cites the guilty commit. A not_change answer passes without a commit. The report gives accuracy on each class and their mean (balanced accuracy), because the classes are unequal and a one-sided answer can score well on raw accuracy.
 
-Two baselines show why. Blaming the head commit names the guilty commit in 94% of change cases and fails every not_change case. The second baseline uses a leak in the data: not_change cases more often have several commits under test. Answering "not caused by the change" whenever there is more than one commit, and blaming the head commit otherwise, gets 75% raw accuracy on test without reading a log. A model has to beat that, and every comparison is also read on single-commit cases, where the leak gives nothing.
+Two baselines show why. Blaming the head commit names the guilty commit in 94% of change cases and fails every not_change case. The second baseline uses a leak in the data: not_change cases more often have several commits under test. Answering "not caused by the change" whenever there is more than one commit, and blaming the head commit otherwise, gets 75% raw accuracy (66% balanced) on test without reading a log (`scripts/ci_baselines.py`). A model has to beat that, and every comparison is also read on single-commit cases, where the leak gives nothing.
 
 ## Comparing two configurations
 
