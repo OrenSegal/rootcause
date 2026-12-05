@@ -13,7 +13,9 @@ so the grader sees a run that looked before it answered.
 import asyncio
 import json
 import os
+import re
 import time
+import urllib.error
 import urllib.request
 import uuid
 from collections.abc import Callable
@@ -31,6 +33,7 @@ from rootcause.domain.scenario import Case
 AGENT = "openai-compat"
 BASE_URL_ENV = "ROOTCAUSE_OPENAI_BASE_URL"
 API_KEY_ENV = "ROOTCAUSE_OPENAI_API_KEY"
+MAX_TOKENS_ENV = "ROOTCAUSE_OPENAI_MAX_TOKENS"
 DEFAULT_BASE_URL = "http://localhost:8000/v1"
 TIMEOUT_S = 120.0
 
@@ -38,12 +41,42 @@ TIMEOUT_S = 120.0
 Transport = Callable[[str, dict[str, Any], dict[str, str]], dict[str, Any]]
 
 
-def http_post(url: str, body: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
-    req = urllib.request.Request(
-        url, data=json.dumps(body).encode(), headers=headers, method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
-        return json.loads(resp.read())
+RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
+THINK = re.compile(r"<think>.*?(</think>|$)", re.DOTALL)
+
+
+def http_post(
+    url: str,
+    body: dict[str, Any],
+    headers: dict[str, str],
+    *,
+    attempts: int = 8,
+    sleep: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """POST and parse JSON. A rate limit or a server error is retried with backoff, and a
+    Retry-After header is obeyed: free hosted tiers return 429 often."""
+    for attempt in range(attempts):
+        req = urllib.request.Request(
+            url, data=json.dumps(body).encode(), headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            if exc.code not in RETRY_STATUS or attempt == attempts - 1:
+                raise
+            wait = exc.headers.get("retry-after") if exc.headers else None
+            try:
+                delay = float(wait) if wait else 2.0 * 2**attempt
+            except ValueError:
+                delay = 2.0 * 2**attempt
+            sleep(min(delay, 120.0))
+    raise AssertionError("unreachable")
+
+
+def strip_reasoning(reply: str) -> str:
+    """Drop <think> blocks, so a reasoning model's scratch text is not parsed as its answer."""
+    return THINK.sub("", reply)
 
 
 class OpenAICompatEngine:
@@ -54,14 +87,14 @@ class OpenAICompatEngine:
         base_url: str | None = None,
         api_key: str | None = None,
         transport: Transport = http_post,
-        max_tokens: int = 64,
+        max_tokens: int | None = None,
     ) -> None:
         self.model = model
         self.name = f"{AGENT}:{model}"
         self.base_url = (base_url or os.environ.get(BASE_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
         self.api_key = api_key if api_key is not None else os.environ.get(API_KEY_ENV, "")
         self.transport = transport
-        self.max_tokens = max_tokens
+        self.max_tokens = max_tokens or int(os.environ.get(MAX_TOKENS_ENV) or 64)
 
     def _request(self, prompt: str) -> str:
         headers = {"Content-Type": "application/json"}
@@ -106,7 +139,7 @@ class OpenAICompatEngine:
         except Exception as exc:  # the server, not the model: a harness failure
             outcome, note = Outcome.ERROR, f"{type(exc).__name__}: {exc}"[:300]
         else:
-            parsed = parse(reply)
+            parsed = parse(strip_reasoning(reply))
             if parsed is not None:
                 answer = to_diagnosis(case, *parsed)
             if answer is not None:

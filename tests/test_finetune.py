@@ -203,3 +203,62 @@ def test_main_writes_train_and_dev_validation_only(tmp_path):
     assert [m["role"] for m in row["messages"]] == ["system", "user", "assistant"]
     test_ids = {p.name for p in TEST}
     assert not test_ids & {json.loads(v)["id"] for v in val}
+
+
+def test_reasoning_blocks_are_not_parsed_as_the_answer() -> None:
+    from rootcause.adapters.openai_compat import strip_reasoning
+
+    reply = '<think>maybe {"class": "change", "commit": "abc"}</think>{"class": "not_change"}'
+    assert strip_reasoning(reply) == '{"class": "not_change"}'
+    assert strip_reasoning("<think>cut off before the end") == ""
+
+
+def test_rate_limits_are_retried_with_retry_after(monkeypatch: Any) -> None:
+    import io
+    import urllib.error
+
+    from rootcause.adapters import openai_compat
+
+    calls: list[int] = []
+    waits: list[float] = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self) -> Resp:
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            pass
+
+    def urlopen(req: Any, timeout: float) -> Resp:
+        calls.append(1)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError("u", 429, "slow down", {"retry-after": "1.5"}, None)  # type: ignore[arg-type]
+        return Resp(b'{"ok": true}')
+
+    monkeypatch.setattr(openai_compat.urllib.request, "urlopen", urlopen)
+    assert openai_compat.http_post("http://x", {}, {}, sleep=waits.append) == {"ok": True}
+    assert waits == [1.5, 1.5]
+
+
+def test_client_errors_are_not_retried(monkeypatch: Any) -> None:
+    import urllib.error
+
+    import pytest
+
+    from rootcause.adapters import openai_compat
+
+    def urlopen(req: Any, timeout: float) -> None:
+        raise urllib.error.HTTPError("u", 401, "no key", {}, None)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(openai_compat.urllib.request, "urlopen", urlopen)
+    with pytest.raises(urllib.error.HTTPError):
+        openai_compat.http_post("http://x", {}, {}, sleep=lambda s: None)
+
+
+def test_max_tokens_comes_from_the_environment(monkeypatch: Any) -> None:
+    from rootcause.adapters.openai_compat import MAX_TOKENS_ENV
+
+    monkeypatch.setenv(MAX_TOKENS_ENV, "1024")
+    assert OpenAICompatEngine("m", base_url="http://x/v1").max_tokens == 1024
+    monkeypatch.delenv(MAX_TOKENS_ENV)
+    assert OpenAICompatEngine("m", base_url="http://x/v1").max_tokens == 64
