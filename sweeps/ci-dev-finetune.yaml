@@ -1,0 +1,9 @@
+# Sanity run on benchmarks/ci/dev (the validation split). Use it to check the server and the
+# answer format before the held-out run. Its numbers are not results.
+name: ci-dev-finetune
+repeats: 1
+scenarios: benchmarks/ci/dev
+configs:
+  - {name: heuristic, provider: heuristic, model: heuristic}
+  - {name: qwen-base, provider: openai-compat, model: base}
+  - {name: qwen-triage-lora, provider: openai-compat, model: triage}

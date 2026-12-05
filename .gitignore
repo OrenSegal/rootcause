@@ -17,3 +17,15 @@ wheels/
 
 # Mined CI runs: raw logs, not committed (benchmarks/ci holds the frozen subset)
 scenarios-ci/
+
+# Fine-tuning: mined training runs, built data, adapters and the GPU environment
+scenarios-ft/
+finetune/data/
+finetune/out/
+.venv-gpu/
+finetune/cv/all/
+finetune/cv/fold*/cases/
+finetune/cv/fold*/lora/ckpt/
+.venv-cpu/
+finetune/cv/fold*/lora/adapter/
+finetune/cv/*.log

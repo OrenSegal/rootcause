@@ -1,0 +1,39 @@
+{
+  "name": "cv-fold0",
+  "repeats": 1,
+  "scenarios": "finetune/cv/fold0/cases",
+  "scenario_ids": [],
+  "held_out": [],
+  "configs": [
+    {
+      "name": "heuristic",
+      "provider": "heuristic",
+      "model": "heuristic",
+      "effort": "high",
+      "mode": "single",
+      "retrieval": "none",
+      "budget_usd": 1.0,
+      "brief": null
+    },
+    {
+      "name": "qwen-base",
+      "provider": "openai-compat",
+      "model": "base",
+      "effort": "high",
+      "mode": "single",
+      "retrieval": "none",
+      "budget_usd": 1.0,
+      "brief": null
+    },
+    {
+      "name": "qwen-cv",
+      "provider": "openai-compat",
+      "model": "fold0",
+      "effort": "high",
+      "mode": "single",
+      "retrieval": "none",
+      "budget_usd": 1.0,
+      "brief": null
+    }
+  ]
+}
