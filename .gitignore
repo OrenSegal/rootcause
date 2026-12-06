@@ -29,3 +29,9 @@ finetune/cv/fold*/lora/ckpt/
 .venv-cpu/
 finetune/cv/fold*/lora/adapter/
 finetune/cv/*.log
+
+# OpenTofu / Terraform working files (the lock file is committed)
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
