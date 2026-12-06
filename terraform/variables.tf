@@ -40,7 +40,7 @@ variable "timeout_seconds" {
 }
 
 variable "reserved_concurrency" {
-  description = "Caps concurrent instances, and so the bill, for a public URL. -1 removes the cap; accounts whose concurrency quota is still 10 cannot reserve any and must set -1."
+  description = "Caps concurrent instances, and so the bill, for a public URL. -1 removes the cap. Lambda keeps at least 100 units unreserved, so an account whose concurrency quota is below 105 (new accounts often start at 10) must set -1."
   type        = number
   default     = 5
 }

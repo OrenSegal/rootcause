@@ -192,7 +192,7 @@ The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootca
 
 **Not yet deployed by the author.** `terraform/` passes `tofu fmt -check` and `tofu validate`; it has never been planned or applied against an AWS account, so nothing below has been measured.
 
-It runs the same image as an AWS Lambda container behind a Function URL: an ECR repository, the function, a role that can only write its own CloudWatch log group (14-day retention), and a public URL by default (`public_url = false` switches it to SigV4). The server is already stateless, so the only addition is the [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter) extension (`terraform/lambda.Dockerfile`), which forwards each invocation to uvicorn on port 8000. Concurrency is capped at 5 by default to bound the bill.
+It runs the same image as an AWS Lambda container behind a Function URL: an ECR repository, the function, a role that can only write its own CloudWatch log group (14-day retention), and a public URL by default (`public_url = false` switches it to SigV4). The server is already stateless, so the only addition is the [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter) extension (`terraform/lambda.Dockerfile`), which forwards each invocation to uvicorn on port 8000. Concurrency is capped at 5 by default to bound the bill. Lambda keeps 100 units of an account's concurrency unreserved, so on a new account whose quota is still low the final apply rejects the cap; add `-var reserved_concurrency=-1` (no cap) or raise the quota.
 
 The function needs its image to exist, so the ECR repository is applied first:
 
