@@ -188,6 +188,40 @@ In CI, as an eval gate:
 
 The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario.
 
+## Run on AWS
+
+**Not yet deployed by the author.** `terraform/` passes `tofu fmt -check` and `tofu validate`; it has never been planned or applied against an AWS account, so nothing below has been measured.
+
+It runs the same image as an AWS Lambda container behind a Function URL: an ECR repository, the function, a role that can only write its own CloudWatch log group (14-day retention), and a public URL by default (`public_url = false` switches it to SigV4). The server is already stateless, so the only addition is the [Lambda Web Adapter](https://github.com/awslabs/aws-lambda-web-adapter) extension (`terraform/lambda.Dockerfile`), which forwards each invocation to uvicorn on port 8000. Concurrency is capped at 5 by default to bound the bill.
+
+The function needs its image to exist, so the ECR repository is applied first:
+
+```bash
+cd terraform
+tofu init                                  # or terraform init
+tofu apply -target=aws_ecr_repository.this
+REPO=$(tofu output -raw ecr_repository_url)
+TAG=$(git rev-parse --short HEAD)
+cd ..
+
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${REPO%%/*}"
+docker build --platform linux/arm64 -t rootcause-telemetry .
+docker build --platform linux/arm64 --provenance=false -f terraform/lambda.Dockerfile -t "$REPO:$TAG" terraform
+docker push "$REPO:$TAG"
+
+cd terraform
+tofu apply -var image_tag="$TAG"
+curl -s "$(tofu output -raw function_url)healthz"
+```
+
+`--platform` must match the `architecture` variable (`arm64` by default, `linux/amd64` for `x86_64`), and `--provenance=false` keeps the manifest in a form Lambda accepts. Push a new tag and re-apply to update; `tofu destroy` removes everything. An MCP client connects to `<function_url>scenarios/<dir>/mcp`.
+
+| measurement | value |
+|---|---|
+| cold start (first request after idle) | TODO: not measured |
+| warm latency, one `query_logs` call | TODO: not measured |
+| cost per call | TODO: not measured |
+
 ## Limitations
 
 CI benchmark:
