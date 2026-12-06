@@ -17,7 +17,7 @@ The sdist holds `LICENSE`, `README.md`, `pyproject.toml` and `src/rootcause` (wi
 
 ## Found, not fixed
 
-1. **The README is the PyPI long description, and its relative links will not resolve there.** About 40 links point at files in the repository (`docs/ci-benchmark.md`, `benchmarks/ci/README.md`, `LICENSE`). On pypi.org they render as dead links. Fix before the first publish: make them absolute `https://github.com/OrenSegal/rootcause/blob/v0.4.0/...` links, or give PyPI a shorter README of its own.
+1. **The README is the PyPI long description, and its relative links will not resolve there.** At least 15 links point at files in the repository (`docs/ci-benchmark.md`, `benchmarks/ci/README.md`, `LICENSE`). On pypi.org they render as dead links. Fix before the first publish: make them absolute `https://github.com/OrenSegal/rootcause/blob/v0.4.0/...` links, or give PyPI a shorter README of its own.
 2. **Mermaid blocks do not render on PyPI.** They appear as code.
 3. **The author email in `pyproject.toml` becomes public on the PyPI page.** That is the field's purpose; change it before publishing if a different address is wanted.
 4. **The build backend is pinned to `uv_build>=0.13.1,<0.14.0`.** The build fetched it from PyPI with a local uv 0.11.32, so the pin, not the installed uv, decides the backend.
