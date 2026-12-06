@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The CI benchmark as an Inspect task (`inspect` extra, `docs/inspect.md`): the existing grader as scorer, a model solver with the read-only telemetry tools, and the head-commit and commit-count baselines as solvers that call no model. A test checks both baselines reproduce the published held-out figures through the grader. No model has been run through the task.
+
 ## 0.4.0
 
 The first release on PyPI. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.

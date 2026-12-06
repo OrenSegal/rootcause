@@ -158,7 +158,7 @@ flowchart LR
 
 The layers are enforced by `import-linter` contracts in CI: the domain imports no frameworks, and the application layer reaches MCP, SQLite and the model client only through ports. The reasoning and evidence behind each design choice are in [docs/decisions.md](docs/decisions.md).
 
-Optional extras keep the core install small: `rag` for the embedding retrievers, `otel` for tracing, `langgraph` for the port (`uv sync --extra <name>`).
+Optional extras keep the core install small: `rag` for the embedding retrievers, `otel` for tracing, `langgraph` for the port, `inspect` to run the CI benchmark as an [Inspect](docs/inspect.md) task (`uv sync --extra <name>`).
 
 ## Use it elsewhere
 

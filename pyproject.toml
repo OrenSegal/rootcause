@@ -50,6 +50,9 @@ otel = [
 langgraph = [
     "langgraph>=1.2.15",
 ]
+inspect = [
+    "inspect-ai>=0.3.295",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -86,7 +89,7 @@ type = "forbidden"
 source_modules = ["rootcause.domain"]
 forbidden_modules = [
     "anthropic", "mcp", "mcp_types", "sqlite3", "yaml", "typer", "httpx2",
-    "numpy", "fastembed", "model2vec", "opentelemetry", "langgraph",
+    "numpy", "fastembed", "model2vec", "opentelemetry", "langgraph", "inspect_ai",
 ]
 
 [[tool.importlinter.contracts]]
@@ -105,6 +108,7 @@ forbidden_modules = [
     "model2vec",
     "opentelemetry",
     "langgraph",
+    "inspect_ai",
 ]
 # The narrower rule "application may use anthropic.types but not the client" is
 # enforced by tests/test_contracts.py (test_application_uses_sdk_data_types_but_never_the_client):
