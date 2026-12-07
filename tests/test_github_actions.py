@@ -132,6 +132,61 @@ def test_a_pull_request_gh_cannot_find_leaves_the_tested_commit_as_the_suspect()
     assert [d.files for d in case_from_raw(raw).store.deploys] == [["bin/sous"]]
 
 
+def test_a_failed_job_with_no_log_does_not_lose_the_other_jobs_logs():
+    """`gh run view --log-failed` exits 1 when one failed job has no log ("log not found",
+    e.g. a job whose runner died). The other failed jobs' logs are still read, job by job."""
+    import subprocess
+
+    recorded = RECORDED / "raw"
+    run = json.loads((recorded / "run.json").read_text())
+    run["jobs"] = [
+        {"databaseId": 1, "name": "lost", "conclusion": "failure", "steps": []},
+        {"databaseId": 2, "name": "kept", "conclusion": "failure", "steps": []},
+        {"databaseId": 3, "name": "green", "conclusion": "success", "steps": []},
+    ]
+    kept = "kept\tUNKNOWN STEP\t2026-12-06T16:49:18.9508820Z boom\n"
+    asked: list[str] = []
+
+    def fake_gh(args: list[str]) -> str:
+        if args[:2] == ["run", "view"] and "--log-failed" in args:
+            job = args[args.index("--job") + 1] if "--job" in args else None
+            asked.append(job or "run")
+            if job == "2":
+                return kept
+            raise subprocess.CalledProcessError(1, ["gh", *args], stderr="log not found: 1")
+        if args[:2] == ["run", "view"]:
+            return json.dumps(run)
+        if args[:2] == ["pr", "list"]:
+            return "[]"
+        if args[0] == "api":
+            return "[]"
+        raise AssertionError(args)
+
+    raw = GhCli(runner=fake_gh).fetch("OrenSegal/sous", 36960431348)
+    assert raw.failed_log == kept
+    assert asked == ["run", "1", "2"]
+
+
+def test_no_failed_job_log_at_all_gives_an_empty_log():
+    import subprocess
+
+    run = json.loads((RECORDED / "raw" / "run.json").read_text())
+    run["jobs"] = [{"databaseId": 1, "name": "lost", "conclusion": "failure", "steps": []}]
+
+    def fake_gh(args: list[str]) -> str:
+        if args[:2] == ["run", "view"] and "--log-failed" in args:
+            raise subprocess.CalledProcessError(1, ["gh", *args], stderr="log not found: 1")
+        if args[:2] == ["run", "view"]:
+            return json.dumps(run)
+        if args[:2] == ["pr", "list"]:
+            return "[]"
+        if args[0] == "api":
+            return "[]"
+        raise AssertionError(args)
+
+    assert GhCli(runner=fake_gh).fetch("OrenSegal/sous", 36960431348).failed_log == ""
+
+
 async def test_triage_runs_an_investigation_without_ground_truth(raw):
     run = await triage_ci(
         case_from_raw(raw), HeuristicProvider(), events=SqliteEventLog(), budget_usd=1.0
