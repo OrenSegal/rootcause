@@ -1,19 +1,126 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rootcause live triage</title>
-<style>body{font:15px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;color:#1b1b1b}table{border-collapse:collapse;width:100%;margin:1rem 0 2rem}th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid #ddd;vertical-align:top}th{width:40%}small{color:#555}</style></head><body>
+<meta name="color-scheme" content="light dark">
+<title>rootcause: live CI triage</title>
+<meta name="description" content="Verdicts of the rootcause triage agent on real failed CI runs, each scored later against the build's own history.">
+<style>
+:root{color-scheme:light;--surface:#fff;--page:#f9f9f9;--ink:#191919;--ink2:#666;
+--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.045);
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--track:#cce3fd;--link:#1b64be}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#191919;--page:#0b0b0b;
+--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);
+--wash:rgba(255,255,255,.06);--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;
+--track:rgba(51,140,237,.22);--link:#84b9f3}}
+*{box-sizing:border-box}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:var(--page);
+color:var(--ink)}
+main{max-width:64rem;margin:0 auto;padding:2rem 1rem 3rem}
+a{color:var(--link)}
+h1{font-size:1.5rem;margin:0 0 .25rem}h2{font-size:1.15rem;margin:2.5rem 0 .75rem}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.lede{max-width:44rem;color:var(--ink);margin:.25rem 0 1.5rem}
+.sub,figcaption,.legend,.repos,.said p,.precision{color:var(--ink2);font-size:13.5px}
+figcaption{font-weight:600;color:var(--ink);margin-bottom:.25rem}
+.overview,.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;
+padding:1.25rem}
+.hero{margin:0;font-size:1.1rem}.hero strong{font-size:3.25rem;font-weight:600;line-height:1;
+margin-right:.35rem}
+.repos{margin:.5rem 0 1rem}
+.prov-row{display:grid;grid-template-columns:minmax(10rem,1fr) 2fr 2fr;gap:1rem;
+align-items:center;padding:.75rem 0;border-top:1px solid var(--grid)}
+.prov-name{margin:0;overflow-wrap:anywhere}
+.said p,.precision{margin:.35rem 0 0}
+.segbar,.meter{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;
+background:var(--grid)}
+.segbar span,.meter span{display:block;height:100%}
+.meter{background:var(--track)}.meter span{background:var(--s1);min-width:2px}
+.segbar .s1{background:var(--s1)}.segbar .s2{background:var(--s2)}
+.segbar .s3{background:var(--s3)}.segbar .s4{background:var(--s4)}
+.precision strong{font-size:1.6rem;color:var(--ink);font-weight:600}
+.badge{display:inline-block;border:1px solid var(--axis);border-radius:999px;padding:0 .5rem;
+font-size:12px;font-weight:600;color:var(--ink);margin-right:.25rem}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:0;margin:.5rem 0 0}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;
+vertical-align:-1px}
+.key.s1{background:var(--s1)}.key.s2{background:var(--s2)}.key.s3{background:var(--s3)}
+.key.s4{background:var(--s4)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.card{margin:0}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}
+.chart .end,.chart .empty{fill:var(--ink);font-weight:600}
+.chart .note{fill:var(--ink2);font-style:italic}
+.chart .grid{stroke:var(--grid);stroke-width:1}
+.chart .axis{stroke:var(--axis);stroke-width:1}
+.chart .readout{stroke:var(--axis);stroke-width:1}
+.chart .wash{fill:var(--wash)}
+.chart .band{fill:var(--s1);fill-opacity:.14}
+.chart .line{fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .dot{fill:var(--s1);stroke:var(--surface);stroke-width:2}
+.chart .hit{fill:transparent}.chart .hit:hover{fill:var(--wash)}
+.chart .mark path,.chart .mark rect{stroke:var(--surface);stroke-width:2}
+.chart .mark:hover{opacity:.8}
+.chart .s1{fill:var(--s1)}.chart .s2{fill:var(--s2)}.chart .s3{fill:var(--s3)}
+.chart .s4{fill:var(--s4)}
+details{margin-top:.75rem;font-size:13.5px}summary{cursor:pointer;color:var(--ink2)}
+.scroll{overflow-x:auto}
+table.data{border-collapse:collapse;width:100%;margin:.5rem 0;font-size:13.5px;
+font-variant-numeric:tabular-nums}
+table.data th,table.data td{text-align:left;padding:.35rem .5rem;
+border-bottom:1px solid var(--grid);vertical-align:top}
+table.data thead th{color:var(--ink2);font-weight:600}
+.recent{background:var(--surface)}
+.num{text-align:right}.nw{white-space:nowrap}
+.empty-note{color:var(--ink2)}
+footer{margin-top:2.5rem;color:var(--ink2);font-size:13px}
+@media (max-width:48rem){.prov-row,.grid2{grid-template-columns:1fr}}
+@media (forced-colors:active){.segbar span,.meter span,.key{forced-color-adjust:none}}
+</style></head><body><main>
 <h1>rootcause: live CI triage</h1>
-<p>Verdicts on real failed CI runs, labelled later by the build's own history (a passing re-run, or the fix's files). Each number shows its n. An interval is 95%. A number with small n is not a result.</p>
-<h2>rules</h2><table>
-<tr><th>Labelled precision</th><td>n/a (n = 0)</td></tr>
-<tr><th>Coverage (answered)</th><td>0% (95% CI 0% to 32%; 0 of 8)</td></tr>
-<tr><th>Abstention</th><td>100% (95% CI 68% to 100%; 8 of 8)</td></tr>
-<tr><th>Cost per correct verdict</th><td>n/a (n = 0 labelled)</td></tr>
-<tr><th>Label backlog (older than 14 days, no label)</th><td>43% (95% CI 16% to 75%; 3 of 7)</td></tr>
-<tr><th>Against the commit-count rule</th><td>n/a (n = 0 labelled breaks with a commit count)</td></tr>
-<tr><th>Verdicts</th><td>8</td></tr>
-<tr><th>Spend</th><td>$0.0000</td></tr>
-<tr><th>Rungs</th><td>abstained 8</td></tr>
-</table>
-<p><small>Generated 2026-12-07 19:37 UTC from the append-only ledger. Definitions: docs/monitor.md. Pre-registered readings: docs/monitor-live-prereg.md.</small></p></body></html>
+<p class="lede">rootcause reads the log of a failed CI run and says what broke it: a code change, and which commit, or something else, such as a flaky test. When it cannot tell, it says so. This page shows what it said on real failed runs. Each verdict is scored later, when the build's own history shows the fix.</p>
+<section class="overview" aria-label="Overview">
+<p class="hero"><strong>8</strong> real failed CI runs read so far, failed from Nov 2 to Dec 5, 2026</p>
+<p class="repos">In 1 repository: <a href="https://github.com/OrenSegal/rootcause">OrenSegal/rootcause</a></p>
+<div class="prov-row">
+<p class="prov-name"><code>rules</code></p>
+<div class="said"><div class="segbar" aria-hidden="true"><span class="s3" style="width:100.00%" title="Abstained: 8 of 8"></span></div><p>Said: 8 abstained (of 8)</p></div>
+<div class="readout-box"><p class="precision"><span class="badge">Not a result yet</span> 0 of 100 labelled verdicts needed before precision is read.</p><div class="meter" role="img" aria-label="0 of 100 labelled verdicts"><span style="width:0.00%"></span></div></div>
+</div>
+<ul class="legend"><li><span class="key s1" aria-hidden="true"></span>Answered</li><li><span class="key s2" aria-hidden="true"></span>Answered after escalation</li><li><span class="key s3" aria-hidden="true"></span>Abstained</li><li><span class="key s4" aria-hidden="true"></span>Did not finish</li></ul>
+</section>
+<p class="sub">How to read it: every rate shows its n and a 95% interval. Until 100 verdicts are labelled, the numbers are running numbers and the charts shade that region. A wide band means the data cannot tell yet.</p>
+<section class="provider" aria-labelledby="p0-h">
+<h2 id="p0-h">Provider <code>rules</code></h2>
+<div class="grid2">
+<figure class="card"><figcaption>What it said, by week the run failed</figcaption>
+<svg viewBox="0 0 440 210" role="img" aria-labelledby="p0-wk-t p0-wk-d" class="chart"><title id="p0-wk-t">Verdicts by week</title><desc id="p0-wk-d">Verdicts by week. 5 weeks; total 8. Values are in the table below.</desc><line class="grid" x1="44" x2="428" y1="170.0" y2="170.0"/><text class="tick" x="38" y="174.0" text-anchor="end">0</text><line class="grid" x1="44" x2="428" y1="121.3" y2="121.3"/><text class="tick" x="38" y="125.3" text-anchor="end">1</text><line class="grid" x1="44" x2="428" y1="72.7" y2="72.7"/><text class="tick" x="38" y="76.7" text-anchor="end">2</text><line class="grid" x1="44" x2="428" y1="24.0" y2="24.0"/><text class="tick" x="38" y="28.0" text-anchor="end">3</text><text class="tick" x="82.4" y="188" text-anchor="middle">Nov 2</text><g class="mark"><title>Week of 2026-11-02: Abstained 3 of 3</title><path d="M70.4,170.0V28.0Q70.4,24.0 74.4,24.0H90.4Q94.4,24.0 94.4,28.0V170.0Z" class="s3"/></g><text class="tick" x="159.2" y="188" text-anchor="middle">Nov 9</text><text class="tick" x="236.0" y="188" text-anchor="middle">Nov 16</text><g class="mark"><title>Week of 2026-11-16: Abstained 3 of 3</title><path d="M224.0,170.0V28.0Q224.0,24.0 228.0,24.0H244.0Q248.0,24.0 248.0,28.0V170.0Z" class="s3"/></g><text class="tick" x="312.8" y="188" text-anchor="middle">Nov 23</text><g class="mark"><title>Week of 2026-11-23: Abstained 1 of 1</title><path d="M300.8,170.0V125.3Q300.8,121.3 304.8,121.3H320.8Q324.8,121.3 324.8,125.3V170.0Z" class="s3"/></g><text class="tick" x="389.6" y="188" text-anchor="middle">Nov 30</text><g class="mark"><title>Week of 2026-11-30: Abstained 1 of 1</title><path d="M377.6,170.0V125.3Q377.6,121.3 381.6,121.3H397.6Q401.6,121.3 401.6,125.3V170.0Z" class="s3"/></g><line class="axis" x1="44" x2="428" y1="170" y2="170"/></svg>
+<ul class="legend"><li><span class="key s3" aria-hidden="true"></span>Abstained</li></ul>
+<details><summary>Table: verdicts by week</summary><table class='data'><thead><tr><th scope="col">week of</th><th scope="col">Abstained</th></tr></thead><tbody><tr><td>2026-11-02</td><td>3</td></tr><tr><td>2026-11-09</td><td>0</td></tr><tr><td>2026-11-16</td><td>3</td></tr><tr><td>2026-11-23</td><td>1</td></tr><tr><td>2026-11-30</td><td>1</td></tr></tbody></table></details>
+</figure>
+<figure class="card"><figcaption>Spend, by week the run failed</figcaption>
+<p class="empty-note">$0.00 in all, over 8 verdicts.</p>
+</figure>
+<figure class="card"><figcaption>Coverage: share of verdicts with an answer</figcaption>
+<svg viewBox="0 0 440 210" role="img" aria-labelledby="p0-cov-t p0-cov-d" class="chart"><title id="p0-cov-t">Coverage as n grows</title><desc id="p0-cov-d">Coverage: 0%, 95% CI 0% to 32%, 0 of 8. The shaded band is the 95% interval; it narrows as n grows.</desc><rect class="wash" x="44" y="24" width="384.0" height="146"/><line class="grid" x1="44" x2="428" y1="170.0" y2="170.0"/><text class="tick" x="38" y="174.0" text-anchor="end">0%</text><line class="grid" x1="44" x2="428" y1="133.5" y2="133.5"/><text class="tick" x="38" y="137.5" text-anchor="end">25%</text><line class="grid" x1="44" x2="428" y1="97.0" y2="97.0"/><text class="tick" x="38" y="101.0" text-anchor="end">50%</text><line class="grid" x1="44" x2="428" y1="60.5" y2="60.5"/><text class="tick" x="38" y="64.5" text-anchor="end">75%</text><line class="grid" x1="44" x2="428" y1="24.0" y2="24.0"/><text class="tick" x="38" y="28.0" text-anchor="end">100%</text><text class="tick" x="44.0" y="188" text-anchor="middle">0</text><text class="tick" x="236.0" y="188" text-anchor="middle">5</text><text class="tick" x="428.0" y="188" text-anchor="middle">10</text><text class="tick" x="236.0" y="206" text-anchor="middle">n, verdicts so far</text><text class="note" x="44" y="16">shaded: n below 100, not a result yet</text><polygon class="band" points="82.4,54.2 120.8,74.0 159.2,88.0 197.6,98.5 236.0,106.6 274.4,113.0 312.8,118.3 351.2,122.6 351.2,170.0 312.8,170.0 274.4,170.0 236.0,170.0 197.6,170.0 159.2,170.0 120.8,170.0 82.4,170.0"/><polyline class="line" points="82.4,170.0 120.8,170.0 159.2,170.0 197.6,170.0 236.0,170.0 274.4,170.0 312.8,170.0 351.2,170.0"/><rect class="hit" x="63.2" y="24" width="38.4" height="146"><title>n = 1: 0%, 95% CI 0% to 79%, 0 of 1</title></rect><rect class="hit" x="101.6" y="24" width="38.4" height="146"><title>n = 2: 0%, 95% CI 0% to 66%, 0 of 2</title></rect><rect class="hit" x="140.0" y="24" width="38.4" height="146"><title>n = 3: 0%, 95% CI 0% to 56%, 0 of 3</title></rect><rect class="hit" x="178.4" y="24" width="38.4" height="146"><title>n = 4: 0%, 95% CI 0% to 49%, 0 of 4</title></rect><rect class="hit" x="216.8" y="24" width="38.4" height="146"><title>n = 5: 0%, 95% CI 0% to 43%, 0 of 5</title></rect><rect class="hit" x="255.2" y="24" width="38.4" height="146"><title>n = 6: 0%, 95% CI 0% to 39%, 0 of 6</title></rect><rect class="hit" x="293.6" y="24" width="38.4" height="146"><title>n = 7: 0%, 95% CI 0% to 35%, 0 of 7</title></rect><rect class="hit" x="332.0" y="24" width="38.4" height="146"><title>n = 8: 0%, 95% CI 0% to 32%, 0 of 8</title></rect><circle class="dot" cx="351.2" cy="170.0" r="4"/><text class="end" x="343.2" y="162.0" text-anchor="end">0% (0% to 32%), n = 8</text><line class="axis" x1="44" x2="428" y1="170" y2="170"/></svg>
+<details><summary>Table: coverage as n grows</summary><table class='data'><thead><tr><th scope="col">n</th><th scope="col">answered</th><th scope="col">rate</th><th scope="col">95% CI</th></tr></thead><tbody><tr><td>1</td><td>0</td><td>0%</td><td>0% to 79%</td></tr><tr><td>2</td><td>0</td><td>0%</td><td>0% to 66%</td></tr><tr><td>3</td><td>0</td><td>0%</td><td>0% to 56%</td></tr><tr><td>4</td><td>0</td><td>0%</td><td>0% to 49%</td></tr><tr><td>5</td><td>0</td><td>0%</td><td>0% to 43%</td></tr><tr><td>6</td><td>0</td><td>0%</td><td>0% to 39%</td></tr><tr><td>7</td><td>0</td><td>0%</td><td>0% to 35%</td></tr><tr><td>8</td><td>0</td><td>0%</td><td>0% to 32%</td></tr></tbody></table></details>
+</figure>
+<figure class="card"><figcaption>Labelled precision: share of scored answers that were right</figcaption>
+<svg viewBox="0 0 440 210" role="img" aria-labelledby="p0-prec-t p0-prec-d" class="chart"><title id="p0-prec-t">Labelled precision as n grows</title><desc id="p0-prec-d">Labelled precision: no verdicts yet (n = 0). The interval is 0% to 100%.</desc><rect class="wash" x="44" y="24" width="384.0" height="146"/><line class="grid" x1="44" x2="428" y1="170.0" y2="170.0"/><text class="tick" x="38" y="174.0" text-anchor="end">0%</text><line class="grid" x1="44" x2="428" y1="133.5" y2="133.5"/><text class="tick" x="38" y="137.5" text-anchor="end">25%</text><line class="grid" x1="44" x2="428" y1="97.0" y2="97.0"/><text class="tick" x="38" y="101.0" text-anchor="end">50%</text><line class="grid" x1="44" x2="428" y1="60.5" y2="60.5"/><text class="tick" x="38" y="64.5" text-anchor="end">75%</text><line class="grid" x1="44" x2="428" y1="24.0" y2="24.0"/><text class="tick" x="38" y="28.0" text-anchor="end">100%</text><text class="tick" x="44.0" y="188" text-anchor="middle">0</text><text class="tick" x="236.0" y="188" text-anchor="middle">5</text><text class="tick" x="428.0" y="188" text-anchor="middle">10</text><text class="tick" x="236.0" y="206" text-anchor="middle">n, labelled answers so far</text><text class="note" x="44" y="16">shaded: n below 100, not a result yet</text><rect class="band" x="44" y="24" width="384" height="146"/><text class="empty" x="236.0" y="101.0" text-anchor="middle">No data yet (n = 0)</text><line class="axis" x1="44" x2="428" y1="170" y2="170"/></svg>
+<p class="sub">Labels so far: 0 right, 0 wrong, 0 on abstentions, 5 dropped because the labelling rules could not decide, 3 waiting for the branch to go green.</p>
+<details><summary>Table: labelled precision as n grows</summary><table class='data'><thead><tr><th scope="col">n</th><th scope="col">right</th><th scope="col">rate</th><th scope="col">95% CI</th></tr></thead><tbody></tbody></table></details>
+</figure></div>
+<details><summary>Every number for this provider</summary><table class="data">
+<tr><th scope="row">Labelled precision</th><td>n/a (n = 0)</td></tr>
+<tr><th scope="row">Coverage (answered)</th><td>0% (95% CI 0% to 32%; 0 of 8)</td></tr>
+<tr><th scope="row">Abstention</th><td>100% (95% CI 68% to 100%; 8 of 8)</td></tr>
+<tr><th scope="row">Cost per correct verdict</th><td>n/a (n = 0 labelled)</td></tr>
+<tr><th scope="row">Label backlog (older than 14 days, no label)</th><td>43% (95% CI 16% to 75%; 3 of 7)</td></tr>
+<tr><th scope="row">Against the commit-count rule</th><td>n/a (n = 0 labelled breaks with a commit count)</td></tr>
+<tr><th scope="row">Verdicts</th><td>8</td></tr>
+<tr><th scope="row">Spend</th><td>$0.0000</td></tr>
+<tr><th scope="row">Rungs</th><td>abstained 8</td></tr>
+</table></details></section>
+<section aria-labelledby="recent-h"><h2 id="recent-h">Recent verdicts</h2><p class="sub">The newest 8 by the time the run failed. Each run links to its GitHub Actions page.</p><div class="scroll"><table class="data recent"><thead><tr><th scope="col">Failed</th><th scope="col">Repository</th><th scope="col">Run</th><th scope="col">Provider</th><th scope="col">Verdict</th><th scope="col">Label</th><th scope="col">Cost</th></tr></thead><tbody><tr><td class='nw'>2026-12-05</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/47467465205">#47467465205</a></td><td><code>rules</code></td><td>abstained</td><td>dropped: 0 tested commits touched the files the fix changed</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-23</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/45108819354">#45108819354</a></td><td><code>rules</code></td><td>abstained</td><td>dropped: 0 tested commits touched the files the fix changed</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-16</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/43802711559">#43802711559</a></td><td><code>rules</code></td><td>abstained</td><td>pending</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-16</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/43801522802">#43801522802</a></td><td><code>rules</code></td><td>abstained</td><td>dropped: the fix merged another branch, so its diff is not only the fix</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-16</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/43800300641">#43800300641</a></td><td><code>rules</code></td><td>abstained</td><td>pending</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-08</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/42442952420">#42442952420</a></td><td><code>rules</code></td><td>abstained</td><td>dropped: the fix merged another branch, so its diff is not only the fix</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-08</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/42442944042">#42442944042</a></td><td><code>rules</code></td><td>abstained</td><td>pending</td><td class='num'>$0.0000</td></tr><tr><td class='nw'>2026-11-02</td><td>OrenSegal/rootcause</td><td><a href="https://github.com/OrenSegal/rootcause/actions/runs/41448325271">#41448325271</a></td><td><code>rules</code></td><td>abstained</td><td>dropped: 0 tested commits touched the files the fix changed</td><td class='num'>$0.0000</td></tr></tbody></table></div></section>
+<footer>Generated 2026-12-07 21:21 UTC from the append-only ledger. Definitions: <a href="https://github.com/OrenSegal/rootcause/blob/main/docs/monitor.md">docs/monitor.md</a>. Pre-registered readings: <a href="https://github.com/OrenSegal/rootcause/blob/main/docs/monitor-live-prereg.md">docs/monitor-live-prereg.md</a>. Escalated means the cheap model's answer was flagged and the strong model answered. Did not finish means an error, a step limit or a budget stop.</footer>
+</main></body></html>
