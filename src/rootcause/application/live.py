@@ -13,7 +13,6 @@ readings (docs/monitor-live-prereg.md). Every number carries its n and an interv
   carry from 2026-12-05.
 """
 
-import html
 import random
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -224,34 +223,3 @@ def summary_markdown(s: LiveSummary) -> str:
     lines = [f"### Live numbers: {s.provider}", "", "| reading | value |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in summary_rows(s)]
     return "\n".join(lines) + "\n"
-
-
-def dashboard_html(summaries: Sequence[LiveSummary], generated: datetime) -> str:
-    """A static page with no script: one table per provider."""
-    parts = [
-        "<!DOCTYPE html>",
-        '<html lang="en"><head><meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        "<title>rootcause live triage</title>",
-        "<style>body{font:15px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;"
-        "padding:0 1rem;color:#1b1b1b}table{border-collapse:collapse;width:100%;margin:1rem 0 "
-        "2rem}th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid #ddd;"
-        "vertical-align:top}th{width:40%}small{color:#555}</style></head><body>",
-        "<h1>rootcause: live CI triage</h1>",
-        "<p>Verdicts on real failed CI runs, labelled later by the build's own history "
-        "(a passing re-run, or the fix's files). Each number shows its n. An interval is "
-        "95%. A number with small n is not a result.</p>",
-    ]
-    if not summaries:
-        parts.append("<p>No verdicts yet.</p>")
-    for s in summaries:
-        parts.append(f"<h2>{html.escape(s.provider)}</h2><table>")
-        for k, v in summary_rows(s):
-            parts.append(f"<tr><th>{html.escape(k)}</th><td>{html.escape(v)}</td></tr>")
-        parts.append("</table>")
-    parts.append(
-        f"<p><small>Generated {generated:%Y-%m-%d %H:%M} UTC from the append-only ledger. "
-        "Definitions: docs/monitor.md. Pre-registered readings: "
-        "docs/monitor-live-prereg.md.</small></p></body></html>"
-    )
-    return "\n".join(parts) + "\n"

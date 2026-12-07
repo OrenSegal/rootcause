@@ -58,6 +58,7 @@ from rootcause.application.monitor import (
     LiveLabel,
     LiveVerdict,
     MonitorReport,
+    Scored,
     join,
     sampled,
 )
@@ -1057,6 +1058,12 @@ def live_summaries(ledger: Path, *, now: datetime, provider: str | None = None) 
     rows = join(verdicts, labels)
     names = sorted({v.provider for v in verdicts}) if provider is None else [provider]
     return [summarize(rows, provider=name, now=now) for name in names]
+
+
+def live_rows(ledger: Path) -> list[Scored]:
+    """The joined ledger rows, latest verdict and label per run (application/monitor.join)."""
+    verdicts, labels = ledger_io.read(ledger)
+    return join(verdicts, labels)
 
 
 def monitor_report(

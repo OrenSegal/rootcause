@@ -30,6 +30,7 @@ from rootcause.composition import (
     fetch_ci_case,
     investigate,
     ladder_replay,
+    live_rows,
     live_summaries,
     load_case,
     load_ci_raw,
@@ -641,12 +642,13 @@ def monitor_dashboard_cmd(
     """All-time live numbers per provider, each with its n and interval, as a static page
     for GitHub Pages: precision, coverage, abstention, cost per correct verdict, label
     backlog, and the commit-count rule on the same labelled breaks."""
-    from rootcause.application.live import dashboard_html, summary_markdown
+    from rootcause.application.dashboard import dashboard_html
+    from rootcause.application.live import summary_markdown
 
     now = datetime.now(UTC)
     summaries = live_summaries(ledger, now=now)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(dashboard_html(summaries, now))
+    out.write_text(dashboard_html(summaries, now, live_rows(ledger)))
     body = "\n".join(summary_markdown(s) for s in summaries) or "No verdicts yet.\n"
     if md:
         md.write_text(body)

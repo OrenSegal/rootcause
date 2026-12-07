@@ -14,7 +14,8 @@ from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.fixtures import load_case
 from rootcause.adapters.sqlite_events import SqliteEventLog
 from rootcause.application.ci_brief import CITE_BRIEF
-from rootcause.application.live import commit_count_correct, dashboard_html, summarize
+from rootcause.application.dashboard import dashboard_html
+from rootcause.application.live import commit_count_correct, summarize
 from rootcause.application.monitor import LiveLabel, LiveVerdict, Scored, join
 from rootcause.composition import (
     LadderEngine,
