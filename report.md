@@ -2,8 +2,8 @@
 
 | window | verdicts | answered | labelled | dropped | pending | precision (95% CI) | balanced | flagged | cost |
 |---|---|---|---|---|---|---|---|---|---|
-| baseline 2026-11-01..2026-11-29 | 7 | 0 | 0 | 4 | 3 | n/a | n/a | n/a | $0.00 |
-| current 2026-11-29..2026-12-06 | 1 | 0 | 0 | 1 | 0 | n/a | n/a | n/a | $0.00 |
+| baseline 2026-11-02..2026-11-30 | 6 | 0 | 0 | 3 | 3 | n/a | n/a | n/a | $0.00 |
+| current 2026-11-30..2026-12-07 | 1 | 0 | 0 | 1 | 0 | n/a | n/a | n/a | $0.00 |
 
 | check | status | detail |
 |---|---|---|
