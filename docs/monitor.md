@@ -97,7 +97,7 @@ uv run rootcause monitor run --repo OWNER/NAME --provider ladder --since 30d \
 
 ## The dashboard
 
-`rootcause monitor dashboard` writes a static page with no script. For each provider it shows labelled precision, coverage, abstention, cost per correct verdict, the label backlog and the commit-count comparison. Each number shows its n, and each rate shows a 95% interval. A small n gives a wide interval. Do not read a number with a small n as a result.
+`rootcause monitor dashboard` writes a static page with no script and no external request (`application/dashboard.py`). The top says how many failed runs the triage has read, in which repositories, and what each provider said. For each provider it then shows verdicts and spend by the week the run failed, and coverage and labelled precision against n, each with its 95% interval band. A table of the newest verdicts links each one to its GitHub run. Each number shows its n, and each rate shows a 95% interval. A small n gives a wide interval. Do not read a number with a small n as a result. Below 100 labelled verdicts, the size of the pre-registered readout, the page shows no precision headline: it shows progress toward 100, and the charts shade the region where n is below 100. Hover text comes from SVG titles, and every chart has a table under it.
 
 The workflow writes the page to the `monitor-ledger` branch as `index.html`. To publish it, set Settings > Pages > Deploy from a branch > `monitor-ledger`, `/ (root)`.
 
