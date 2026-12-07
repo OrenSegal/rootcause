@@ -88,11 +88,29 @@ class GhCli:
             view += ["--attempt", str(attempt)]
         run = json.loads(self.gh([*view, "--json", RUN_FIELDS]))
         run["repository"] = repo
-        failed_log = self.gh([*view, "--log-failed"])
+        failed_log = self._failed_log(view, run)
         commits = (
             self._compare(repo, base_sha, run["headSha"]) if base_sha else self._commits(repo, run)
         )
         return RawRun(run=run, failed_log=failed_log, commits=commits)
+
+    def _failed_log(self, view: list[str], run: dict[str, Any]) -> str:
+        """The failed jobs' log. `gh run view --log-failed` exits 1 when any one failed job
+        has no log ("log not found", e.g. a job whose runner died), so on that error each
+        failed job is read on its own and the jobs with no log are skipped."""
+        try:
+            return self.gh([*view, "--log-failed"])
+        except subprocess.CalledProcessError:
+            pass
+        parts = []
+        for job in run.get("jobs") or []:
+            if job.get("conclusion") != "failure" or job.get("databaseId") is None:
+                continue
+            try:
+                parts.append(self.gh([*view, "--job", str(job["databaseId"]), "--log-failed"]))
+            except subprocess.CalledProcessError:
+                continue
+        return "".join(parts)
 
     def fix_files(self, repo: str, failed_sha: str, fixed_sha: str) -> dict[str, Any]:
         """What changed between the failed commit and the next green one: the fix."""
