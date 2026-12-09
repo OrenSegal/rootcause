@@ -121,8 +121,9 @@ class ToolExecutor:
         self, run_id: str, step: int, use: Block, recovery: Recovery | None = None
     ) -> Execution:
         use_id, name = use["id"], use["name"]
-        raw = use.get("input")
-        args: dict[str, Any] = raw if isinstance(raw, dict) else {}
+        args = use.get("input")
+        if not isinstance(args, dict):
+            return Execution(tool_result(use_id, f"{name} input must be a JSON object.", True))
 
         if name == self.terminal.name:
             answer = self.terminal.parse(args)
