@@ -48,7 +48,8 @@ def test_check_raises_once_the_cap_is_reached():
         budget.check()
 
 
-async def test_request_carries_thinking_effort_cache_and_fallbacks():
+@pytest.mark.parametrize("model", ["claude-opus-5-5", "claude-haiku-5-5"])
+async def test_request_carries_thinking_effort_cache_and_fallbacks(model: str):
     captured: dict = {}
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -72,7 +73,7 @@ async def test_request_carries_thinking_effort_cache_and_fallbacks():
         api_key="test",
         http_client=DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler)),
     )
-    provider = AnthropicProvider(effort="xhigh", client=client)
+    provider = AnthropicProvider(model=model, effort="xhigh", client=client)
     response = await provider.complete(
         system=[{"type": "text", "text": "s"}],
         messages=[{"role": "user", "content": "hi"}],
@@ -81,11 +82,12 @@ async def test_request_carries_thinking_effort_cache_and_fallbacks():
 
     body = captured["body"]
     assert response.stop_reason == "end_turn"
-    assert body["model"] == "claude-opus-5-5"
+    assert body["model"] == model
     assert body["thinking"] == {"type": "adaptive"}
     assert body["output_config"] == {"effort": "xhigh"}
     assert body["cache_control"] == {"type": "ephemeral"}
-    assert body["fallbacks"] == "default"
+    haiku = "haiku" in model  # no server-side fallback exists for it
+    assert body.get("fallbacks") == (None if haiku else "default")
     assert "tool_choice" not in body  # forced tool choice is rejected by Opus 5.5
     assert body["tools"][0]["strict"] is True
-    assert FALLBACK_BETA in captured["headers"]["anthropic-beta"]
+    assert (FALLBACK_BETA in captured["headers"].get("anthropic-beta", "")) is not haiku

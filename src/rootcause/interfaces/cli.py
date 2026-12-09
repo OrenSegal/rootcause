@@ -133,6 +133,9 @@ def investigate_cmd(
     approve: Annotated[
         bool | None, typer.Option("--approve/--deny", help="Override the scenario's operator.")
     ] = None,
+    ask: Annotated[
+        bool, typer.Option("--ask", help="You approve or deny each rollback at the terminal.")
+    ] = False,
     mode: ModeOpt = Mode.SINGLE,
     runlog: EventsPath = DEFAULT_RUNLOG,
     json_out: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
@@ -147,6 +150,7 @@ def investigate_cmd(
             budget_usd=budget_usd,
             mode=mode,
             approve=approve,
+            ask=ask,
         )
     )
     result, graded = run.result, run.grade
@@ -530,6 +534,18 @@ def telemetry_http_cmd(
     import uvicorn
 
     uvicorn.run(telemetry_http_app(scenarios.resolve()), host=host, port=port)
+
+
+@app.command("web")
+def web_cmd(host: str = "127.0.0.1", port: int = 8000) -> None:
+    """Serve the paste-a-failed-run page. Reads public repositories through `gh`; with
+    ANTHROPIC_API_KEY set, a small model answers what the rules leave, under a daily cap."""
+    import uvicorn
+
+    from rootcause.composition import web_settings
+    from rootcause.interfaces.web import web_app
+
+    uvicorn.run(web_app(web_settings()), host=host, port=port)
 
 
 @app.command("retrieval-eval")

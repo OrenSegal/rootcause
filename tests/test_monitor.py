@@ -4,6 +4,7 @@ that can fail. The simulations check the alert itself: how often it fires with n
 
 import json
 import random
+import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -268,3 +269,47 @@ def test_the_ledger_rejects_unknown_rows(tmp_path: Path):
     path.write_text('{"kind": "mystery"}\n')
     with pytest.raises(ValueError, match="unknown row kind"):
         ledger_io.read(path)
+
+
+class FlakyFixGh(FakeGh):
+    """The compare call fails, as a rate limit does."""
+
+    def fix_files(self, repo, failed_sha, fixed_sha):
+        raise subprocess.CalledProcessError(1, "gh")
+
+
+async def test_a_failed_gh_call_keeps_the_verdict_and_retries_the_label(tmp_path: Path):
+    path = tmp_path / "l.jsonl"
+    done = await monitor_pass(
+        "o/r", path, RulesEngine(), since="2026-11-01", now=NOW, gh=FlakyFixGh(True, [])
+    )
+    verdicts, labels = ledger_io.read(path)
+    assert done.skipped == {"a gh call failed": 1}
+    assert len(verdicts) == 1 and labels == []
+
+
+class DeadLogsGh(FakeGh):
+    """Eight breaks on eight branches, none with a log left."""
+
+    def __init__(self) -> None:
+        super().__init__(False, [])
+        self.seen: list[int] = []
+
+    def _api(self, args: list[str]) -> str:
+        if args[1] == "repos/o/r":
+            return "main\n"
+        return "\n".join(
+            json.dumps(run(i, "failure", i, branch=f"b{i}", sha=f"{i:040d}")) for i in range(1, 9)
+        )
+
+    def fetch(self, repo, run_id, *, base_sha=None, attempt=None) -> RawRun:
+        self.seen.append(run_id)
+        return RawRun(run=self.raw.run, failed_log="", commits=[])
+
+
+async def test_unreadable_breaks_are_read_newest_first_and_bounded(tmp_path: Path):
+    gh = DeadLogsGh()
+    await monitor_pass(
+        "o/r", tmp_path / "l.jsonl", RulesEngine(), since="2026-11-01", now=NOW, gh=gh, max_new=2
+    )
+    assert gh.seen == [8, 7, 6, 5, 4, 3]

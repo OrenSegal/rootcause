@@ -60,3 +60,28 @@ jobs:
         with:
           provider: heuristic
           min-pass-rate: "0.05"
+
+  # Both images build, and the Lambda one serves a verdict. The recorded example needs no
+  # key, token or network.
+  image:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: docker build -t rootcause-telemetry .
+      - run: docker build -f terraform/lambda.Dockerfile -t rootcause-web .
+      - run: |
+          docker run -d --name web -p 8000:8000 rootcause-web
+          curl -sf --retry 20 --retry-all-errors --retry-delay 1 localhost:8000/healthz
+          curl -sf localhost:8000/example/dask | grep -q 'caused this failure'
+          docker exec web gh --version
+
+  terraform:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # No backend and no credentials: format and schema only, never plan or apply.
+      - run: |
+          docker run --rm -v "$PWD/terraform:/tf:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.13.10 -c \
+            'cp -r /tf /work && cd /work && tofu fmt -check && tofu init -backend=false -input=false -lockfile=readonly && tofu validate'

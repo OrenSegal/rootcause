@@ -1,6 +1,6 @@
 from typing import Any, Literal, cast
 
-from anthropic import AsyncAnthropic
+from anthropic import AsyncAnthropic, omit
 from anthropic.types.beta import (
     BetaMessage,
     BetaMessageParam,
@@ -67,6 +67,7 @@ class AnthropicProvider:
             thinking={"type": "adaptive"},
             output_config={"effort": self.effort},
             cache_control={"type": "ephemeral"},
-            fallbacks="default",
-            betas=[FALLBACK_BETA],
+            # Haiku 5.5 has no server-side fallback, so nothing is asked for there.
+            fallbacks=omit if "haiku" in self.model else "default",
+            betas=omit if "haiku" in self.model else [FALLBACK_BETA],
         )

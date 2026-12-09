@@ -81,7 +81,7 @@ flowchart LR
 
 - Each verdict row records the rung, the cost of each rung, the escalation reason, the number of commits under test and the newest commit. The last two let the report score the commit-count rule on the same break.
 - A daily spend cap stops new ladder triage when the provider's spend for the current UTC day reaches the cap. The default is $1. The cap reads the ledger, so all passes in one day share it.
-- The model rungs run through Claude Code (`claude -p`), as every benchmark model run did. With an API key, Claude Code bills the key.
+- The model rungs run through Claude Code (`claude -p`), as every benchmark model run did. They use the Claude Code sign-in, so a subscription pays for them and the dollar figures are API-price equivalents. If `ANTHROPIC_API_KEY` is set, Claude Code bills the key instead.
 - When no commit is under test, the ladder does not escalate. No answer can name a commit there (deviation D1 in `docs/monitor-live-prereg.md`).
 
 The live readings are pre-registered in [`docs/monitor-live-prereg.md`](monitor-live-prereg.md): the ladder against the commit-count rule, at the first 100 labelled verdicts.
@@ -104,9 +104,9 @@ The workflow writes the page to the `monitor-ledger` branch as `index.html`. To 
 ## How to start it
 
 1. Merge `.github/workflows/monitor.yml`. It runs each day at 06:17 UTC. You can also start it by hand.
-2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository. The starter panel is below.
-3. To watch other repositories, add the secret `MONITOR_TOKEN`. A fine-grained token with read access to public repositories is enough.
-4. Optional: add the secret `ANTHROPIC_API_KEY`. The workflow then runs the ladder next to the rules. Set the variable `MONITOR_DAILY_CAP_USD` to change the $1 cap.
+2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository, plus seven busy repositories from the panel once `MONITOR_TOKEN` exists. The starter panel is below.
+3. Add the secret `MONITOR_TOKEN`: the default token has a small hourly request budget. A fine-grained token with read access to public repositories is enough.
+4. Optional: run `claude setup-token` and add the result as the secret `CLAUDE_CODE_OAUTH_TOKEN`. The workflow then runs the ladder next to the rules, billed to your Claude subscription. Turn extra usage off in your Claude account so that a run past your limits fails instead of being billed. Set the variable `MONITOR_DAILY_CAP_USD` to change the $1 cap, counted at API prices.
 5. Create the label `monitor-alert` in this repository.
 6. To backfill, start the workflow by hand with `backfill_since` set to `30d`.
 
