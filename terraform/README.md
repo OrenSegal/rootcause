@@ -42,4 +42,6 @@ A new AWS account often has a concurrency quota of 10, and then rejects the rese
 | spend per model answer | $0.05, plus at most one turn | `model_budget_usd` |
 | Lambda instances | 2 | `reserved_concurrency` |
 
-So model spend is about $2 a day at the very worst. The workspace spend limit is the hard stop; set it. A refused request still invokes the function, which AWS bills per request.
+**Model spend.** The counters allow 40 x $0.05 = $2 a day, plus at most one turn per answer. The budget prices Haiku at its rate for prompts up to 100K tokens; longer prompts cost five times that and would be undercounted.
+
+**AWS spend is not capped by the counters.** A refused request still runs the function, so a flood bills for as long as instances are busy, up to the concurrency limit: 2 by default, or the whole account quota with `-1`. Set `alert_email`, which warns and does not stop. The model key's workspace limit is the only hard stop here.

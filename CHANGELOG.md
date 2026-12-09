@@ -6,7 +6,7 @@
 - `rootcause investigate --ask`: you approve or deny each rollback at the terminal.
 - Fixed: one failed `gh` call ended a monitor pass and lost its unsaved verdicts and their spend. Rows are now written as they are made, and one unreadable repository no longer fails the monitor workflow.
 - Fixed: the native Anthropic provider asked Haiku 5.5 for a server-side fallback it does not have.
-- The monitor watches eight repositories by default. CI builds both images and validates the Terraform.
+- With a `MONITOR_TOKEN`, the monitor watches eight repositories by default. A pass takes the newest breaks first and bounds how many it reads. CI builds both images and validates the Terraform.
 
 ## 0.4.0
 

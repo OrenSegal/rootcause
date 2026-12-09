@@ -5,11 +5,11 @@ name: monitor
 # last week with the four weeks before it. The ledger lives on the monitor-ledger branch,
 # one JSON line per verdict or label, appended and never rewritten.
 #
-# Watched repositories: the MONITOR_REPOS variable (space-separated owner/name), or the
-# default below, this repository and seven busy ones from the panel in docs/monitor.md.
-# Set a MONITOR_TOKEN secret (fine-grained, public repositories, read-only): the default
-# token has a small hourly request budget. A repository that cannot be read is a warning,
-# and its breaks are picked up on a later day.
+# Watched repositories: the MONITOR_REPOS variable (space-separated owner/name). Without
+# it: this repository, plus seven busy ones from the panel in docs/monitor.md once the
+# MONITOR_TOKEN secret exists (fine-grained, public repositories, read-only). The default
+# token's hourly request budget is too small for them. A repository that cannot be read
+# is a warning, and its breaks are picked up on a later day.
 #
 # Providers: the free rules always. The live ladder (rules, then Haiku, then Opus on a
 # lint) too when the ANTHROPIC_API_KEY secret exists, capped at MONITOR_DAILY_CAP_USD
@@ -30,7 +30,7 @@ on:
       max_new:
         description: "Most new breaks to triage per repository and provider."
         required: false
-        default: "10"
+        default: "5"
 
 permissions:
   contents: write # push the ledger branch
@@ -47,12 +47,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REPOS: >-
-        ${{ vars.MONITOR_REPOS || format('{0} pytest-dev/pytest-asyncio aio-libs/yarl urllib3/urllib3
+        ${{ vars.MONITOR_REPOS || secrets.MONITOR_TOKEN == '' && github.repository || format('{0} pytest-dev/pytest-asyncio aio-libs/yarl urllib3/urllib3
         scrapy/scrapy networkx/networkx pydantic/pydantic holoviz/panel', github.repository) }}
       SAMPLE: ${{ vars.MONITOR_SAMPLE || '1.0' }}
       DAILY_CAP: ${{ vars.MONITOR_DAILY_CAP_USD || '1.0' }}
       SINCE: ${{ inputs.backfill_since || '' }}
-      MAX_NEW: ${{ inputs.max_new || '10' }}
+      MAX_NEW: ${{ inputs.max_new || '5' }}
       LADDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,6 +67,7 @@ jobs:
         if: env.LADDER != ''
         run: npm install -g @anthropic-ai/claude-code@2.1.337
       - name: Read the ledger
+        id: read
         run: |
           mkdir -p monitor
           # A named ref, not FETCH_HEAD: the checkout's own fetch also sets FETCH_HEAD.
@@ -76,6 +77,8 @@ jobs:
             : > monitor/ledger.jsonl
           fi
       - name: Triage and label
+        # Shorter than the job, so a slow pass still leaves time to save what it wrote.
+        timeout-minutes: 45
         env:
           GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -102,6 +105,8 @@ jobs:
           [ "$ok" = 1 ]
       - name: Report
         id: report
+        # Also after a failed or timed-out pass, but never without the old ledger.
+        if: ${{ !cancelled() && steps.read.outcome == 'success' }}
         run: |
           status=0
           uv run rootcause monitor report --ledger monitor/ledger.jsonl --provider rules \
@@ -119,6 +124,7 @@ jobs:
           if [ "$status" -eq 1 ]; then echo "alert=true" >> "$GITHUB_OUTPUT"
           elif [ "$status" -ne 0 ]; then exit "$status"; fi
       - name: Save the ledger
+        if: ${{ !cancelled() && steps.read.outcome == 'success' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

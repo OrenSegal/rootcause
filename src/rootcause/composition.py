@@ -1064,13 +1064,15 @@ async def monitor_pass(
     )
     labelled = {(lab.repo, lab.run_id) for lab in labels}
     skipped: dict[str, int] = {}
-    n_sampled = n_triaged = n_labelled = 0
+    n_sampled = n_triaged = n_labelled = n_read = 0
 
     def record(row: LiveVerdict | LiveLabel) -> None:
         # Written as made, so a later crash cannot lose spend the daily cap must see.
         ledger_io.append(ledger, [row])
 
-    for b in found:
+    # Newest first: old logs expire. An unreadable break writes no row, so reads are
+    # bounded too, or every pass would spend its request budget on the same dead runs.
+    for b in reversed(found):
         if not sampled(repo, b.run_id, sample):
             continue
         n_sampled += 1
@@ -1081,10 +1083,13 @@ async def monitor_pass(
         capped = daily_cap_usd is not None and spent_today >= daily_cap_usd
         if capped and k not in triaged:
             skipped["daily spend cap reached"] = skipped.get("daily spend cap reached", 0) + 1
-        need_triage = k not in triaged and n_triaged < max_new and not capped
+        need_triage = (
+            k not in triaged and n_triaged < max_new and n_read < 3 * max_new and not capped
+        )
         need_label = k not in labelled and b.fixed is not None and (need_triage or k in triaged)
         if not (need_triage or need_label):
             continue
+        n_read += need_triage
         try:
             raw = mg.fetch(gh, repo, b, branch)
         except subprocess.CalledProcessError:

@@ -15,10 +15,10 @@ uv run rootcause eval --provider anthropic --model claude-haiku-5-5 --effort med
   --budget-usd 0.05 --min-pass-rate 0 --json-out results/native-anthropic-haiku.json
 ```
 
-The budget bounds spend at about $1.65 (33 x $0.05). The expected spend is well under that.
+The per-run budget bounds spend at about $1.65 (33 x $0.05, plus at most one turn per run).
 
 ## Reading
 
 - **The path works** if no run ends in a request error. A rejected request is a bug to fix, and the whole run is repeated after the fix, with both reported.
-- **Pass rate** is reported with its n. With one run per scenario it cannot detect a gap of less than about 20 points, so it is not a comparison between the two paths. The effort differs from the 77% run as well.
+- **Pass rate** is reported with its n. One run per scenario is too few to compare the two paths, and the effort differs from the 77% run as well.
 - Report the cost the budget recorded.

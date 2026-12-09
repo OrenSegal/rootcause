@@ -84,4 +84,4 @@ jobs:
       # No backend and no credentials: format and schema only, never plan or apply.
       - run: |
           docker run --rm -v "$PWD/terraform:/tf:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.13.10 -c \
-            'cp -r /tf /work && cd /work && rm .terraform.lock.hcl && tofu fmt -check && tofu init -backend=false -input=false && tofu validate'
+            'cp -r /tf /work && cd /work && tofu fmt -check && tofu init -backend=false -input=false -lockfile=readonly && tofu validate'
