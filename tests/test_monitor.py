@@ -4,6 +4,7 @@ that can fail. The simulations check the alert itself: how often it fires with n
 
 import json
 import random
+import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -268,3 +269,20 @@ def test_the_ledger_rejects_unknown_rows(tmp_path: Path):
     path.write_text('{"kind": "mystery"}\n')
     with pytest.raises(ValueError, match="unknown row kind"):
         ledger_io.read(path)
+
+
+class FlakyFixGh(FakeGh):
+    """The compare call fails, as a rate limit does."""
+
+    def fix_files(self, repo, failed_sha, fixed_sha):
+        raise subprocess.CalledProcessError(1, "gh")
+
+
+async def test_a_failed_gh_call_keeps_the_verdict_and_retries_the_label(tmp_path: Path):
+    path = tmp_path / "l.jsonl"
+    done = await monitor_pass(
+        "o/r", path, RulesEngine(), since="2026-11-01", now=NOW, gh=FlakyFixGh(True, [])
+    )
+    verdicts, labels = ledger_io.read(path)
+    assert done.skipped == {"a gh call failed": 1}
+    assert len(verdicts) == 1 and labels == []

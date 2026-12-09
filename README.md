@@ -2,9 +2,17 @@
 
 [![CI](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml/badge.svg)](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
-An eval harness for agents that diagnose failures, and a benchmark of real CI failures to run it on. Given a failed CI run, or an incident's logs, metrics, traces and deploy history, the agent returns a typed root-cause answer. The harness grades that answer against a known truth, runs every configuration several times, and reports accuracy with intervals that respect how few cases there are, next to what each correct answer cost.
+**Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. The rest of this repository is how I know when to believe it: 168 real failed runs with known answers, repeated trials, and intervals.
 
-The loop, tool gating, crash recovery and grader are written by hand, without an agent framework, so every behaviour is visible and tested.
+- **Try it:** `uv run rootcause web`, then paste a failed GitHub Actions run (needs the `gh` CLI). Two recorded failures work offline. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
+- **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green again.
+- **Cheap where it can be:** free rules, then a small model, then a large one only when a check flags the answer. Replayed on held-out runs, 90% passed at $0.019 per solved case, against 98% at $0.204 for the large model alone.
+- **Hard to trick:** a log line telling the agent to roll back an innocent deploy was ignored in all 21 runs. A rollback needs approval, and `--ask` puts that question to you.
+- **Typed answers:** the agent can only finish through a schema, and an answer citing evidence no tool returned is sent back.
+- **No framework needed:** the loop is written by hand and also ported to LangGraph. On 300 runs the two showed no detectable difference.
+- **The unflattering result:** the evals catch only 1 of 10 deleted instructions. It is reported [below](#what-the-incident-evals-found), not hidden.
+
+It is one of three projects with one question, how much to trust an agent: rootcause grades what an agent concludes, [litmus](https://github.com/OrenSegal/litmus) tests whether such a grade can fail at all (its rules score the mutation results here), and [sous](https://github.com/OrenSegal/sous) limits what a coding agent may do while it works.
 
 ## Did the change break the build?
 
@@ -184,9 +192,9 @@ In CI, as an eval gate:
 
 ### Online evals
 
-`rootcause monitor` grades the triage on live failed runs. A verdict has no truth when the triage writes it. The repository gives the truth later: a re-run that passes, or a fix that changes the files of one commit. The monitor triages a hash-based sample of new failures, labels them when the branch goes green, and compares the last week with the four weeks before it. It alerts on a large and significant drop in precision, on a jump in abstentions or lint flags, on doubled cost, and on a stalled labeller. When the sample is too small, the report says `insufficient`, not `ok`. `.github/workflows/monitor.yml` is scheduled to run it each day and to open an issue on an alert. On 2026-12-05 the workflow had no runs yet, so no live number exists. See [docs/monitor.md](docs/monitor.md).
+`rootcause monitor` grades the triage on live failed runs. A verdict has no truth when the triage writes it. The repository gives the truth later: a re-run that passes, or a fix that changes the files of one commit. The monitor triages a hash-based sample of new failures, labels them when the branch goes green, and compares the last week with the four weeks before it. It alerts on a large and significant drop in precision, on a jump in abstentions or lint flags, on doubled cost, and on a stalled labeller. When the sample is too small, the report says `insufficient`, not `ok`. `.github/workflows/monitor.yml` is scheduled to run it each day and to open an issue on an alert. Live numbers carry their n and interval, and are descriptive until 100 labelled verdicts. See [docs/monitor.md](docs/monitor.md).
 
-The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario.
+The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario. `terraform/` deploys the paste-a-run page to AWS Lambda with a rate limit and a daily model cap ([how](terraform/README.md)).
 
 ## Limitations
 
@@ -204,7 +212,9 @@ Incident suite:
 - **Small n.** 25 incidents in the main sweep. "No detectable difference" here is a power limit, not a tie; a 10-point gap between Opus and Haiku would need about 84 incidents.
 - **One author.** The same person wrote the scenarios, the retrieval corpus, its labels and the ground truth. The external set borrows its causes from public postmortems, but its telemetry has the same author.
 - **The grader moved once.** Accepted alternative services were added after the main sweep was read. Those results stay graded on the single service (`--strict-service`), and the scenarios whose answers were already seen were not widened.
-- **Not yet run live:** the native Anthropic `tool_use` path is tested only against a mocked transport; every live result went through Claude Code. Costs are list-price estimates from recorded token counts.
-- **Not built:** a human approver (the policy is a static allow or deny), a resume command, and scenarios that catch a regression in most single behavioural instructions (one of ten is caught).
+- **Not yet run live:** the native Anthropic `tool_use` path is tested only against a mocked transport; every live result went through Claude Code. The first live run is [pre-registered](docs/native-anthropic-prereg.md) and not yet done. Costs are list-price estimates from recorded token counts.
+- **Human approval is terminal only** (`rootcause investigate --ask`); every graded run used a fixed allow or deny.
+- **No outside user yet** of the Actions or the web page.
+- **Not built:** a resume command, and scenarios that catch a regression in most single behavioural instructions (one of ten is caught).
 
 More in [docs/results.md](docs/results.md#limitations-in-full).

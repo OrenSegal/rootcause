@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `rootcause web`: paste a failed GitHub Actions run of a public repository, get a verdict. Free rules first; with an API key, a small model answers what they leave, under a per-address rate limit and a daily cap. `terraform/` deploys it to AWS Lambda (not yet deployed).
+- `rootcause investigate --ask`: you approve or deny each rollback at the terminal.
+- Fixed: one failed `gh` call ended a monitor pass and lost its unsaved verdicts and their spend. Rows are now written as they are made, and one unreadable repository no longer fails the monitor workflow.
+- Fixed: the native Anthropic provider asked Haiku 5.5 for a server-side fallback it does not have.
+- The monitor watches eight repositories by default. CI builds both images and validates the Terraform.
+
 ## 0.4.0
 
 The first release on PyPI. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.

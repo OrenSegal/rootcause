@@ -104,8 +104,8 @@ The workflow writes the page to the `monitor-ledger` branch as `index.html`. To 
 ## How to start it
 
 1. Merge `.github/workflows/monitor.yml`. It runs each day at 06:17 UTC. You can also start it by hand.
-2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository. The starter panel is below.
-3. To watch other repositories, add the secret `MONITOR_TOKEN`. A fine-grained token with read access to public repositories is enough.
+2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository and seven busy repositories from the panel. The starter panel is below.
+3. Add the secret `MONITOR_TOKEN`: the default token has a small hourly request budget. A fine-grained token with read access to public repositories is enough.
 4. Optional: add the secret `ANTHROPIC_API_KEY`. The workflow then runs the ladder next to the rules. Set the variable `MONITOR_DAILY_CAP_USD` to change the $1 cap.
 5. Create the label `monitor-alert` in this repository.
 6. To backfill, start the workflow by hand with `backfill_since` set to `30d`.

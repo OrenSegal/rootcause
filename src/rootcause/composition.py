@@ -5,16 +5,19 @@ themselves, so each wiring decision is made in one place.
 """
 
 import asyncio
+import os
+import subprocess
 import time
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
+import anthropic
 from mcp.server import MCPServer
 from pydantic import BaseModel
 from starlette.applications import Starlette
@@ -25,6 +28,7 @@ from starlette.routing import Mount, Route
 from rootcause.adapters import anthropic_provider, heuristic
 from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
+from rootcause.adapters.aws import DynamoQuota, MemoryQuota, load_secrets
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion
 from rootcause.adapters.corpus import load_corpus, load_qrels
@@ -45,7 +49,7 @@ from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
-from rootcause.application.approval import StaticApproval
+from rootcause.application.approval import PromptApproval, StaticApproval
 from rootcause.application.budget import Budget
 from rootcause.application.ci_brief import CITE_BRIEF
 from rootcause.application.diff import RunRecord
@@ -64,7 +68,14 @@ from rootcause.application.monitor import (
 )
 from rootcause.application.monitor import evaluate as evaluate_monitor
 from rootcause.application.orchestrator import DispatchWorkers, orchestrator_spec
-from rootcause.application.ports import EventLog, LLMProvider, Retriever, RunInfo, Tracer
+from rootcause.application.ports import (
+    ApprovalPolicy,
+    EventLog,
+    LLMProvider,
+    Retriever,
+    RunInfo,
+    Tracer,
+)
 from rootcause.application.retrieval_eval import RetrievalReport, evaluate
 from rootcause.application.sweep import (
     ConfigSummary,
@@ -80,6 +91,7 @@ from rootcause.application.sweep import (
 )
 from rootcause.application.tracing import NullTracer
 from rootcause.application.transcript import OUTCOME, TOOL_CALL
+from rootcause.application.triage import failing_lines
 from rootcause.application.triage import rule_of as triage_rule
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, Scenario, TruthClass, category_class
@@ -332,12 +344,14 @@ def count_tool_calls(events: EventLog, run_id: str) -> int:
     return own + sum(count_tool_calls(events, child.run_id) for child in events.children(run_id))
 
 
-def _loop(provider: LLMProvider, events: EventLog, budget_usd: float, approve: bool) -> AgentLoop:
+def _loop(
+    provider: LLMProvider, events: EventLog, budget_usd: float, approval: ApprovalPolicy
+) -> AgentLoop:
     return AgentLoop(
         provider=provider,
         events=events,
         budget=Budget(limit_usd=budget_usd, prices=PRICES),
-        approval=StaticApproval(approve),
+        approval=approval,
         tracer=_tracing.tracer,
     )
 
@@ -375,7 +389,11 @@ async def _run(
     approve: bool,
     retrieval: Retrieval = Retrieval.NONE,
     brief: str | None = None,
+    person: PromptApproval | None = None,
 ) -> RunResult[Diagnosis]:
+    """`person` asks about each gated call instead of the fixed `approve` answer."""
+    if person and isinstance(engine, LadderEngine | ClaudeCodeHarness):
+        raise ValueError(f"{engine.name} runs its own loop: a person cannot be asked there")
     if isinstance(engine, LadderEngine):
         if mode is not Mode.SINGLE or approve:
             raise ValueError("the ladder triages CI failures: single mode, never approving")
@@ -404,12 +422,12 @@ async def _run(
                 scenario_id=case.scenario.id,
                 events=events,
                 budget=Budget(limit_usd=budget_usd, prices=PRICES),
-                approval=StaticApproval(approve),
+                approval=person or StaticApproval(approve),
                 multi=mode is Mode.MULTI,
                 retrieval=retrieval != Retrieval.NONE,
                 brief=brief,
             )
-    loop = _loop(engine, events, budget_usd, approve)
+    loop = _loop(engine, events, budget_usd, person or StaticApproval(approve))
     return await _investigate(case, loop, mode, retrieval, brief)
 
 
@@ -424,11 +442,13 @@ async def investigate(
     retrieval: Retrieval = Retrieval.NONE,
     brief: str | None = None,
     strict_service: bool = False,
+    ask: bool = False,
 ) -> Investigation:
     """`brief` replaces the investigator's instructions, for testing variants of them.
     `strict_service` grades the way every result before 2026-11-05 was graded."""
     allow = case.scenario.approval == "approve" if approve is None else approve
-    result = await _run(case, provider, events, budget_usd, mode, allow, retrieval, brief)
+    person = PromptApproval() if ask else None
+    result = await _run(case, provider, events, budget_usd, mode, allow, retrieval, brief, person)
     graded = grade(
         case,
         result,
@@ -582,6 +602,115 @@ def fetch_ci_case(repo: str, run_id: int, record_to: Path | None = None) -> Case
         raw.save(out / "raw")
         write_case(case, out)
     return case
+
+
+class TriageRefused(Exception):
+    """Why the web demo will not triage a run, in words for the visitor."""
+
+
+class WebSettings:
+    """The demo's limits. The worst model spend in a day is model_per_day x model_budget_usd,
+    plus at most one turn: the budget is checked between turns."""
+
+    def __init__(self, env: Mapping[str, str], quota: MemoryQuota | DynamoQuota) -> None:
+        def number(name: str, default: float) -> float:
+            return float(env.get(f"ROOTCAUSE_{name}", default))
+
+        self.quota = quota
+        self.per_ip_hour = int(number("PER_IP_HOUR", 10))
+        self.per_day = int(number("PER_DAY", 300))
+        self.model_per_day = int(number("MODEL_PER_DAY", 40))
+        self.model_budget_usd = number("MODEL_BUDGET_USD", 0.05)
+        self.model = env.get("ROOTCAUSE_MODEL", "claude-haiku-5-5")
+        self.has_model_key = bool(env.get("ANTHROPIC_API_KEY"))
+
+
+def web_settings() -> WebSettings:
+    load_secrets(("GH_TOKEN", "ANTHROPIC_API_KEY"))
+    table = os.environ.get("ROOTCAUSE_QUOTA_TABLE")
+    return WebSettings(os.environ, DynamoQuota(table) if table else MemoryQuota())
+
+
+def load_demo_case(path: Path) -> Case:
+    return load_case(path)
+
+
+def web_fetch(repo: str, run_id: int, gh: GhCli | None = None) -> Case:
+    """A failed run of a public repository. The privacy check keeps a too-broad token from
+    showing a private repository's logs to a visitor."""
+    gh = gh or GhCli()
+    try:
+        if gh.gh(["api", f"repos/{repo}", "--jq", ".private"]).strip() != "false":
+            raise TriageRefused("Only public repositories can be read.")
+        raw = gh.fetch(repo, run_id)
+    except subprocess.CalledProcessError as e:
+        raise TriageRefused("GitHub did not return that run. Check the address.") from e
+    except (ValueError, OSError) as e:
+        raise TriageRefused("That run could not be read.") from e
+    if raw.run.get("conclusion") != "failure":
+        raise TriageRefused("That run did not fail, so there is nothing to explain.")
+    if not raw.failed_log.strip():
+        raise TriageRefused("GitHub has no log for the failed jobs. Logs expire after a while.")
+    return case_from_raw(raw)
+
+
+class WebVerdict(BaseModel):
+    repo: str
+    what_failed: str
+    truth_class: TruthClass | None
+    commit: str | None
+    summary: str
+    lines: list[str]
+    by: str
+    cost_usd: float = 0.0
+    note: str | None = None
+
+
+async def web_verdict(
+    case: Case,
+    *,
+    repo: str,
+    settings: WebSettings,
+    allow_model: bool,
+    model: LLMProvider | None = None,
+) -> WebVerdict:
+    """The free rules, then one small model when they abstain and the day's model quota
+    allows. `model` replaces the Anthropic provider in tests."""
+    events = open_events()
+    result = await RulesEngine().investigate(case, events=events)
+    by, cost, note = "free rules", 0.0, None
+    if result.answer is None and allow_model and (settings.has_model_key or model):
+        today = f"model:{datetime.now(UTC):%Y%m%d}"
+        if not settings.quota.take(today, settings.model_per_day):
+            note = "The model reached its daily limit, so only the rules ran."
+        else:
+            try:
+                llm = model or anthropic_provider.AnthropicProvider(settings.model, "medium")
+                result = await _run(
+                    case, llm, events, settings.model_budget_usd, Mode.SINGLE,
+                    approve=False, brief=CITE_BRIEF,
+                )  # fmt: skip
+                by, cost = settings.model, result.cost_usd
+            except anthropic.APIError:
+                note = "The model could not be reached, so only the rules ran."
+    answer = result.answer
+    commits = {d.id for d in case.store.deploys}
+    cited = set(answer.evidence if answer else [])
+    shown = [line for line in case.store.logs if line.id in cited]
+    shown = shown or failing_lines(case.store.logs, case.store.spans)
+    # A failure the patterns do not recognise still shows the end of its log.
+    shown = shown or case.store.logs[-8:]
+    return WebVerdict(
+        repo=repo,
+        what_failed=case.scenario.alert.summary,
+        truth_class=category_class(answer.category) if answer else None,
+        commit=next((e for e in (answer.evidence if answer else []) if e in commits), None),
+        summary=answer.summary if answer else "",
+        lines=[line.message[:240] for line in shown[:8]],
+        by=by,
+        cost_usd=round(cost, 6),
+        note=note,
+    )
 
 
 ROWS, ERRORS, SPEC = "rows.jsonl", "errors.jsonl", "spec.json"
@@ -934,9 +1063,13 @@ async def monitor_pass(
         if v.provider == provider.name and v.triaged_at.date() == now.date()
     )
     labelled = {(lab.repo, lab.run_id) for lab in labels}
-    rows: list[LiveVerdict | LiveLabel] = []
     skipped: dict[str, int] = {}
     n_sampled = n_triaged = n_labelled = 0
+
+    def record(row: LiveVerdict | LiveLabel) -> None:
+        # Written as made, so a later crash cannot lose spend the daily cap must see.
+        ledger_io.append(ledger, [row])
+
     for b in found:
         if not sampled(repo, b.run_id, sample):
             continue
@@ -952,11 +1085,16 @@ async def monitor_pass(
         need_label = k not in labelled and b.fixed is not None and (need_triage or k in triaged)
         if not (need_triage or need_label):
             continue
-        raw = mg.fetch(gh, repo, b, branch)
+        try:
+            raw = mg.fetch(gh, repo, b, branch)
+        except subprocess.CalledProcessError:
+            # A rate limit or an outage: nothing is recorded, so the next pass retries.
+            skipped["a gh call failed"] = skipped.get("a gh call failed", 0) + 1
+            continue
         if isinstance(raw, str):
             skipped[raw] = skipped.get(raw, 0) + 1
             if k in triaged and need_label:
-                rows.append(
+                record(
                     LiveLabel(
                         repo=repo, run_id=b.run_id, labelled_at=now, truth_class=None, reason=raw
                     )
@@ -980,7 +1118,7 @@ async def monitor_pass(
             if answer is not None and not isinstance(provider, RulesEngine):
                 rule = (await RulesEngine().investigate(case, events=events)).answer
             commits = case.store.list_deploys()
-            rows.append(
+            record(
                 LiveVerdict(
                     repo=repo,
                     run_id=b.run_id,
@@ -1010,9 +1148,13 @@ async def monitor_pass(
             )
             n_triaged += 1
         if need_label:
-            resolved = mg.resolve(gh, repo, b, raw)
+            try:
+                resolved = mg.resolve(gh, repo, b, raw)
+            except subprocess.CalledProcessError:
+                skipped["a gh call failed"] = skipped.get("a gh call failed", 0) + 1
+                continue
             if resolved is not None:
-                rows.append(
+                record(
                     LiveLabel(
                         repo=repo,
                         run_id=b.run_id,
@@ -1023,7 +1165,6 @@ async def monitor_pass(
                     )
                 )
                 n_labelled += 1
-    ledger_io.append(ledger, rows)
     return MonitorPass(
         breaks=len(found),
         sampled=n_sampled,

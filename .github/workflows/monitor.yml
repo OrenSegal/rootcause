@@ -5,10 +5,11 @@ name: monitor
 # last week with the four weeks before it. The ledger lives on the monitor-ledger branch,
 # one JSON line per verdict or label, appended and never rewritten.
 #
-# Watched repositories: the MONITOR_REPOS variable (space-separated owner/name), or this
-# repository. docs/monitor.md lists a starter panel of 20. Reading another repository's
-# runs needs a MONITOR_TOKEN secret with read access to its actions (a fine-grained token
-# with public-repository read access is enough); the default token reads only this one.
+# Watched repositories: the MONITOR_REPOS variable (space-separated owner/name), or the
+# default below, this repository and seven busy ones from the panel in docs/monitor.md.
+# Set a MONITOR_TOKEN secret (fine-grained, public repositories, read-only): the default
+# token has a small hourly request budget. A repository that cannot be read is a warning,
+# and its breaks are picked up on a later day.
 #
 # Providers: the free rules always. The live ladder (rules, then Haiku, then Opus on a
 # lint) too when the ANTHROPIC_API_KEY secret exists, capped at MONITOR_DAILY_CAP_USD
@@ -29,7 +30,7 @@ on:
       max_new:
         description: "Most new breaks to triage per repository and provider."
         required: false
-        default: "50"
+        default: "10"
 
 permissions:
   contents: write # push the ledger branch
@@ -42,14 +43,16 @@ concurrency:
 
 jobs:
   monitor:
-    timeout-minutes: 30
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     env:
-      REPOS: ${{ vars.MONITOR_REPOS || github.repository }}
+      REPOS: >-
+        ${{ vars.MONITOR_REPOS || format('{0} pytest-dev/pytest-asyncio aio-libs/yarl urllib3/urllib3
+        scrapy/scrapy networkx/networkx pydantic/pydantic holoviz/panel', github.repository) }}
       SAMPLE: ${{ vars.MONITOR_SAMPLE || '1.0' }}
       DAILY_CAP: ${{ vars.MONITOR_DAILY_CAP_USD || '1.0' }}
       SINCE: ${{ inputs.backfill_since || '' }}
-      MAX_NEW: ${{ inputs.max_new || '50' }}
+      MAX_NEW: ${{ inputs.max_new || '10' }}
       LADDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -79,15 +82,24 @@ jobs:
         run: |
           since=()
           if [ -n "$SINCE" ]; then since=(--since "$SINCE"); fi
+          # One unreadable or rate-limited repository must not lose the others: the pass
+          # goes on, the ledger is saved, and only a pass that read nothing fails.
+          ok=0
           for repo in $REPOS; do
-            uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
-              --provider rules --sample "$SAMPLE" --max-new "$MAX_NEW" "${since[@]}"
+            if uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
+              --provider rules --sample "$SAMPLE" --max-new "$MAX_NEW" "${since[@]}"; then
+              ok=1
+            else
+              echo "::warning::monitor: rules pass failed for $repo"
+            fi
             if [ -n "$LADDER" ]; then
               uv run rootcause monitor run --repo "$repo" --ledger monitor/ledger.jsonl \
                 --provider ladder --sample "$SAMPLE" --max-new "$MAX_NEW" \
-                --daily-cap-usd "$DAILY_CAP" "${since[@]}"
+                --daily-cap-usd "$DAILY_CAP" "${since[@]}" ||
+                echo "::warning::monitor: ladder pass failed for $repo"
             fi
           done
+          [ "$ok" = 1 ]
       - name: Report
         id: report
         run: |
