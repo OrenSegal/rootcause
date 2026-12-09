@@ -12,8 +12,9 @@ name: monitor
 # is a warning, and its breaks are picked up on a later day.
 #
 # Providers: the free rules always. The live ladder (rules, then Haiku, then Opus on a
-# lint) too when the ANTHROPIC_API_KEY secret exists, capped at MONITOR_DAILY_CAP_USD
-# per UTC day (default 1). Its live readings are pre-registered in
+# lint) too when the CLAUDE_CODE_OAUTH_TOKEN secret exists. It is billed to a Claude
+# subscription, never to an API key. MONITOR_DAILY_CAP_USD (default 1) limits the
+# API-price equivalent per UTC day. Its live readings are pre-registered in
 # docs/monitor-live-prereg.md.
 #
 # Pages: the dashboard (index.html) goes to the monitor-ledger branch with the ledger.
@@ -53,7 +54,7 @@ jobs:
       DAILY_CAP: ${{ vars.MONITOR_DAILY_CAP_USD || '1.0' }}
       SINCE: ${{ inputs.backfill_since || '' }}
       MAX_NEW: ${{ inputs.max_new || '5' }}
-      LADDER: ${{ secrets.ANTHROPIC_API_KEY != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
+      LADDER: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
@@ -81,7 +82,7 @@ jobs:
         timeout-minutes: 45
         env:
           GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           since=()
           if [ -n "$SINCE" ]; then since=(--since "$SINCE"); fi

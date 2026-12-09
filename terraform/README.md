@@ -9,7 +9,7 @@ An ECR repository, one Lambda container behind a Function URL, a DynamoDB table 
 1. Configure AWS credentials on the machine that applies.
 2. In the AWS console (Systems Manager, Parameter Store) create two `SecureString` parameters:
    - `/rootcause-triage/github-token`: a fine-grained GitHub token with **public repositories, read-only** and no other permission. Visitors choose the repository.
-   - `/rootcause-triage/anthropic-api-key` (optional): an API key from a workspace with its own monthly spend limit. Without it the page runs the free rules only.
+   - `/rootcause-triage/anthropic-api-key` (optional): an API key from a workspace with its own monthly spend limit. Without it the page runs the free rules only and spends nothing on models. A Claude subscription is for your own use and must not answer visitors. AWS itself can still charge, for example for image storage in ECR.
 
 ## Deploy
 
