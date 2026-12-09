@@ -187,8 +187,12 @@ class AgentLoop:
         run = self._prepare(run_id, spec, spec.select(tools), transcript)
         recovery = Recovery()
         for e in events:
-            if e.kind == ASSISTANT and "usage" in e.payload:
-                run.record(e.payload["model"], BetaUsage.model_validate(e.payload["usage"]))
+            if e.kind == ASSISTANT:
+                # Only the turn the crash interrupted is recovered: tool_use ids from
+                # earlier turns can repeat (per-process counters in some providers).
+                recovery = Recovery()
+                if "usage" in e.payload:
+                    run.record(e.payload["model"], BetaUsage.model_validate(e.payload["usage"]))
             elif e.kind == TOOL_CALL:
                 run.calls.append(ToolCall.model_validate(e.payload["call"]))
                 recovery.results[e.payload["call"]["tool_use_id"]] = e.payload["result"]

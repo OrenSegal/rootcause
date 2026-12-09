@@ -24,7 +24,7 @@ Six design decisions, each with the evidence that backs it. Where the reasoning 
 
 **Consequences.** One grader scores every harness against the same tool surface. The MCP transport adds a hop and its own spans in traces. Trusting server hints was a bug, found and fixed (below).
 
-**Evidence.** MCP server in the first non-empty commit (925eed8; d1a526b before it is an empty initial commit); Claude Code as a second harness over it in fca33c6. PR #10 (d3c2545) removed trust in `read_only_hint` in favor of a caller-side `READ_ONLY_TOOLS` list and made `telemetry-mcp` read-only unless started with `--allow-rollback`. Still open from that PR: `McpTool.idempotent` still trusts the server hint.
+**Evidence.** MCP server in the first non-empty commit (925eed8; d1a526b before it is an empty initial commit); Claude Code as a second harness over it in fca33c6. PR #10 (d3c2545) removed trust in `read_only_hint` in favor of a caller-side `READ_ONLY_TOOLS` list and made `telemetry-mcp` read-only unless started with `--allow-rollback`. `McpTool.idempotent` followed the server hint until the crash-fuzz tests (`tests/test_crash_fuzz.py`) showed it was retried and re-run on resume; it now follows the caller's read-only list only.
 
 ## 3. An append-only event log for crash recovery
 

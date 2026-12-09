@@ -43,8 +43,9 @@ class McpTool:
 
     @property
     def idempotent(self) -> bool:
-        ann = self.info.annotations
-        return self.read_only or bool(ann and ann.idempotent_hint)
+        # The caller's read-only list, never the server's idempotent_hint: a retry or
+        # resume re-run of a side effect rests on this.
+        return self.read_only
 
     async def invoke(self, args: dict[str, Any]) -> ToolResult:
         result = await self.client.call_tool(self.name, args)
