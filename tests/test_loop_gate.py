@@ -149,11 +149,13 @@ def test_test_side_repositories_and_breaks_after_the_cutoff_are_not_evidence():
 
 def test_a_flip_edits_one_states_line_of_triage_py():
     source = TRIAGE_SOURCE.read_text()
-    flipped = flip_states(source, {"docs_only": "answers"})
+    now = STATES["docs_only"]
+    to: State = "answers" if now == "abstains" else "abstains"
+    flipped = flip_states(source, {"docs_only": to})
     changed = [
         (a, b) for a, b in zip(source.splitlines(), flipped.splitlines(), strict=True) if a != b
     ]
-    assert changed == [('    "docs_only": "abstains",', '    "docs_only": "answers",')]
+    assert changed == [(f'    "docs_only": "{now}",', f'    "docs_only": "{to}",')]
     with pytest.raises(ValueError, match="no single line"):
         flip_states(source, {"no_such_rule": "answers"})
 
@@ -223,6 +225,21 @@ def test_an_imprecise_rule_over_a_right_model_reads_regression():
     assert _gate(breaks, _promote("matrix_minority")).outcome == "regression"
 
 
+def test_demoting_an_imprecise_rule_over_a_right_model_reads_better():
+    """Cases triaged while the rule was held carry a model answer, so a demotion can be read."""
+    breaks = _many(20, TEST, "matrix_minority", right=False, model_right=True)
+    verdicts = [v for vs, _ in breaks for v in vs]
+    demote = _promote("matrix_minority").model_copy(
+        update={"changes": {"matrix_minority": "abstains"}}
+    )
+    answering: dict[str, State] = {**HELD, "matrix_minority": "answers"}
+    reading = gate(
+        _frozen(breaks), verdicts, set_month="2026-12", baseline=answering, proposal=demote,
+        log=[], now=NOW,
+    )  # fmt: skip
+    assert reading.outcome == "better"
+
+
 def test_too_few_cases_or_no_model_answer_reads_insufficient_with_the_n_it_needs():
     few = _many(3, TEST, "one_commit_named", right=True, model_right=False)
     reading = _gate(few, _promote("one_commit_named"))
@@ -259,7 +276,8 @@ def test_with_no_frozen_set_the_gate_reads_nothing(tmp_path: Path):
     assert not log.exists()
 
 
-def test_the_gate_log_records_every_look(tmp_path: Path):
+def test_the_gate_log_records_every_look(tmp_path: Path, monkeypatch):
+    monkeypatch.setitem(STATES, "one_commit_named", "abstains")  # the baseline being promoted
     breaks = _many(20, TEST, "one_commit_named", right=True, model_right=False)
     ledger = tmp_path / "ledger.jsonl"
     ledger_io.append(ledger, [v for vs, _ in breaks for v in vs])

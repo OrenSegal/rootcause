@@ -875,7 +875,7 @@ def loop_gate_cmd(
     md: Annotated[Path | None, typer.Option(help="Also write the reading here.")] = None,
 ) -> None:
     """Judge a proposal on the newest frozen set's test part, once. Exit 0 better,
-    1 regression, 2 insufficient (also when no set is frozen yet), 4 refused."""
+    1 regression, 2 insufficient, 4 refused (already read), 5 no set frozen yet."""
     proposal = Proposal.model_validate_json(proposal_path.read_text())
     try:
         reading = loop_gate(ledger, proposal, log, now=datetime.now(UTC))
@@ -890,4 +890,4 @@ def loop_gate_cmd(
     typer.echo(body)
     if md:
         md.write_text(body + "\n")
-    raise typer.Exit(GATE_EXIT[reading.outcome] if reading else GATE_EXIT["insufficient"])
+    raise typer.Exit(GATE_EXIT[reading.outcome] if reading else 5)

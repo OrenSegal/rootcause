@@ -3,12 +3,13 @@ no key, no network and no clone, and grade every bundled case."""
 
 import asyncio
 import json
+import random
 from pathlib import Path
 
 from typer.testing import CliRunner
 
 from rootcause.adapters.rules import RulesEngine
-from rootcause.application.triage import ALL_ANSWER, STATES, rule_of
+from rootcause.application.triage import ALL_ANSWER, STATES, State, rule_of
 from rootcause.composition import (
     DEMO_LADDER,
     DEMO_SWEEP,
@@ -57,15 +58,22 @@ def test_the_bundled_cases_are_byte_copies_of_the_committed_cases():
 
 
 def test_the_recorded_answers_are_the_ladders_committed_runs():
-    """Each bundled run is the one `rootcause ladder` uses for that case's repeat 0, copied
-    from the sweep's runs.sqlite, and regrades the same as its committed row."""
+    """Each bundled run is the one `rootcause ladder` used for that case's repeat 0 with
+    every rule held (the states on 2026-12-09), copied from the sweep's runs.sqlite, and
+    regrades the same as its committed row."""
     recorded = json.loads((DEMO / "recorded.json").read_text())
     assert sorted(recorded) == sorted(CI_CASES)
     sweep = ROOT / DEMO_SWEEP
     rows = {(r.config, r.scenario_id, r.rep): r for r in read_sweep(sweep)[0]}
     for name, rec in recorded.items():
         case = load_case(ROOT / "benchmarks/ci/test" / name)
-        found = asyncio.run(recorded_ladder_run(sweep, *DEMO_LADDER, case, rec["rep"]))
+        held: dict[str, State] = dict.fromkeys(STATES, "abstains")  # when they were bundled
+        found = asyncio.run(recorded_ladder_run(sweep, *DEMO_LADDER, case, rec["rep"], held))
         assert found == (rec["config"], rec["run"]), name
         regraded = replay_recorded(case, rec).grade.passes()
         assert regraded == rows[(rec["config"], name, rec["rep"])].grade.passes(), name
+
+
+def test_the_ipykernel_case_is_the_seeded_draw():
+    ids = sorted(p.name for p in (ROOT / "benchmarks/ci/test").iterdir())
+    assert random.Random(20261209).choice(ids) == "ci-ipykernel-40696432425"

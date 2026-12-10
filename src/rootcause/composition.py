@@ -1071,13 +1071,14 @@ async def ladder_replay(
 
 
 async def recorded_ladder_run(
-    sweep_dir: Path, cheap: str, strong: str, case: Case, rep: int
-) -> tuple[str, dict[str, Any]] | None:
-    """The committed run the ladder, as the code runs it (`triage.STATES`), takes its answer
-    from for one case and repeat: the cheap config's, or the strong config's when the cheap
-    answer would escalate. None when the rules answer. Same choice as `ladder_replay`, which
-    the demo test checks against `rootcause ladder`; reads the sweep, calls no model."""
-    rules = await investigate(case, RulesEngine(), events=open_events(), budget_usd=0.0)
+    sweep_dir: Path, cheap: str, strong: str, case: Case, rep: int,
+    states: dict[str, State] = STATES,
+) -> tuple[str, dict[str, Any]] | None:  # fmt: skip
+    """The committed run the ladder takes its answer from for one case and repeat, with the
+    rules as `states` sets them: the cheap config's, or the strong config's when the cheap
+    answer would escalate. None when the rules answer. The same choice as `ladder_replay`;
+    reads the sweep, calls no model."""
+    rules = await investigate(case, RulesEngine(states), events=open_events(), budget_usd=0.0)
     if rules.result.outcome is Outcome.ANSWERED:
         return None
     sid = case.scenario.id

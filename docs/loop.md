@@ -29,7 +29,11 @@ flowchart TD
    - **insufficient**: anything else, including fewer than 2 usable cases, with the n the gap would need.
 
    Every reading is appended to the gate log before any pull request is opened, so each look at a test part is on record even when the pull request is closed. A second look at the same test part for the same kind of change is refused.
-5. **Pull request** (`loop.yml`). `rootcause loop apply` writes the change into `triage.STATES` on a `loop/` branch, and the pull request carries the evidence table and the gate reading. Only `better` marks it ready for review; `insufficient` leaves it a draft; `regression` opens nothing.
+5. **Pull request** (`loop.yml`). `rootcause loop apply` writes the change into `triage.STATES` on a `loop/` branch, and the pull request carries the evidence table and the gate reading. Only `better` marks it ready for review; `insufficient` leaves it a draft; `regression` opens nothing. Nothing is opened either when no set is frozen, when the newest test part was already read for this kind of change (it waits for next month's set), or while an earlier loop pull request is still open.
+
+## The floor
+
+One look at one test part means a change can read `better` only when that part alone holds enough evidence. For a promotion, the cases that differ are those where the rule fired first and the recorded model answer and the rule's finding disagree on correctness. The sign test needs at least 6 such cases, all in the rule's favour, in one month's test part. A demotion can be read only on cases triaged while the rule was still held: once a rule answers, the ladder does not ask the model on its cases, so those have no model answer to compare with. A demotion will usually read `insufficient` and stay a draft; it is the safe direction, and the owner decides it from the evidence table.
 
 ## What is automatic, and what needs the owner
 
@@ -52,13 +56,20 @@ On the ledger of 2026-12-09 (8 breaks, all in this repository, none with a class
 
 `application/loop.Proposer` is the interface a proposer implements: it reads the ledger (and could read the dev parts) and returns a `Proposal` of its own kind, such as `brief`. The gate judges it the same way, once per test part and kind. Only `RuleLifecycle`, which is free, is built. A model-backed proposer, one that drafts a brief edit or a rule from the dev parts' failures, is not: the owner's rule is zero spend. It would cost one model call per proposal, and judging a brief change would also need the candidate brief run on every test case, about $0.03 per case per run with the ladder's models ($11.41 for 351 runs in the committed sweep), since recorded answers exist only for the brief that ran.
 
-## Tests that must hold after a flip
+## What a flip pull request must update
 
-A merged flip changes `triage.STATES` on main. The tests that read the states take them as set, or pin their own: the demo test derives its expectations from `STATES`, the web test and the monitor finding test pin the states they need, and `tests/test_rule_states.py` checks only that each state is valid. The README, the demo text and `docs/rule-audit.md` describe every rule as held back; a flip pull request must update them by hand.
+A merged flip changes `triage.STATES` on main. The tests this work added pin the states they need or derive their expectations from `STATES`, and `tests/test_rule_states.py` checks only that each state is valid. Flipping each rule in turn and running the whole suite (2026-12-09) left three older tests that assume a rule is held, which a flip pull request must update by hand:
+
+- `one_commit_named` to answers: `tests/test_ladder.py::test_ladder_command_follows_the_rule_states_by_default` and `tests/test_surfaces.py::test_ci_triage_names_a_rule_that_fired_but_is_set_to_abstain`.
+- `matrix_minority` to answers: `tests/test_rule_states.py::test_flipping_a_state_moves_the_verdict_stamps_rules_hash`, and the `image` job in `ci.yml`, whose beets example expects that rule held.
+
+`environment` and `docs_only` flips pass the suite. The README, the demo text and `docs/rule-audit.md` describe every rule as held back, and need editing too.
 
 ## Threats
 
 - **Label noise from one labelling function.** Every live label comes from `adapters/github_actions.label`, rules written by the same person who wrote the triage rules, and no live label is reviewed. A rule and the labeller can share a blind spot. The `environment` exclusion removes the one known circularity; others may exist, and the loop cannot see them.
 - **Small n.** A rule needs 73 right of 73 to answer, and a test part of 20 cases detects only gaps above about 23 points. Most readings will be `insufficient` for a long time, and the loop says so instead of passing a change.
 - **The panel was chosen by one person.** The eight watched repositories were picked as mid-sized and active, not at random (deviation D2 in [monitor-live-prereg.md](monitor-live-prereg.md)). A rule that is precise on them may not be precise elsewhere. With few repositories, one repository's habits can decide a test part.
-- **Only the ladder's recorded answers.** The gate compares states using answers recorded at triage time. Once a rule answers, the ladder stops asking the model on its cases, so a later demotion has fewer usable cases to be judged on.
+- **Only the ladder's recorded answers.** The gate compares states using answers recorded at triage time. Once a rule answers, the ladder stops asking the model on its cases, so a later demotion has almost no usable cases (see "The floor").
+- **The panel overlaps the spent benchmark.** Six of the eight panel repositories have cases in the benchmark's held-out split, which the rule audit read rule by rule: `pytest-dev/pytest-asyncio`, `aio-libs/yarl`, `urllib3/urllib3`, `scrapy/scrapy`, `networkx/networkx` and `pydantic/pydantic`. `holoviz/panel` is a benchmark dev repository and sits on the live test side. Live cases are new runs, and benchmark runs are excluded, but the rules were shaped by failures from the same repositories.
+- **Findings pool versions of the rule code.** A rule's live precision counts every break where it fired, whatever version of its code fired. The stamp's `rules_hash` cannot separate versions, because a `STATES` flip moves it too. A change to a rule's code should start its count again; today nothing enforces that.
