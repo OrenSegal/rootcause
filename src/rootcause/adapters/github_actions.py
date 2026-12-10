@@ -49,7 +49,8 @@ def is_config(path: str) -> bool:
 
 @dataclass(frozen=True)
 class RawRun:
-    """Exactly what `gh` returned. Stored with recorded scenarios as their source."""
+    """What `gh` returned, stored with recorded scenarios as their source. A failed job
+    with no log is represented in failed.log by its check-run annotations."""
 
     run: dict[str, Any]
     failed_log: str
