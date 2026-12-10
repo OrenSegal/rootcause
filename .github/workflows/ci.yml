@@ -61,8 +61,9 @@ jobs:
           provider: heuristic
           min-pass-rate: "0.05"
 
-  # Both images build, and the Lambda one serves a verdict. The recorded example needs no
-  # key, token or network.
+  # Both images build, and the Lambda one serves a triage page. The recorded example needs no
+  # key, token or network. Every rule is set to abstain (triage.STATES), so the page names
+  # the rule that fired and was held back.
   image:
     timeout-minutes: 15
     runs-on: ubuntu-latest
@@ -73,7 +74,7 @@ jobs:
       - run: |
           docker run -d --name web -p 8000:8000 rootcause-web
           curl -sf --retry 20 --retry-all-errors --retry-delay 1 localhost:8000/healthz
-          curl -sf localhost:8000/example/dask | grep -q 'caused this failure'
+          curl -sf localhost:8000/example/dask | grep -q 'fired but is set to abstain'
           docker exec web gh --version
 
   terraform:
