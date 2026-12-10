@@ -401,10 +401,13 @@ def ci_triage_cmd(
     ] = None,
 ) -> None:
     """Investigate a failed GitHub Actions run. Read-only: uses `gh` to fetch, never posts."""
-    if not (raw is not None or (repo and run)):
-        raise typer.BadParameter("pass --repo and --run, or --raw")
     try:
-        case = load_ci_raw(raw) if raw is not None else fetch_ci_case(repo, run, record_to=record)
+        if raw is not None:
+            case = load_ci_raw(raw)
+        elif repo and run:
+            case = fetch_ci_case(repo, run, record_to=record)
+        else:
+            raise typer.BadParameter("pass --repo and --run, or --raw")
     except ValueError as e:
         typer.echo(f"Cannot triage this run: {e}", err=True)
         raise typer.Exit(1) from e
