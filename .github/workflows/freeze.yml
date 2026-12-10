@@ -1,0 +1,75 @@
+name: freeze
+
+# Once a month: freeze last month's labelled live breaks into a dated case set
+# (benchmarks/live/YYYY-MM/, docs/live-sets.md) and open a pull request with it. Never pushes
+# to main: the set lands only when the owner merges the pull request, and from then on a test
+# fails if any of its files change. A month with no labelled break writes nothing and opens
+# nothing.
+#
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and approve pull
+# requests". A pull request opened with the default token does not start CI; set the
+# LOOP_TOKEN secret (fine-grained, this repository: contents and pull requests read and write)
+# for one that does. MONITOR_TOKEN reads the watched repositories, as in monitor.yml.
+on:
+  schedule:
+    - cron: "41 7 8 * *" # the 8th: a week for last month's breaks to be labelled
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "YYYY-MM to freeze. Empty for last month."
+        required: false
+        default: ""
+
+permissions:
+  contents: write # push the freeze/* branch, never main
+  pull-requests: write
+
+concurrency:
+  group: monitor # reads the ledger the monitor writes
+  cancel-in-progress: false
+
+jobs:
+  freeze:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          token: ${{ secrets.LOOP_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          python-version: "3.14"
+          version: "0.13.1"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read the ledger
+        run: |
+          mkdir -p monitor
+          git fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger
+          git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
+      - name: Freeze
+        id: freeze
+        env:
+          GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
+          MONTH: ${{ inputs.month || '' }}
+        run: |
+          month=${MONTH:-$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)}
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+          uv run rootcause monitor freeze --ledger monitor/ledger.jsonl --month "$month" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Open the pull request
+        if: hashFiles('benchmarks/live/frozen.sha256') != ''
+        env:
+          GH_TOKEN: ${{ secrets.LOOP_TOKEN || github.token }}
+          MONTH: ${{ steps.freeze.outputs.month }}
+        run: |
+          if [ -z "$(git status --porcelain benchmarks/live)" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="freeze/$MONTH"
+          git switch -c "$branch"
+          git add benchmarks/live
+          git commit -qm "Freeze the live set for $MONTH"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Freeze the live set for $MONTH" \
+            --body "Labelled live breaks of $MONTH, frozen by \`rootcause monitor freeze\`. Once merged, the set never changes (tests/test_freeze.py). Review the manifest's cases and unreadable list before merging."

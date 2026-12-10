@@ -130,6 +130,10 @@ uv run rootcause monitor run --repo OWNER/NAME --provider ladder --since 30d \
 
 The workflow writes the page to the `monitor-ledger` branch as `index.html`. To publish it, set Settings > Pages > Deploy from a branch > `monitor-ledger`, `/ (root)`.
 
+## Monthly frozen sets
+
+Once a month, `rootcause monitor freeze` turns the month's labelled breaks into a dated case set that never changes, split by repository into dev and test, so a later change can be judged on cases nobody has read. See [live-sets.md](live-sets.md).
+
 ## How to start it
 
 1. Merge `.github/workflows/monitor.yml`. It runs each day at 06:17 UTC. You can also start it by hand.
