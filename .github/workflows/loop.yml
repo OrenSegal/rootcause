@@ -1,0 +1,119 @@
+name: loop
+
+# The gated loop (docs/loop.md). Once a month, after the freeze: propose a change to
+# triage.STATES from the live ledger, judge it once on the newest frozen test part, and open
+# a pull request with the change, the evidence table and the gate reading. It never edits
+# main: the flip lands only when the owner merges the pull request.
+#
+# better        -> the pull request is opened and marked ready for review
+# insufficient  -> the pull request stays a draft and says what n the gate needs
+# regression    -> no pull request; the reading is in the gate log and the job summary
+# no change     -> nothing is opened (the usual result while n is small)
+# nothing read  -> no frozen set yet, or the newest test part was already read for this kind
+#                  of change: nothing is opened, and the summary says which
+# A loop pull request is already open -> nothing runs until the owner merges or closes it.
+#
+# Every reading is appended to gate-log.jsonl on the monitor-ledger branch before any pull
+# request is opened, so a look at a test part is on record even if the pull request is
+# closed. A test part is read once per kind of change; a second look is refused.
+#
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and approve pull
+# requests". LOOP_TOKEN (fine-grained, this repository: contents and pull requests read and
+# write), so the pull request starts CI; without it the default token opens one that does not.
+on:
+  schedule:
+    - cron: "23 8 15 * *" # the 15th: a week after the freeze pull request
+  workflow_dispatch:
+
+permissions:
+  contents: write # the loop/* branch and the gate log on monitor-ledger, never main
+  pull-requests: write
+
+concurrency:
+  group: monitor # writes the monitor-ledger branch, as the monitor does
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          token: ${{ secrets.LOOP_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          python-version: "3.14"
+          version: "0.13.1"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Read the ledger and the gate log
+        run: |
+          mkdir -p monitor
+          git fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger
+          git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
+          git show origin/monitor-ledger:gate-log.jsonl > monitor/gate-log.jsonl 2>/dev/null ||
+            : > monitor/gate-log.jsonl
+      - name: Propose
+        id: propose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --state open --search "head:loop/" --json number --jq length)
+          if [ "$open" != 0 ]; then
+            echo "A loop pull request is open; nothing proposed." >> "$GITHUB_STEP_SUMMARY"
+            echo "change=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          status=0
+          uv run rootcause loop propose --ledger monitor/ledger.jsonl \
+            --out monitor/proposal.json --md monitor/proposal.md || status=$?
+          cat monitor/proposal.md >> "$GITHUB_STEP_SUMMARY"
+          # 3 is "no change"; anything else non-zero is a crash.
+          if [ "$status" -eq 3 ]; then echo "change=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          echo "change=true" >> "$GITHUB_OUTPUT"
+      - name: Gate
+        id: gate
+        if: steps.propose.outputs.change == 'true'
+        run: |
+          status=0
+          uv run rootcause loop gate --ledger monitor/ledger.jsonl --proposal monitor/proposal.json \
+            --log monitor/gate-log.jsonl --md monitor/gate.md 2>> "$GITHUB_STEP_SUMMARY" || status=$?
+          cat monitor/gate.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          case "$status" in
+            0) echo "outcome=better" >> "$GITHUB_OUTPUT" ;;
+            1) echo "outcome=regression" >> "$GITHUB_OUTPUT" ;;
+            2) echo "outcome=insufficient" >> "$GITHUB_OUTPUT" ;;
+            4|5) echo "outcome=none" >> "$GITHUB_OUTPUT" ;; # refused a second look, or no set
+            *) exit "$status" ;;
+          esac
+      - name: Save the gate log
+        if: steps.gate.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          dir="$RUNNER_TEMP/ledger"
+          git worktree add -B monitor-ledger "$dir" origin/monitor-ledger
+          cp monitor/gate-log.jsonl "$dir/"
+          cd "$dir"
+          git add gate-log.jsonl
+          git commit -qm "loop: gate reading $(date -u +%Y-%m-%d)" || exit 0
+          git push origin monitor-ledger
+      - name: Open the pull request
+        if: steps.gate.outputs.outcome == 'better' || steps.gate.outputs.outcome == 'insufficient'
+        env:
+          GH_TOKEN: ${{ secrets.LOOP_TOKEN || github.token }}
+          OUTCOME: ${{ steps.gate.outputs.outcome }}
+        run: |
+          uv run rootcause loop apply --proposal monitor/proposal.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="loop/$(date -u +%Y-%m-%d)"
+          git switch -c "$branch"
+          git add src/rootcause/application/triage.py
+          git commit -qm "Rule states from the gated loop ($OUTCOME)"
+          git push origin "$branch"
+          cat monitor/proposal.md monitor/gate.md > monitor/body.md
+          gh pr create --draft --base main --head "$branch" \
+            --title "Rule states from the gated loop ($OUTCOME)" --body-file monitor/body.md
+          if [ "$OUTCOME" = better ]; then gh pr ready "$branch"; fi

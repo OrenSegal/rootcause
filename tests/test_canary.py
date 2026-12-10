@@ -158,8 +158,15 @@ async def test_the_check_alerts_on_an_injected_regression_and_stays_quiet_withou
     assert "6 canary regressed" in canary.detail  # every rules path, not the abstentions
 
 
-async def test_a_held_rule_canary_is_met_when_that_rule_fires_and_missed_otherwise(tmp_path):
-    """Every rule is set to abstain, so the rules canary checks which rule fired."""
+async def test_a_held_rule_canary_is_met_when_that_rule_fires_and_missed_otherwise(
+    tmp_path, monkeypatch
+):
+    """Every rule set to abstain (as on 2026-12-09; pinned, so a later flip of one rule
+    fails nothing here): the rules canary checks which rule fired."""
+    from rootcause.application.triage import STATES
+
+    for rule in STATES:
+        monkeypatch.setitem(STATES, rule, "abstains")
     path = tmp_path / "l.jsonl"
     await canary_pass(path, RulesEngine(), now=NOW, cases=ROOT / CANARY_CASES)
     rows = {r.case_id: r for r in ledger_io.read_canaries(path)}

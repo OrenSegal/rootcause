@@ -37,8 +37,9 @@ def case_for(rule: str) -> Case:
 
 def test_the_states_name_every_rule_and_follow_the_stop_rule():
     assert set(STATES) == {r.__name__.lstrip("_") for r in RULES}
-    # docs/rule-audit-tables.md: no rule has Wilson lower >= 95% on dev and test.
-    assert set(STATES.values()) == {"abstains"}
+    # Set to abstain on 2026-12-09 from docs/rule-audit-tables.md; since then only the gated
+    # loop's evidence may flip a rule (docs/loop.md), so a flip must not fail this test.
+    assert set(STATES.values()) <= {"answers", "abstains"}
 
 
 @pytest.mark.parametrize("rule", sorted(STATES))

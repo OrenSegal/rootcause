@@ -46,6 +46,15 @@ class Stamp(BaseModel):
     brief_hash: str | None = None  # sha256 of the brief text, None when no brief was used
 
 
+class RuleFinding(BaseModel):
+    """What the first triage rule that fired said, answering or held back. The rule
+    lifecycle (application/loop.py) grades it against the label."""
+
+    rule: str
+    truth_class: TruthClass
+    commit: str | None = None  # the blamed commit, for a change finding
+
+
 class LiveVerdict(BaseModel):
     """What the triage said about one failed run, at the time it said it."""
 
@@ -71,6 +80,9 @@ class LiveVerdict(BaseModel):
     # Added 2026-12-09. Old rows read as schema 1 with no stamp; the writer sets both.
     schema_version: int = 1
     stamp: Stamp | None = None
+    # Added 2026-12-09 (D6): the first rule's finding, on every provider's verdict. None on
+    # older rows and when no rule fired.
+    finding: RuleFinding | None = None
 
 
 class LiveLabel(BaseModel):

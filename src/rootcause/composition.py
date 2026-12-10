@@ -74,11 +74,19 @@ from rootcause.application.freeze import pick as pick_frozen
 from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_spec
 from rootcause.application.ladder import Attempt, Replay, escalation, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
+from rootcause.application.loop import (
+    GateReading,
+    Proposal,
+    RuleLifecycle,
+    flip_states,
+    gate,
+)
 from rootcause.application.monitor import (
     LEDGER_SCHEMA,
     LiveLabel,
     LiveVerdict,
     MonitorReport,
+    RuleFinding,
     Scored,
     Stamp,
     join,
@@ -1063,13 +1071,14 @@ async def ladder_replay(
 
 
 async def recorded_ladder_run(
-    sweep_dir: Path, cheap: str, strong: str, case: Case, rep: int
-) -> tuple[str, dict[str, Any]] | None:
-    """The committed run the ladder, as the code runs it (`triage.STATES`), takes its answer
-    from for one case and repeat: the cheap config's, or the strong config's when the cheap
-    answer would escalate. None when the rules answer. Same choice as `ladder_replay`, which
-    the demo test checks against `rootcause ladder`; reads the sweep, calls no model."""
-    rules = await investigate(case, RulesEngine(), events=open_events(), budget_usd=0.0)
+    sweep_dir: Path, cheap: str, strong: str, case: Case, rep: int,
+    states: dict[str, State] = STATES,
+) -> tuple[str, dict[str, Any]] | None:  # fmt: skip
+    """The committed run the ladder takes its answer from for one case and repeat, with the
+    rules as `states` sets them: the cheap config's, or the strong config's when the cheap
+    answer would escalate. None when the rules answer. The same choice as `ladder_replay`;
+    reads the sweep, calls no model."""
+    rules = await investigate(case, RulesEngine(states), events=open_events(), budget_usd=0.0)
     if rules.result.outcome is Outcome.ANSWERED:
         return None
     sid = case.scenario.id
@@ -1345,11 +1354,12 @@ async def monitor_pass(
                 result = await triage_ci(case, provider, events=events, budget_usd=budget)
             spent_today += result.cost_usd
             answer = result.answer
-            rule = None
-            if answer is not None and not isinstance(provider, RulesEngine):
-                # What the rules would say, for the disagreement lint: answering or not.
-                rule = (await RulesEngine(ALL_ANSWER).investigate(case, events=events)).answer
+            # What the first rule that fires says, answering or not: the disagreement lint
+            # reads it on a model's answer, and the ledger keeps it for the rule lifecycle.
+            said = (await RulesEngine(ALL_ANSWER).investigate(case, events=events)).answer
+            rule = said if answer is not None and not isinstance(provider, RulesEngine) else None
             commits = case.store.list_deploys()
+            deploy_ids = {d.id for d in case.store.deploys}
             record(
                 LiveVerdict(
                     repo=repo,
@@ -1377,6 +1387,13 @@ async def monitor_pass(
                     n_commits=len(commits),
                     head_commit=commits[-1].id if commits else None,
                     schema_version=LEDGER_SCHEMA,
+                    finding=RuleFinding(
+                        rule=triage_rule(said.summary) or "",
+                        truth_class=category_class(said.category),
+                        commit=next((e for e in said.evidence if e in deploy_ids), None),
+                    )
+                    if said
+                    else None,
                     stamp=stamp.model_copy(
                         update={
                             "models": step.rung_models
@@ -1645,3 +1662,53 @@ def freeze_month(
     with (out / FROZEN_LIST).open("a") as f:
         f.write(f"{_sha256(target / 'manifest.json')}  {month}\n")
     return manifest
+
+
+TRIAGE_SOURCE = Path("src/rootcause/application/triage.py")
+
+
+def newest_set(root: Path = LIVE_SETS) -> tuple[str, Manifest] | None:
+    found = sorted(root.glob("*/manifest.json"))
+    if not found:
+        return None
+    return found[-1].parent.name, Manifest.model_validate_json(found[-1].read_text())
+
+
+def loop_propose(ledger: Path, sets: Path = LIVE_SETS) -> Proposal:
+    """The rule lifecycle on the ledger, evidence cut at the start of the newest set's month,
+    so the set the gate reads informed nothing (application/loop.py)."""
+    verdicts, labels = ledger_io.read(ledger)
+    newest = newest_set(sets)
+    cutoff = datetime.fromisoformat(f"{newest[0]}-01T00:00:00+00:00") if newest else None
+    return RuleLifecycle(STATES, cutoff=cutoff).propose(verdicts, labels)
+
+
+def apply_proposal(proposal: Proposal, source: Path = TRIAGE_SOURCE) -> None:
+    source.write_text(flip_states(source.read_text(), proposal.changes))
+
+
+def read_gate_log(path: Path) -> list[GateReading]:
+    if not path.exists():
+        return []
+    lines = path.read_text().splitlines()
+    return [GateReading.model_validate_json(x) for x in lines if x.strip()]
+
+
+def loop_gate(
+    ledger: Path, proposal: Proposal, log_path: Path, *, now: datetime, sets: Path = LIVE_SETS
+) -> GateReading | None:
+    """Judges `proposal` on the newest set's test part and appends the reading to the log,
+    whatever it says. None when no set is frozen yet: nothing was read."""
+    newest = newest_set(sets)
+    if newest is None:
+        return None
+    month, manifest = newest
+    verdicts, _ = ledger_io.read(ledger)
+    reading = gate(
+        manifest.cases, verdicts, set_month=month, baseline=STATES, proposal=proposal,
+        log=read_gate_log(log_path), now=now,
+    )  # fmt: skip
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a") as f:
+        f.write(reading.model_dump_json() + "\n")
+    return reading

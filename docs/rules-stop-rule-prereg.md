@@ -54,3 +54,5 @@ The README headline figures for the ladder, the committed rows under `results/` 
 `benchmarks/`, and `docs/monitor-live-prereg.md` apart from a dated Deviations entry.
 
 ## Deviations
+
+- **D1, 2026-12-09, before any live label with a class.** How live evidence sets a state is now written in code (`application/loop.py`, `docs/loop.md`), and it adds three things this registration did not state. (1) Demotion: a rule set to answer is set back to abstain when its live Wilson lower bound falls below 95%. (2) The `environment` rule does not count live labels the miner gave from its environment-error pattern, because that pattern is a copy of the rule's; re-run and fix labels count. (3) The evidence is the cases where the rule fired first, held or answering, in dev-side repositories only, and only breaks that failed before the month of the newest frozen live set. A proposed change is then judged once on that set's test part. No live label with a class existed when this was written.
