@@ -27,7 +27,7 @@ from rootcause import composition
 from rootcause.adapters.rules import RulesEngine
 from rootcause.application.ladder import Attempt, Replay, climb
 from rootcause.application.stats import cluster_bootstrap, wilson
-from rootcause.application.triage import rule_of
+from rootcause.application.triage import ALL_ANSWER, STATES, State, rule_of
 from rootcause.domain.answers import Outcome
 from rootcause.domain.scenario import category_class
 
@@ -56,7 +56,7 @@ async def rule_cases(split: str, labels: dict[str, dict[str, str]]) -> list[Rule
         case = composition.load_case(path)
         sid = case.scenario.id
         run = await composition.investigate(
-            case, RulesEngine(), events=composition.open_events(), budget_usd=0.0
+            case, RulesEngine(ALL_ANSWER), events=composition.open_events(), budget_usd=0.0
         )
         answer = run.result.answer if run.result.outcome is Outcome.ANSWERED else None
         lab = labels[sid]
@@ -160,8 +160,11 @@ class Ladder:
     keys: list[Key]
 
 
-async def load_ladder(labels: dict[str, dict[str, str]]) -> Ladder:
-    """The replay's inputs, captured from the repo's own `ladder_replay`."""
+async def load_ladder(
+    labels: dict[str, dict[str, str]], states: dict[str, State] = ALL_ANSWER
+) -> Ladder:
+    """The replay's inputs, captured from the repo's own `ladder_replay`. The audit reads
+    every rule answering, as published; `states` replays another setting."""
     seen: dict[str, Any] = {}
     real = composition.replay
 
@@ -172,7 +175,7 @@ async def load_ladder(labels: dict[str, dict[str, str]]) -> Ladder:
     # shortcut: patches the module to read the replay inputs; upgrade if ladder_replay returns them.
     vars(composition)["replay"] = capture
     try:
-        result = await composition.ladder_replay(SWEEP, CHEAP, STRONG)
+        result = await composition.ladder_replay(SWEEP, CHEAP, STRONG, states)
     finally:
         vars(composition)["replay"] = real
     keys = [(s.case, s.rep) for s in result.replay.steps]
@@ -343,6 +346,13 @@ async def main() -> None:
     )
 
     lad = await load_ladder(labels)
+    now = await load_ladder(labels, STATES)
+
+    def as_set(_lad: Ladder, case: str, rep: int) -> Outcome_:
+        """The ladder as the code runs it, rules gated by triage.STATES (added 2026-12-09)."""
+        s = climb(case, rep, None, now.rules[case], now.cheap[case, rep], now.strong[case, rep])
+        return s.passed, s.cost
+
     wrong_cases = {c for c in lad.rules if lad.rules[c].answered and not lad.rules[c].passed}
     arms: dict[str, Policy] = {
         "strong model alone (Opus)": strong_only,
@@ -355,6 +365,7 @@ async def main() -> None:
         "rules abstain unless they pass the stop rule": rules_abstain_on(
             lambda _l, c: _l.rule[c] not in keep
         ),
+        "ladder as the code runs it (triage.STATES)": as_set,
         "cheap model checks every rule answer, disagreement to strong": cheap_checks_rules,
         "escalate nothing": escalate_with(None),
         "escalate on no answer only": escalate_with(frozenset()),

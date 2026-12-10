@@ -178,7 +178,7 @@ def abstain_case() -> Case:
     return ci_case("ci-abstain", store, truth)
 
 
-async def test_rules_engine_answers_and_passes_the_class_grade():
+async def test_rules_engine_answers_and_passes_the_class_grade(rules_answer):
     events = open_events()
     run = await investigate(change_case(), RulesEngine(), events=events, budget_usd=0.0)
     assert run.result.outcome is Outcome.ANSWERED and run.grade.passed
@@ -370,9 +370,8 @@ def test_join_runs_matches_each_row_to_its_run_and_refuses_ambiguity(sweep: Path
 def test_ladder_command_prints_the_table_and_writes_jsonl(sweep: Path, tmp_path: Path):
     out = tmp_path / "ladder.jsonl"
     before = (sweep / "runs.sqlite").read_bytes()
-    result = runner.invoke(
-        app, ["ladder", str(sweep), "--cheap", "cheap", "--strong", "strong", "--out", str(out)]
-    )
+    args = ["ladder", str(sweep), "--cheap", "cheap", "--strong", "strong", "--out", str(out)]
+    result = runner.invoke(app, [*args, "--all-rules-answer"])
     assert result.exit_code == 0, result.output
     assert "rules answered 1, cheap kept 0, escalated to strong 1" in result.output
     assert "| ladder | 2 | 2 | 100% | 100% | 100% | 100% | $0.2200 | $0.1100 |" in result.output
@@ -383,3 +382,12 @@ def test_ladder_command_prints_the_table_and_writes_jsonl(sweep: Path, tmp_path:
     ]
     assert all(RunRecord.model_validate(r) for r in records)
     assert (sweep / "runs.sqlite").read_bytes() == before  # read-only
+
+
+def test_ladder_command_follows_the_rule_states_by_default(sweep: Path):
+    """Every rule is set to abstain, so the cheap rung takes the case the rules answered."""
+    args = ["ladder", str(sweep), "--cheap", "cheap", "--strong", "strong"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "rules answered 0, cheap kept 1, escalated to strong 1" in result.output
+    assert "| ladder | 2 | 2 | 100% | 100% | 100% | 100% | $0.2300 | $0.1150 |" in result.output

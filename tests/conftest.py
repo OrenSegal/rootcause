@@ -17,6 +17,15 @@ SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios"
 
 
 @pytest.fixture
+def rules_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every triage rule answers, as in the published rows (`triage.STATES` says abstain)."""
+    from rootcause.application.triage import STATES
+
+    for rule in STATES:
+        monkeypatch.setitem(STATES, rule, "answers")
+
+
+@pytest.fixture
 def scenario_dir() -> Path:
     return SCENARIOS / "001-checkout-pool-config"
 

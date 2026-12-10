@@ -91,7 +91,7 @@ from rootcause.application.sweep import (
 )
 from rootcause.application.tracing import NullTracer
 from rootcause.application.transcript import OUTCOME, TOOL_CALL
-from rootcause.application.triage import failing_lines
+from rootcause.application.triage import ALL_ANSWER, STATES, State, failing_lines, fired_rule
 from rootcause.application.triage import rule_of as triage_rule
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, Scenario, TruthClass, category_class
@@ -679,6 +679,8 @@ async def web_verdict(
     events = open_events()
     result = await RulesEngine().investigate(case, events=events)
     by, cost, note = "free rules", 0.0, None
+    if held := fired_rule(result.note):
+        note = f"Rule {held} fired but is set to abstain until it proves precise."
     if result.answer is None and allow_model and (settings.has_model_key or model):
         today = f"model:{datetime.now(UTC):%Y%m%d}"
         if not settings.quota.take(today, settings.model_per_day):
@@ -956,9 +958,12 @@ class LadderReplay(BaseModel):
     rules: list[tuple[str, str, bool]]  # (case, rule or "abstain", passed)
 
 
-async def ladder_replay(sweep_dir: Path, cheap: str, strong: str) -> LadderReplay:
+async def ladder_replay(
+    sweep_dir: Path, cheap: str, strong: str, states: dict[str, State] = STATES
+) -> LadderReplay:
     """Replays a finished sweep as a ladder. Reads rows.jsonl and runs.sqlite read-only
-    and writes nothing; the rules run in memory on the sweep's scenarios."""
+    and writes nothing; the rules run in memory on the sweep's scenarios, each rule
+    answering or abstaining as `states` says."""
     spec = SweepSpec.model_validate_json((sweep_dir / SPEC).read_text())
     configs = {c.name: c for c in spec.configs}
     for name in (cheap, strong):
@@ -979,7 +984,7 @@ async def ladder_replay(sweep_dir: Path, cheap: str, strong: str) -> LadderRepla
     for path in sweep_paths(spec):
         case = load_case(path)
         sid = case.scenario.id
-        run = await investigate(case, RulesEngine(), events=open_events(), budget_usd=0.0)
+        run = await investigate(case, RulesEngine(states), events=open_events(), budget_usd=0.0)
         cases[sid], rule_answers[sid] = case, run.result.answer
         classes[sid] = run.grade.truth_class
         answered = run.result.outcome is Outcome.ANSWERED
@@ -1121,7 +1126,8 @@ async def monitor_pass(
             answer = result.answer
             rule = None
             if answer is not None and not isinstance(provider, RulesEngine):
-                rule = (await RulesEngine().investigate(case, events=events)).answer
+                # What the rules would say, for the disagreement lint: answering or not.
+                rule = (await RulesEngine(ALL_ANSWER).investigate(case, events=events)).answer
             commits = case.store.list_deploys()
             record(
                 LiveVerdict(
@@ -1141,7 +1147,7 @@ async def monitor_pass(
                         ),
                         None,
                     ),
-                    rule=triage_rule(answer.summary) if answer else None,
+                    rule=triage_rule(answer.summary) if answer else fired_rule(result.note),
                     flags=flags(case.store, answer, result.tool_calls, rule),
                     cost_usd=result.cost_usd,
                     rung=step.rung if step else None,

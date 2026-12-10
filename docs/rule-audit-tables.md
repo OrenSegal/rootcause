@@ -84,6 +84,7 @@ Gaps are arm minus the named reference, in points, with a repository bootstrap i
 | rules perfect where they answer | 98.9% | 99.1% | $5.95 | $0.0171 | +1.5 (-0.4 to +5.3) | +7.6 (+2.1 to +15.2) |
 | rules abstain on matrix_minority | 96.3% | 97.4% | $8.03 | $0.0235 | -1.1 (-4.9 to +2.0) | +5.0 (+0.1 to +12.2) |
 | rules abstain unless they pass the stop rule | 94.9% | 94.6% | $11.41 | $0.0344 | -2.5 (-5.2 to +0.1) | +3.6 (-2.3 to +11.2) |
+| ladder as the code runs it (triage.STATES) | 94.9% | 94.6% | $11.41 | $0.0344 | -2.5 (-5.2 to +0.1) | +3.6 (-2.3 to +11.2) |
 | cheap model checks every rule answer, disagreement to strong | 98.0% | 98.6% | $20.67 | $0.0597 | +0.7 (-0.4 to +2.3) | +6.8 (+1.2 to +14.2) |
 | escalate nothing | 85.9% | 83.5% | $1.03 | $0.0035 | -11.4 (-18.6 to -4.5) | -5.3 (-9.3 to -1.9) |
 | escalate on no answer only | 85.9% | 83.5% | $1.03 | $0.0035 | -11.4 (-18.6 to -4.5) | -5.3 (-9.3 to -1.9) |
