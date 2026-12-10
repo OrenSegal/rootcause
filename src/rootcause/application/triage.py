@@ -43,7 +43,7 @@ GATE_JOB = re.compile(
     r"^checks?$|alls?-green|^result\b|/ result$|status$|required checks", re.IGNORECASE
 )
 # More gate job names, used by the triage rules only (the miner keeps GATE_JOB).
-MORE_GATES = re.compile(r"all tests passed|all checks pass", re.IGNORECASE)
+MORE_GATES = re.compile(r"all tests passed|all checks pass|\bsummary$", re.IGNORECASE)
 
 DOC_JOB = re.compile(r"doc|sphinx|lint|pre-commit|style|spell|link", re.IGNORECASE)
 

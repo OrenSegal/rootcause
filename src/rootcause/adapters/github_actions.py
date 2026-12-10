@@ -88,16 +88,16 @@ class GhCli:
             view += ["--attempt", str(attempt)]
         run = json.loads(self.gh([*view, "--json", RUN_FIELDS]))
         run["repository"] = repo
-        failed_log = self._failed_log(view, run)
+        failed_log = self._failed_log(view, run, repo)
         commits = (
             self._compare(repo, base_sha, run["headSha"]) if base_sha else self._commits(repo, run)
         )
         return RawRun(run=run, failed_log=failed_log, commits=commits)
 
-    def _failed_log(self, view: list[str], run: dict[str, Any]) -> str:
+    def _failed_log(self, view: list[str], run: dict[str, Any], repo: str) -> str:
         """The failed jobs' log. `gh run view --log-failed` exits 1 when any one failed job
         has no log ("log not found", e.g. a job whose runner died), so on that error each
-        failed job is read on its own and the jobs with no log are skipped."""
+        failed job is read on its own, and a job with no log gives its annotations."""
         try:
             return self.gh([*view, "--log-failed"])
         except subprocess.CalledProcessError:
@@ -109,8 +109,28 @@ class GhCli:
             try:
                 parts.append(self.gh([*view, "--job", str(job["databaseId"]), "--log-failed"]))
             except subprocess.CalledProcessError:
-                continue
+                parts.append(self._annotations(repo, job))
         return "".join(parts)
+
+    def _annotations(self, repo: str, job: dict[str, Any]) -> str:
+        """A job with no log still has its check run's annotations, e.g. "The self-hosted
+        runner lost communication with the server". They become that job's error lines,
+        in the log's own format, so the recorded failed.log replays offline."""
+        ts = job.get("completedAt") or job.get("startedAt")
+        try:
+            found = json.loads(
+                self.gh(
+                    ["api", f"repos/{repo}/check-runs/{job['databaseId']}/annotations",
+                     "--jq", "[.[] | .message]"]
+                )
+            )  # fmt: skip
+        except subprocess.CalledProcessError:
+            return ""
+        if not ts:
+            return ""
+        return "".join(
+            f"{job['name']}\tannotation\t{ts} ##[error]{' '.join(m.split())}\n" for m in found
+        )
 
     def fix_files(self, repo: str, failed_sha: str, fixed_sha: str) -> dict[str, Any]:
         """What changed between the failed commit and the next green one: the fix."""
