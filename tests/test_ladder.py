@@ -126,6 +126,27 @@ def test_a_file_is_named_whole_not_as_a_suffix():
     assert triage(spans(ONE_JOB), [commit("c1", "test_a.py")], logs) is None
 
 
+# Swift Testing's issue line, as `swift test` prints it: a basename, a line and column, no
+# "error" token.
+SWIFT_ISSUE_LINE = (
+    "swift test: \u2718 Test parsesEmptyInput() recorded an issue at ParserTests.swift:42:5: "
+    "Expectation failed: (result.count \u2192 1) == 0"
+)
+
+
+def test_one_commit_named_reads_a_swift_testing_issue_line():
+    logs = [log(1, "test", SWIFT_ISSUE_LINE)]
+    deploys = [commit("c1", "Tests/CoreTests/ParserTests.swift"), commit("c2", "Sources/a.swift")]
+    verdict = triage(spans(ONE_JOB), deploys, logs)
+    assert verdict is not None and verdict.rule == "one_commit_named" and verdict.commit == "c1"
+
+
+def test_a_swift_basename_changed_by_two_commits_names_no_one():
+    logs = [log(1, "test", SWIFT_ISSUE_LINE)]
+    deploys = [commit("c1", "Tests/A/ParserTests.swift"), commit("c2", "Tests/B/ParserTests.swift")]
+    assert triage(spans(ONE_JOB), deploys, logs) is None
+
+
 def test_matrix_minority_fires_on_one_failed_job_of_three():
     logs = [log(1, "test-3.11", "pytest: FAILED tests/test_net.py::test_fetch - TimeoutError")]
     verdict = triage(spans(MATRIX), [commit("c1", "src/a.py")], logs)

@@ -51,8 +51,11 @@ DOC_JOB = re.compile(r"doc|sphinx|lint|pre-commit|style|spell|link", re.IGNORECA
 # type checker or linter error, or a formatter rewriting a file.
 FAILING = re.compile(
     r"\bFAILED\b|\bERROR\b|\w+Error\b|\berror\b|^Fixing |would reformat|--> |File \""
-    r"|:\d+: in |:\d+:\s*$"
+    r"|:\d+: in |:\d+:\s*$|recorded an issue at "
 )
+# Swift Testing names a file by its basename only, with no "error" token:
+# `✘ Test parses() recorded an issue at ParserTests.swift:42:5: Expectation failed: ...`
+SWIFT_ISSUE = re.compile(r"recorded an issue at ([\w.+-]+\.swift):\d+")
 # Lines that name a file without a failure in it: skips, passes and warnings.
 NOT_FAILING = re.compile(r"SKIPPED|PASSED|XFAIL|XPASS|Warning|WARNING")
 
@@ -110,8 +113,13 @@ def failing_lines(logs: Sequence[LogLine], spans: Sequence[Span]) -> list[LogLin
 
 
 def names(line: LogLine, path: str) -> bool:
-    """The line names this repository path, whole: "tests/test_a.py" is not "test_a.py"."""
-    return re.search(rf"(?<![\w.-]){re.escape(path)}(?!\w)", _text(line)) is not None
+    """The line names this repository path, whole: "tests/test_a.py" is not "test_a.py".
+    A Swift Testing issue line names a basename, which matches any changed path ending in
+    it; two commits changing files of that name are then both named, and no rule blames."""
+    text = _text(line)
+    if (swift := SWIFT_ISSUE.search(text)) and path.rsplit("/", 1)[-1] == swift[1]:
+        return True
+    return re.search(rf"(?<![\w.-]){re.escape(path)}(?!\w)", text) is not None
 
 
 def named_commits(deploys: Sequence[Deploy], lines: Sequence[LogLine]) -> dict[str, list[LogLine]]:
