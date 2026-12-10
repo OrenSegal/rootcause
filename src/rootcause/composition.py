@@ -1142,6 +1142,17 @@ async def canary_pass(
         g = grade(case, result, provider=provider.name, mode=Mode.SINGLE.value,
                   tool_calls=len(result.tool_calls))  # fmt: skip
         rules_only = isinstance(provider, RulesEngine)
+        outcome = (
+            "abstained"
+            if result.answer is None
+            else "right"
+            if g.class_ok and g.commit_ok
+            else "wrong"
+        )
+        # A rule set to abstain (triage.STATES) still fires: its canary checks that the
+        # named rule fired, so a regression in rule code still shows.
+        if rules_only and (held := fired_rule(result.note)):
+            outcome = "right" if held == pick["rule_path"] else "wrong"
         row = CanaryRow.model_validate(
             {
                 "case_id": pick["id"],
@@ -1149,11 +1160,7 @@ async def canary_pass(
                 "ran_at": now,
                 # Only the rules may abstain on purpose; any model is expected to be right.
                 "expected": pick["rules_expect"] if rules_only else "right",
-                "result": "abstained"
-                if result.answer is None
-                else "right"
-                if g.class_ok and g.commit_ok
-                else "wrong",
+                "result": outcome,
                 "rung": step.rung if step else None,
                 "deterministic": rules_only or (step is not None and step.rung == "rules"),
                 "cost_usd": result.cost_usd,
