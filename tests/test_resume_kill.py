@@ -77,7 +77,9 @@ async def test_a_killed_process_resumes_from_its_log_without_repeating_the_side_
     child = await asyncio.create_subprocess_exec(sys.executable, __file__, str(log), str(effects))
     try:
         deadline = time.monotonic() + 120
-        while not effects.exists():  # slow imports on a loaded machine, not a slow test
+        # Wait for the side effect itself, not the file: open("a") creates the file before
+        # the write is flushed, and a kill in that gap left it empty.
+        while not (effects.exists() and effects.read_text() == "paged\n"):
             assert child.returncode is None, "child exited before reaching the side effect"
             assert time.monotonic() < deadline, "child never reached the side effect"
             await asyncio.sleep(0.02)
