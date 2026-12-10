@@ -56,6 +56,8 @@ from rootcause.application import triage as triage_rules
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
 from rootcause.application.approval import PromptApproval, StaticApproval
 from rootcause.application.budget import Budget
+from rootcause.application.canary import CanaryRow
+from rootcause.application.canary import check as canary_check
 from rootcause.application.ci_brief import CITE_BRIEF
 from rootcause.application.diff import RunRecord
 from rootcause.application.evals import Grade, SuiteReport, crash_grade, grade
@@ -1110,11 +1112,7 @@ async def monitor_pass(
     found = mg.breaks(mg.list_runs(gh, repo, since), branch)
     verdicts, labels = ledger_io.read(ledger)
     triaged = {(v.repo, v.run_id) for v in verdicts if v.provider == provider.name}
-    spent_today = sum(
-        v.cost_usd
-        for v in verdicts
-        if v.provider == provider.name and v.triaged_at.date() == now.date()
-    )
+    spent_today = _spent_today(ledger, provider.name, now)
     labelled = {(lab.repo, lab.run_id) for lab in labels}
     stamp = build_stamp(provider)
     skipped: dict[str, int] = {}
@@ -1275,6 +1273,10 @@ def live_summaries(ledger: Path, *, now: datetime, provider: str | None = None) 
     return [summarize(rows, provider=name, now=now) for name in names]
 
 
+def live_canaries(ledger: Path) -> list[CanaryRow]:
+    return ledger_io.read_canaries(ledger)
+
+
 def live_rows(ledger: Path) -> list[Scored]:
     """The joined ledger rows, latest verdict and label per run (application/monitor.join)."""
     verdicts, labels = ledger_io.read(ledger)
@@ -1285,5 +1287,7 @@ def monitor_report(
     ledger: Path, *, provider: str, now: datetime, **thresholds: Any
 ) -> MonitorReport:
     verdicts, labels = ledger_io.read(ledger)
-    return evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
-                            **thresholds)  # fmt: skip
+    report = evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
+                              **thresholds)  # fmt: skip
+    report.checks.append(canary_check(ledger_io.read_canaries(ledger), provider=provider, now=now))
+    return report

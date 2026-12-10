@@ -1,0 +1,10 @@
+id,class,rule_path,rules_expect,reason
+ci-pytest-xdist-42131392843,not_change,environment,right,"the environment rule fires; one commit is under test, so the commit-count shortcut would wrongly blame it"
+ci-panel-43759376300,not_change,docs_only,right,"the docs_only rule fires"
+ci-pipx-44661741143,change,one_commit_named,right,"the one_commit_named rule fires and blames the guilty commit"
+ci-click-33496785933,change,one_commit_named,right,"the one_commit_named rule on a second repository, so one log format cannot carry the rule alone"
+ci-pytest-42785732184,not_change,matrix_minority,right,"the matrix_minority rule fires with one commit under test"
+ci-sentry-python-44335660000,not_change,matrix_minority,right,"the matrix_minority rule fires with 8 commits under test"
+ci-click-33887414469,change,abstain,abstained,"no rule fires, so on the ladder Haiku answers; Haiku and Opus with the cite brief both named the guilty commit in the dev sweep"
+ci-matplotlib-43908764069,change,abstain,abstained,"no rule fires on this config change; Haiku and Opus with the cite brief both got it right in the dev sweep"
+ci-altair-35669720079,not_change,abstain,abstained,"no rule fires on this re-run case with 6 commits under test; Haiku and Opus with the cite brief both got it right in the dev sweep"

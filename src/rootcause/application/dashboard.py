@@ -17,6 +17,7 @@ from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 from math import ceil, floor, log10
 
+from rootcause.application.canary import CanaryRow, failing
 from rootcause.application.live import LiveSummary, Rate, summary_rows
 from rootcause.application.monitor import Scored, by_stamp
 from rootcause.application.stats import wilson
@@ -608,8 +609,39 @@ footer{margin-top:2.5rem;color:var(--ink2);font-size:13px}
 """
 
 
+def _canaries(canaries: Sequence[CanaryRow]) -> str:
+    """Known-answer cases run each day. Kept apart from the live numbers above."""
+    if not canaries:
+        return ""
+    by: dict[tuple[str, str], list[CanaryRow]] = {}
+    for c in sorted(canaries, key=lambda c: (c.provider, c.case_id, c.ran_at)):
+        by.setdefault((c.provider, c.case_id), []).append(c)
+    head = ("provider", "case", "expected", "last result", "runs", "met", "status")
+    th = "".join(f'<th scope="col">{h}</th>' for h in head)
+    trs = []
+    for (prov, case), runs in by.items():
+        last = runs[-1]
+        state = "regressed" if failing(runs) else "ok" if last.met else "below expectation"
+        trs.append(f"<tr><td><code>{esc(prov)}</code></td><td><code>{esc(case)}</code></td>"
+                   f"<td>{esc(last.expected)}</td><td>{esc(last.result)}</td>"
+                   f"<td class='num'>{len(runs)}</td>"
+                   f"<td class='num'>{sum(r.met for r in runs)}</td>"
+                   f"<td>{state}</td></tr>")  # fmt: skip
+    return (
+        '<section aria-labelledby="canary-h"><h2 id="canary-h">Canaries</h2>'
+        '<p class="sub">Known-answer cases from the benchmark\'s dev split, triaged every '
+        "day. They catch a model or harness change before labels arrive, and never count "
+        "in the numbers above.</p>"
+        f"<table class='data'><thead><tr>{th}</tr></thead><tbody>{''.join(trs)}</tbody>"
+        "</table></section>"
+    )
+
+
 def dashboard_html(
-    summaries: Sequence[LiveSummary], generated: datetime, rows: Sequence[Scored] = ()
+    summaries: Sequence[LiveSummary],
+    generated: datetime,
+    rows: Sequence[Scored] = (),
+    canaries: Sequence[CanaryRow] = (),
 ) -> str:
     """The page. `rows` are the joined ledger rows the summaries came from; without them
     the page still shows every summary number, with empty charts."""
@@ -646,6 +678,7 @@ def dashboard_html(
     for i, s in enumerate(summaries):
         parts.append(_provider_section(i, s, by_provider[s.provider]))
     parts.append(_recent(rows))
+    parts.append(_canaries(canaries))
     parts.append(
         f"<footer>Generated {generated:%Y-%m-%d %H:%M} UTC from the append-only ledger. "
         f'Definitions: <a href="{DOCS}monitor.md">docs/monitor.md</a>. Pre-registered '

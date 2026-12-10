@@ -8,6 +8,7 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
+from rootcause.application.canary import CanaryRow
 from rootcause.application.monitor import LiveLabel, LiveVerdict
 
 
@@ -24,12 +25,21 @@ def read(path: Path) -> tuple[list[LiveVerdict], list[LiveLabel]]:
             verdicts.append(LiveVerdict.model_validate(row))
         elif row.get("kind") == "label":
             labels.append(LiveLabel.model_validate(row))
+        elif row.get("kind") == "canary":
+            continue  # known-answer runs: read_canaries, never live numbers
         else:
             raise ValueError(f"{path}:{n}: unknown row kind {row.get('kind')!r}")
     return verdicts, labels
 
 
-def append(path: Path, rows: Iterable[LiveVerdict | LiveLabel]) -> int:
+def read_canaries(path: Path) -> list[CanaryRow]:
+    if not path.exists():
+        return []
+    rows = (json.loads(line) for line in path.read_text().splitlines() if line.strip())
+    return [CanaryRow.model_validate(r) for r in rows if r.get("kind") == "canary"]
+
+
+def append(path: Path, rows: Iterable[LiveVerdict | LiveLabel | CanaryRow]) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     n = 0
     with path.open("a") as f:
