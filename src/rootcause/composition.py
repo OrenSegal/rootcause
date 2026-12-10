@@ -1161,7 +1161,12 @@ async def monitor_pass(
                 n_labelled += 1
             continue
         if need_triage:
-            case = case_from_raw(raw)
+            try:
+                case = case_from_raw(raw)
+            except ValueError as e:
+                # A run that failed before any job started has nothing to triage.
+                skipped[str(e)] = skipped.get(str(e), 0) + 1
+                continue
             budget = budget_usd
             if daily_cap_usd is not None:
                 budget = max(0.0, min(budget_usd, daily_cap_usd - spent_today))

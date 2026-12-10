@@ -159,3 +159,21 @@ def test_ci_triage_needs_a_run_or_raw_input(tmp_path):
     out = runner.invoke(app, ["ci-triage", "--runlog", str(tmp_path / "r.sqlite")])
     assert out.exit_code != 0
     assert "--repo and --run, or --raw" in out.output
+
+
+def test_ci_triage_refuses_a_run_that_failed_before_any_job_started(tmp_path):
+    """An invalid workflow file fails the run with no jobs at all. That was an IndexError
+    traceback; it is now a one-line refusal and exit 1."""
+    recorded = SCENARIOS / "008-sous-shellcheck" / "raw"
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    run = json.loads((recorded / "run.json").read_text()) | {"jobs": []}
+    (raw / "run.json").write_text(json.dumps(run))
+    (raw / "commits.json").write_text((recorded / "commits.json").read_text())
+    (raw / "failed.log").write_text("")
+    out = runner.invoke(
+        app, ["ci-triage", "--raw", str(raw), "--runlog", str(tmp_path / "r.sqlite")]
+    )
+    assert out.exit_code == 1, out.output
+    assert "failed before any job started" in out.output
+    assert not isinstance(out.exception, IndexError)

@@ -4,6 +4,7 @@
 
 - `rootcause web`: paste a failed GitHub Actions run of a public repository, get a verdict. Free rules first; with an API key, a small model answers what they leave, under a per-address rate limit and a daily cap. `terraform/` deploys it to AWS Lambda (not yet deployed).
 - `rootcause investigate --ask`: you approve or deny each rollback at the terminal.
+- Fixed: `rootcause ci-triage` crashed with an IndexError on a run that failed before any job started, as an invalid workflow file does. It now says so and exits 1.
 - Fixed: a failed job with no log, as when a self-hosted runner loses contact with GitHub, now gives its check-run annotations as error lines, so the environment rule can read them. A job named "... summary" that fails because another job failed counts as a gate. On 20 failed runs of a private iOS repository, the rules answered 2 instead of 1. No rules verdict changed on the 168 benchmark cases or the demo cases.
 - Fixed: one failed `gh` call ended a monitor pass and lost its unsaved verdicts and their spend. Rows are now written as they are made, and one unreadable repository no longer fails the monitor workflow.
 - Fixed: the native Anthropic provider asked Haiku 5.5 for a server-side fallback it does not have.
