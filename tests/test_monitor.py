@@ -313,3 +313,12 @@ async def test_unreadable_breaks_are_read_newest_first_and_bounded(tmp_path: Pat
         "o/r", tmp_path / "l.jsonl", RulesEngine(), since="2026-11-01", now=NOW, gh=gh, max_new=2
     )
     assert gh.seen == [8, 7, 6, 5, 4, 3]
+
+
+async def test_a_run_with_no_jobs_is_skipped_and_the_pass_goes_on(tmp_path: Path):
+    gh = FakeGh(False, [])
+    gh.raw = RawRun(run={**gh.raw.run, "jobs": []}, failed_log=gh.raw.failed_log, commits=[])
+    done = await monitor_pass(
+        "o/r", tmp_path / "ledger.jsonl", RulesEngine(), since="2026-11-01", now=NOW, gh=gh
+    )
+    assert done.triaged == 0 and any("no jobs" in reason for reason in done.skipped)
