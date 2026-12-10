@@ -5,6 +5,7 @@ themselves, so each wiring decision is made in one place.
 """
 
 import asyncio
+import hashlib
 import os
 import subprocess
 import time
@@ -14,6 +15,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from functools import cache
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Literal
 
@@ -28,6 +30,7 @@ from starlette.routing import Mount, Route
 from rootcause.adapters import anthropic_provider, heuristic
 from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
+from rootcause.adapters import rules as rules_engine
 from rootcause.adapters.aws import DynamoQuota, MemoryQuota, load_secrets
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion
@@ -48,9 +51,13 @@ from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_t
 from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
+from rootcause.application import ladder as ladder_rules
+from rootcause.application import triage as triage_rules
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
 from rootcause.application.approval import PromptApproval, StaticApproval
 from rootcause.application.budget import Budget
+from rootcause.application.canary import CanaryRow
+from rootcause.application.canary import check as canary_check
 from rootcause.application.ci_brief import CITE_BRIEF
 from rootcause.application.diff import RunRecord
 from rootcause.application.evals import Grade, SuiteReport, crash_grade, grade
@@ -59,10 +66,12 @@ from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_
 from rootcause.application.ladder import Attempt, Replay, escalation, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
 from rootcause.application.monitor import (
+    LEDGER_SCHEMA,
     LiveLabel,
     LiveVerdict,
     MonitorReport,
     Scored,
+    Stamp,
     join,
     sampled,
 )
@@ -523,6 +532,7 @@ class LadderStep(BaseModel):
     rung: Literal["rules", "cheap", "strong"]
     triggers: list[str] = []
     rung_costs: dict[str, float] = {}
+    rung_models: dict[str, list[str]] = {}  # model ids each model rung's responses reported
 
 
 async def ladder_triage(
@@ -559,7 +569,10 @@ async def ladder_triage(
             else "escalation skipped: budget spent by the cheap rung"
         )
         result = cheap if not note else cheap.model_copy(update={"note": note})
-        return LadderStep(result=result, rung="cheap", triggers=triggers, rung_costs=costs)
+        return LadderStep(
+            result=result, rung="cheap", triggers=triggers, rung_costs=costs,
+            rung_models={"cheap": cheap.models},
+        )  # fmt: skip
     strong = await _run(
         case, ladder.strong, events, left, Mode.SINGLE, approve=False, brief=ladder.brief
     )
@@ -571,7 +584,10 @@ async def ladder_triage(
             "models": list(dict.fromkeys([*cheap.models, *strong.models])),
         }
     )
-    return LadderStep(result=combined, rung="strong", triggers=triggers, rung_costs=costs)
+    return LadderStep(
+        result=combined, rung="strong", triggers=triggers, rung_costs=costs,
+        rung_models={"cheap": cheap.models, "strong": strong.models},
+    )  # fmt: skip
 
 
 async def triage_ci(
@@ -1025,6 +1041,45 @@ async def ladder_replay(
     )
 
 
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:12]
+
+
+def _git_commit() -> str | None:
+    """The commit this code came from: the Actions checkout's, else the source tree's."""
+    if sha := os.environ.get("GITHUB_SHA"):
+        return sha
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(Path(__file__).parent), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=True, timeout=10,
+        )  # fmt: skip
+    except OSError, subprocess.SubprocessError:
+        return None
+    return out.stdout.strip() or None
+
+
+def _version() -> str | None:
+    try:
+        return metadata.version("rootcause-agent")
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def build_stamp(provider: Engine) -> Stamp:
+    """The stamp fields that hold for a whole pass; `models` is filled per verdict."""
+    rules_src = b"".join(
+        Path(m.__file__ or "").read_bytes() for m in (triage_rules, ladder_rules, rules_engine)
+    )
+    brief = getattr(provider, "brief", None)
+    return Stamp(
+        version=_version(),
+        git_commit=_git_commit(),
+        rules_hash=_sha(rules_src),
+        brief_hash=_sha(brief.encode()) if isinstance(brief, str) else None,
+    )
+
+
 class MonitorPass(BaseModel):
     breaks: int  # breaks found in the listing window
     sampled: int
@@ -1062,12 +1117,9 @@ async def monitor_pass(
     found = mg.breaks(mg.list_runs(gh, repo, since), branch)
     verdicts, labels = ledger_io.read(ledger)
     triaged = {(v.repo, v.run_id) for v in verdicts if v.provider == provider.name}
-    spent_today = sum(
-        v.cost_usd
-        for v in verdicts
-        if v.provider == provider.name and v.triaged_at.date() == now.date()
-    )
+    spent_today = _spent_today(ledger, provider.name, now)
     labelled = {(lab.repo, lab.run_id) for lab in labels}
+    stamp = build_stamp(provider)
     skipped: dict[str, int] = {}
     n_sampled = n_triaged = n_labelled = n_read = 0
 
@@ -1112,7 +1164,12 @@ async def monitor_pass(
                 n_labelled += 1
             continue
         if need_triage:
-            case = case_from_raw(raw)
+            try:
+                case = case_from_raw(raw)
+            except ValueError as e:
+                # A run that failed before any job started has nothing to triage.
+                skipped[str(e)] = skipped.get(str(e), 0) + 1
+                continue
             budget = budget_usd
             if daily_cap_usd is not None:
                 budget = max(0.0, min(budget_usd, daily_cap_usd - spent_today))
@@ -1155,6 +1212,16 @@ async def monitor_pass(
                     rung_costs=step.rung_costs if step else {},
                     n_commits=len(commits),
                     head_commit=commits[-1].id if commits else None,
+                    schema_version=LEDGER_SCHEMA,
+                    stamp=stamp.model_copy(
+                        update={
+                            "models": step.rung_models
+                            if step
+                            else {"model": result.models}
+                            if result.models
+                            else {}
+                        }
+                    ),
                 )
             )
             n_triaged += 1
@@ -1212,6 +1279,10 @@ def live_summaries(ledger: Path, *, now: datetime, provider: str | None = None) 
     return [summarize(rows, provider=name, now=now) for name in names]
 
 
+def live_canaries(ledger: Path) -> list[CanaryRow]:
+    return ledger_io.read_canaries(ledger)
+
+
 def live_rows(ledger: Path) -> list[Scored]:
     """The joined ledger rows, latest verdict and label per run (application/monitor.join)."""
     verdicts, labels = ledger_io.read(ledger)
@@ -1222,5 +1293,7 @@ def monitor_report(
     ledger: Path, *, provider: str, now: datetime, **thresholds: Any
 ) -> MonitorReport:
     verdicts, labels = ledger_io.read(ledger)
-    return evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
-                            **thresholds)  # fmt: skip
+    report = evaluate_monitor(join(verdicts, labels, provider), provider=provider, now=now,
+                              **thresholds)  # fmt: skip
+    report.checks.append(canary_check(ledger_io.read_canaries(ledger), provider=provider, now=now))
+    return report

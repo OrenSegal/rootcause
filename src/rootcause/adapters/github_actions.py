@@ -359,6 +359,10 @@ def _spans(run: dict[str, Any]) -> list[Span]:
 
 def case_from_raw(raw: RawRun) -> Case:
     run = raw.run
+    if not run.get("jobs"):
+        raise ValueError(
+            "the run has no jobs: it failed before any job started (often an invalid workflow file)"
+        )
     failed = sorted(
         (j for j in run["jobs"] if j["conclusion"] == "failure"), key=lambda j: j["startedAt"]
     )

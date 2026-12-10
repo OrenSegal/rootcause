@@ -84,3 +84,18 @@ async def test_all_rules_answering_reproduces_the_published_rules_rows():
                                 budget_usd=0.0)  # fmt: skip
         seen[case.scenario.id] = (run.result.outcome.value, run.grade.passed)
     assert len(seen) == 117 and seen == published
+
+
+def test_flipping_a_state_moves_the_verdict_stamps_rules_hash(tmp_path, monkeypatch):
+    from rootcause import composition
+    from rootcause.adapters.heuristic import HeuristicProvider
+    from rootcause.application import triage
+
+    before = composition.build_stamp(HeuristicProvider()).rules_hash
+    source = Path(triage.__file__).read_text()
+    flipped = source.replace('"matrix_minority": "abstains"', '"matrix_minority": "answers"', 1)
+    assert flipped != source  # STATES lives in a file the stamp hashes
+    copy = tmp_path / "triage.py"
+    copy.write_text(flipped)
+    monkeypatch.setattr(triage, "__file__", str(copy))
+    assert composition.build_stamp(HeuristicProvider()).rules_hash != before
