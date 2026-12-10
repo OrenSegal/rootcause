@@ -37,6 +37,16 @@ The sample uses a hash of the repository name and the run id. Each pass selects 
 
 The ledger is append-only. A new row for the same run replaces the old row when the monitor reads the ledger. Thus the file is also the audit trail.
 
+## The stamp
+
+Each verdict row records what served it, so a model or rules change shows up in the numbers instead of hiding in them. Rows written before 2026-12-09 have no stamp and read as schema version 1. Newer rows have `schema_version: 2` and a `stamp`:
+
+- `models`: the model ids that the provider responses reported, for each rung that ran. This is what served the verdict, not the configured name.
+- `version` and `git_commit`: the rootcause package version, and the commit (`GITHUB_SHA` in Actions, else the source tree's `HEAD`).
+- `rules_hash`: a hash of the rules and ladder source. `brief_hash`: a hash of the brief, when a model rung used one.
+
+When a rung was served by more than one stamp in the report's 35 days, the report and the dashboard add a table with precision and abstain rate for each stamp. Read across that seam, not the pooled number. The seam uses the models and the two hashes only. Every merge changes the commit, so the commit would split the rows into many small groups. A ladder serves each rung with its own model. That alone is not a seam.
+
 ## The checks
 
 Each check has one of three states: `ok`, `alert` or `insufficient`. `insufficient` means that the sample is too small to tell. The monitor never shows `insufficient` as `ok`.
