@@ -5,7 +5,7 @@ This repository ships three GitHub Actions. The root action, `OrenSegal/rootcaus
 - `OrenSegal/rootcause/triage` says whether a failed CI run was caused by the change under test.
 - `OrenSegal/rootcause/diff` compares two eval result files and fails the job on a real regression.
 
-Both install the tool from the action's own ref, not from your repository. The examples use `@v0.4.0`; you can pin the full commit sha of that tag instead.
+Both install the tool from the action's own ref, not from your repository. The examples use `@v0.5.0`; you can pin the full commit sha of that tag instead.
 
 ## Triage a failed CI run
 
@@ -27,7 +27,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
     steps:
-      - uses: OrenSegal/rootcause/triage@v0.4.0
+      - uses: OrenSegal/rootcause/triage@v0.5.0
 ```
 
 A verdict looks like this:
@@ -74,7 +74,7 @@ GitHub does not fill in the pull request of a run from a fork. In that case no c
 ### Using a model for what the rules leave
 
 ```yaml
-      - uses: OrenSegal/rootcause/triage@v0.4.0
+      - uses: OrenSegal/rootcause/triage@v0.5.0
         with:
           provider: anthropic
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: OrenSegal/rootcause/diff@v0.4.0
+      - uses: OrenSegal/rootcause/diff@v0.5.0
         with:
           baseline: evals/main.jsonl
           candidate: evals/pr.jsonl

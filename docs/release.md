@@ -1,4 +1,4 @@
-# Release 0.4.0: the steps a person must do
+# Release 0.5.0: the steps a person must do
 
 This page lists every step that needs a person. Nothing here was done by the overnight session: it did not tag, publish, list or merge.
 
@@ -6,7 +6,7 @@ This page lists every step that needs a person. Nothing here was done by the ove
 flowchart LR
   A[Merge the draft PRs] --> B[Add the PyPI pending publisher]
   B --> C[Create the pypi environment]
-  C --> D[Publish GitHub release v0.4.0]
+  C --> D[Publish GitHub release v0.5.0]
   D --> E[release.yml builds and publishes]
   E --> F[Check uvx --from rootcause-agent]
   F --> G[Optional: Marketplace repository]
@@ -14,11 +14,9 @@ flowchart LR
 
 ## 1. Before the release
 
-1. Merge the draft pull requests that go into 0.4.0, in this order: the distribution PR (this page), then the live ladder PR, then the eval-loop PR. Each one must have green CI.
-2. If a PR is not merged, remove its lines from the 0.4.0 section of `CHANGELOG.md`.
-3. Make sure that `pyproject.toml` says `version = "0.4.0"`. `release.yml` stops the release if the tag and the version are different.
-
-Note: the tag `v0.3.0` does not exist. The 0.3.0 section of the changelog was never released. Before this PR, the README and `docs/actions.md` told users to write `uses: OrenSegal/rootcause@v0.3.0`, and that line fails. This PR changes the references to `v0.4.0`. They work only after step 3.
+1. Merge the release pull request (version, changelog, pins) with green CI. Merge and publish on the same day: its pins say `@v0.5.0`, and that tag exists only after step 3.
+2. Make sure that `pyproject.toml` says `version = "0.5.0"`. `release.yml` stops the release if the tag and the version are different.
+3. Delete the draft GitHub release `0.4.0`. Leave the tag `v0.4.0` where it is: it marks a commit from 2026-12-07 at which the free rules still answer, and it was never published.
 
 ## 2. PyPI trusted publishing (one time)
 
@@ -39,16 +37,16 @@ Then, in GitHub: Settings, Environments, New environment, name `pypi`. A require
 ## 3. Publish the release
 
 1. Go to Releases, Draft a new release.
-2. Tag: `v0.4.0`, new tag on `main`. Title: `0.4.0`.
-3. Paste the text of `docs/release-notes-0.4.0.md` into the description.
+2. Tag: `v0.5.0`, new tag on `main`. Title: `0.5.0`.
+3. Paste the text of `docs/release-notes-0.5.0.md` into the description.
 4. Click "Publish release". `release.yml` runs: it checks the tag against the version, builds, and publishes to PyPI.
 5. Check, on a machine with uv:
 
 ```bash
-uvx --from rootcause-agent==0.4.0 rootcause demo
+uvx --from rootcause-agent==0.5.0 rootcause demo
 ```
 
-The last lines must say `3 of 3 graded pass`.
+The last lines must say `4 of 4 graded pass`.
 
 ## 4. GitHub Marketplace (optional)
 
@@ -87,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: OrenSegal/rootcause/triage@v0.4.0
+      - uses: OrenSegal/rootcause/triage@v0.5.0
         with:
           provider: rules
           comment: "false"

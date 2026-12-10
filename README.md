@@ -195,7 +195,7 @@ The first exposes `list_scenarios`, `investigate_incident` and `run_evals`. The 
 In CI, as an eval gate:
 
 ```yaml
-- uses: OrenSegal/rootcause@v0.4.0
+- uses: OrenSegal/rootcause@v0.5.0
   with:
     provider: heuristic
     min-pass-rate: "0.05"

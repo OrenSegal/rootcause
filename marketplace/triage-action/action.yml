@@ -43,7 +43,7 @@ inputs:
     default: ${{ github.event.workflow_run.pull_requests[0].number }}
   rootcause-version:
     description: The rootcause-agent release on PyPI to run.
-    default: "0.4.0"
+    default: "0.5.0"
   github-token:
     description: Token for the read-only gh calls, and for the comment when asked.
     default: ${{ github.token }}
