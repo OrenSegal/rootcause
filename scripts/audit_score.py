@@ -9,11 +9,17 @@ Reports, as pre-registered in audit/PREREGISTRATION.md:
 - the same kappa on the cases the auditor did not mark unsure, with its n;
 - commit agreement on the cases both the auditor and the benchmark call change;
 - every disagreement as a table, for a second review.
+
+Also, not pre-registered and with no decision rule: the confusion table of auditor class
+against benchmark class, and agreement split by the benchmark label's source (rerun,
+review, rule). The rerun-labelled cases are all not_change, so kappa is undefined there;
+raw agreement is the figure for each source.
 """
 
 import argparse
 import csv
 import random
+import statistics
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
@@ -109,7 +115,7 @@ def score(filled: Path, labels: Path = LABELS) -> str:
         f"| Cohen's kappa on class, unsure left out (n = {len(sure)}) | {f(k_sure)} |",
         f"| Raw agreement on class | {sum(a == b for a, b in pairs)} of {len(pairs)} |",
         f"| Commit agreement where both say change | {len(commit_ok)} of {len(both_change)} |",
-        f"| Median minutes per case | {sorted(minutes)[len(minutes) // 2] if minutes else 'n/a'} |",
+        f"| Median minutes per case | {statistics.median(minutes) if minutes else 'n/a'} |",
         "",
         f"**Decision (pre-registered):** {verdict(k, lo)}.",
         "",
@@ -127,6 +133,33 @@ def score(filled: Path, labels: Path = LABELS) -> str:
                 f"| {r['case_id']} | {cls} | {t['class']} | {commit or '-'} "
                 f"| {t['guilty_commit'] or '-'} |"
             )
+    lines += [
+        "",
+        "## Not pre-registered: confusion table",
+        "",
+        "Rows are the auditor's class, columns the benchmark class.",
+        "",
+        "| auditor \\ benchmark | change | not_change |",
+        "|---|---|---|",
+    ]
+    cells = Counter(pairs)
+    for a in CLASSES:
+        lines.append(f"| {a} | {cells[(a, 'change')]} | {cells[(a, 'not_change')]} |")
+    lines += [
+        "",
+        "## Not pre-registered: agreement by label source",
+        "",
+        "| label source | n | raw agreement | kappa |",
+        "|---|---|---|---|",
+    ]
+    for source in sorted({truth[r["case_id"]]["label_source"] for r in rows}):
+        sub = [
+            p
+            for r, p in zip(rows, pairs, strict=True)
+            if truth[r["case_id"]]["label_source"] == source
+        ]
+        agree = sum(a == b for a, b in sub)
+        lines.append(f"| {source} | {len(sub)} | {agree} of {len(sub)} | {f(kappa(sub))} |")
     return "\n".join(lines) + "\n"
 
 

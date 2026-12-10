@@ -4,6 +4,7 @@
 
 - `rootcause web`: paste a failed GitHub Actions run of a public repository, get a verdict. Free rules first; with an API key, a small model answers what they leave, under a per-address rate limit and a daily cap. `terraform/` deploys it to AWS Lambda (not yet deployed).
 - `rootcause investigate --ask`: you approve or deny each rollback at the terminal.
+- Fixed: `rootcause ci-triage` crashed with an IndexError on a run that failed before any job started, as an invalid workflow file does. It now says so and exits 1.
 - Fixed: a failed job with no log, as when a self-hosted runner loses contact with GitHub, now gives its check-run annotations as error lines, so the environment rule can read them. A job named "... summary" that fails because another job failed counts as a gate. On 20 failed runs of a private iOS repository, the rules answered 2 instead of 1. No rules verdict changed on the 168 benchmark cases or the demo cases.
 - Fixed: one failed `gh` call ended a monitor pass and lost its unsaved verdicts and their spend. Rows are now written as they are made, and one unreadable repository no longer fails the monitor workflow.
 - Fixed: the native Anthropic provider asked Haiku 5.5 for a server-side fallback it does not have.
@@ -11,7 +12,7 @@
 
 ## 0.4.0
 
-The first release on PyPI. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
+Tagged `v0.4.0`. The GitHub release is a draft and the PyPI publish of `rootcause-agent` is pending, so `uvx --from rootcause-agent` does not work yet. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
 
 - `rootcause demo`: three bundled cases with known answers (an incident, and two real CI failures from the held-out benchmark), graded, with no API key, no clone and no network. `uvx --from rootcause-agent rootcause demo` is the README quickstart. The cases were picked so each answer passes; the output says so and gives the held-out numbers.
 - Fixed: the README and `docs/actions.md` pinned `@v0.3.0`, a tag that does not exist. They now pin `@v0.4.0`, which exists once this release is published.

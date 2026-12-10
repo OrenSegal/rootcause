@@ -19,7 +19,7 @@ from math import ceil, floor, log10
 
 from rootcause.application.canary import CanaryRow, failing
 from rootcause.application.live import LiveSummary, Rate, summary_rows
-from rootcause.application.monitor import Scored
+from rootcause.application.monitor import Scored, by_stamp
 from rootcause.application.stats import wilson
 
 READOUT_N = 100  # labelled verdicts at the pre-registered readout (monitor-live-prereg.md)
@@ -354,6 +354,33 @@ def _label_text(s: Scored) -> str:
     return "pending"
 
 
+def _seams(mine: Sequence[Scored]) -> str:
+    """Precision and abstention per rung and stamp, shown only when a rung was served by
+    more than one model, rules version or brief: the seam is where to compare."""
+    if not mine:
+        return ""
+    times = [r.verdict.failed_at for r in mine]
+    groups = by_stamp(mine, min(times), max(times) + timedelta(seconds=1))
+    if not groups:
+        return ""
+    head = ("rung: stamp", "verdicts", "abstain rate", "labelled", "precision (95% CI)")
+    th = "".join(f'<th scope="col">{h}</th>' for h in head)
+    trs = []
+    for w in groups:
+        lo, hi = w.interval()
+        prec = f"{_pct(w.precision or 0)} ({lo:.0%} to {hi:.0%})" if w.labelled else "n/a"
+        abst = _pct(w.abstain_rate) if w.abstain_rate is not None else "n/a"
+        trs.append(f"<tr><td><code>{esc(w.name)}</code></td><td class='num'>{w.verdicts}</td>"
+                   f"<td class='num'>{abst}</td><td class='num'>{w.labelled}</td>"
+                   f"<td class='num'>{prec}</td></tr>")  # fmt: skip
+    return (
+        '<figure class="card"><figcaption>By stamp: more than one model, rules version or '
+        "brief served a rung. Compare across the seam, not the pooled numbers.</figcaption>"
+        f"<table class='data'><thead><tr>{th}</tr></thead><tbody>{''.join(trs)}</tbody>"
+        "</table></figure>"
+    )
+
+
 def _provider_section(i: int, s: LiveSummary, mine: Sequence[Scored]) -> str:
     cid = f"p{i}"
     weeks = _weeks(mine)
@@ -431,6 +458,7 @@ def _provider_section(i: int, s: LiveSummary, mine: Sequence[Scored]) -> str:
                       [[str(n), str(k), _pct(k / n), "{:.0%} to {:.0%}".format(*wilson(k, n))]
                        for k, n in prec], "labelled precision as n grows"))  # fmt: skip
     out.append("</figure></div>")
+    out.append(_seams(mine))
     out.append("<details><summary>Every number for this provider</summary>"
                '<table class="data">')  # fmt: skip
     for k, v in summary_rows(s):

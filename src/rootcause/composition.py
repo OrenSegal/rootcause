@@ -5,6 +5,7 @@ themselves, so each wiring decision is made in one place.
 """
 
 import asyncio
+import hashlib
 import os
 import subprocess
 import time
@@ -14,6 +15,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from functools import cache
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Literal
 
@@ -28,6 +30,7 @@ from starlette.routing import Mount, Route
 from rootcause.adapters import anthropic_provider, heuristic
 from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
+from rootcause.adapters import rules as rules_engine
 from rootcause.adapters.aws import DynamoQuota, MemoryQuota, load_secrets
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion
@@ -48,6 +51,8 @@ from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_t
 from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
+from rootcause.application import ladder as ladder_rules
+from rootcause.application import triage as triage_rules
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
 from rootcause.application.approval import PromptApproval, StaticApproval
 from rootcause.application.budget import Budget
@@ -61,10 +66,12 @@ from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_
 from rootcause.application.ladder import Attempt, Replay, escalation, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
 from rootcause.application.monitor import (
+    LEDGER_SCHEMA,
     LiveLabel,
     LiveVerdict,
     MonitorReport,
     Scored,
+    Stamp,
     join,
     sampled,
 )
@@ -525,6 +532,7 @@ class LadderStep(BaseModel):
     rung: Literal["rules", "cheap", "strong"]
     triggers: list[str] = []
     rung_costs: dict[str, float] = {}
+    rung_models: dict[str, list[str]] = {}  # model ids each model rung's responses reported
 
 
 async def ladder_triage(
@@ -561,7 +569,10 @@ async def ladder_triage(
             else "escalation skipped: budget spent by the cheap rung"
         )
         result = cheap if not note else cheap.model_copy(update={"note": note})
-        return LadderStep(result=result, rung="cheap", triggers=triggers, rung_costs=costs)
+        return LadderStep(
+            result=result, rung="cheap", triggers=triggers, rung_costs=costs,
+            rung_models={"cheap": cheap.models},
+        )  # fmt: skip
     strong = await _run(
         case, ladder.strong, events, left, Mode.SINGLE, approve=False, brief=ladder.brief
     )
@@ -573,7 +584,10 @@ async def ladder_triage(
             "models": list(dict.fromkeys([*cheap.models, *strong.models])),
         }
     )
-    return LadderStep(result=combined, rung="strong", triggers=triggers, rung_costs=costs)
+    return LadderStep(
+        result=combined, rung="strong", triggers=triggers, rung_costs=costs,
+        rung_models={"cheap": cheap.models, "strong": strong.models},
+    )  # fmt: skip
 
 
 async def triage_ci(
@@ -1022,88 +1036,43 @@ async def ladder_replay(sweep_dir: Path, cheap: str, strong: str) -> LadderRepla
     )
 
 
-def _spent_today(ledger: Path, provider: str, now: datetime) -> float:
-    """This provider's spend for the UTC day, live triage and canaries together."""
-    verdicts, _ = ledger_io.read(ledger)
-    live = sum(v.cost_usd for v in verdicts
-               if v.provider == provider and v.triaged_at.date() == now.date())  # fmt: skip
-    canaries = sum(c.cost_usd for c in ledger_io.read_canaries(ledger)
-                   if c.provider == provider and c.ran_at.date() == now.date())  # fmt: skip
-    return live + canaries
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:12]
 
 
-CANARIES = Path("docs/monitor-canaries.csv")
-CANARY_CASES = Path("benchmarks/ci/dev")
+def _git_commit() -> str | None:
+    """The commit this code came from: the Actions checkout's, else the source tree's."""
+    if sha := os.environ.get("GITHUB_SHA"):
+        return sha
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(Path(__file__).parent), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=True, timeout=10,
+        )  # fmt: skip
+    except OSError, subprocess.SubprocessError:
+        return None
+    return out.stdout.strip() or None
 
 
-def canary_list(path: Path = CANARIES) -> list[dict[str, str]]:
-    import csv
-
-    with path.open() as f:
-        return list(csv.DictReader(f))
-
-
-class CanaryPass(BaseModel):
-    ran: int
-    skipped: dict[str, int]
+def _version() -> str | None:
+    try:
+        return metadata.version("rootcause-agent")
+    except metadata.PackageNotFoundError:
+        return None
 
 
-async def canary_pass(
-    ledger: Path,
-    provider: Engine,
-    *,
-    now: datetime,
-    budget_usd: float = 0.5,
-    daily_cap_usd: float | None = None,
-    canaries: Path = CANARIES,
-    cases: Path = CANARY_CASES,
-    events: EventLog | None = None,
-) -> CanaryPass:
-    """Triage each canary once per UTC day and append a canary row. The rules cost
-    nothing; a model rung counts toward `daily_cap_usd` with live triage, and the canaries
-    run first in the workflow so the cap never leaves the check blind."""
-    events = events or open_events()
-    if any(c.provider == provider.name and c.ran_at.date() == now.date()
-           for c in ledger_io.read_canaries(ledger)):  # fmt: skip
-        return CanaryPass(ran=0, skipped={"already ran today": 1})
-    spent = _spent_today(ledger, provider.name, now)
-    ran, skipped = 0, {}
-    for pick in canary_list(canaries):
-        if daily_cap_usd is not None and spent >= daily_cap_usd:
-            skipped["daily spend cap reached"] = skipped.get("daily spend cap reached", 0) + 1
-            continue
-        case = load_case(cases / pick["id"])
-        budget = budget_usd if daily_cap_usd is None else min(budget_usd, daily_cap_usd - spent)
-        step: LadderStep | None = None
-        if isinstance(provider, LadderEngine):
-            step = await ladder_triage(case, provider, events=events, budget_usd=budget)
-            result = step.result
-        else:
-            result = await triage_ci(case, provider, events=events, budget_usd=budget)
-        spent += result.cost_usd
-        g = grade(case, result, provider=provider.name, mode=Mode.SINGLE.value,
-                  tool_calls=len(result.tool_calls))  # fmt: skip
-        rules_only = isinstance(provider, RulesEngine)
-        row = CanaryRow.model_validate(
-            {
-                "case_id": pick["id"],
-                "provider": provider.name,
-                "ran_at": now,
-                # Only the rules may abstain on purpose; any model is expected to be right.
-                "expected": pick["rules_expect"] if rules_only else "right",
-                "result": "abstained"
-                if result.answer is None
-                else "right"
-                if g.class_ok and g.commit_ok
-                else "wrong",
-                "rung": step.rung if step else None,
-                "deterministic": rules_only or (step is not None and step.rung == "rules"),
-                "cost_usd": result.cost_usd,
-            }
-        )
-        ledger_io.append(ledger, [row])
-        ran += 1
-    return CanaryPass(ran=ran, skipped=skipped)
+def build_stamp(provider: Engine) -> Stamp:
+    """The stamp fields that hold for a whole pass; `models` is filled per verdict."""
+    rules_src = b"".join(
+        Path(m.__file__ or "").read_bytes() for m in (triage_rules, ladder_rules, rules_engine)
+    )
+    brief = getattr(provider, "brief", None)
+    return Stamp(
+        version=_version(),
+        git_commit=_git_commit(),
+        rules_hash=_sha(rules_src),
+        brief_hash=_sha(brief.encode()) if isinstance(brief, str) else None,
+    )
 
 
 class MonitorPass(BaseModel):
@@ -1145,6 +1114,7 @@ async def monitor_pass(
     triaged = {(v.repo, v.run_id) for v in verdicts if v.provider == provider.name}
     spent_today = _spent_today(ledger, provider.name, now)
     labelled = {(lab.repo, lab.run_id) for lab in labels}
+    stamp = build_stamp(provider)
     skipped: dict[str, int] = {}
     n_sampled = n_triaged = n_labelled = n_read = 0
 
@@ -1189,7 +1159,12 @@ async def monitor_pass(
                 n_labelled += 1
             continue
         if need_triage:
-            case = case_from_raw(raw)
+            try:
+                case = case_from_raw(raw)
+            except ValueError as e:
+                # A run that failed before any job started has nothing to triage.
+                skipped[str(e)] = skipped.get(str(e), 0) + 1
+                continue
             budget = budget_usd
             if daily_cap_usd is not None:
                 budget = max(0.0, min(budget_usd, daily_cap_usd - spent_today))
@@ -1231,6 +1206,16 @@ async def monitor_pass(
                     rung_costs=step.rung_costs if step else {},
                     n_commits=len(commits),
                     head_commit=commits[-1].id if commits else None,
+                    schema_version=LEDGER_SCHEMA,
+                    stamp=stamp.model_copy(
+                        update={
+                            "models": step.rung_models
+                            if step
+                            else {"model": result.models}
+                            if result.models
+                            else {}
+                        }
+                    ),
                 )
             )
             n_triaged += 1

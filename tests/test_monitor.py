@@ -17,15 +17,18 @@ from rootcause.adapters.github_actions import GhCli, RawRun
 from rootcause.adapters.heuristic import HeuristicProvider
 from rootcause.adapters.rules import RulesEngine
 from rootcause.application.monitor import (
+    LEDGER_SCHEMA,
     LiveLabel,
     LiveVerdict,
     Scored,
+    Stamp,
     detectable_drop,
     drop_p_value,
     evaluate,
     join,
     report_markdown,
     sampled,
+    seam,
 )
 from rootcause.composition import monitor_pass, monitor_report
 
@@ -313,3 +316,55 @@ async def test_unreadable_breaks_are_read_newest_first_and_bounded(tmp_path: Pat
         "o/r", tmp_path / "l.jsonl", RulesEngine(), since="2026-11-01", now=NOW, gh=gh, max_new=2
     )
     assert gh.seen == [8, 7, 6, 5, 4, 3]
+
+
+# --- stamp ----------------------------------------------------------------------------
+
+BACKFILL = Path(__file__).resolve().parent.parent / "monitor-backfill" / "ledger.jsonl"
+
+
+async def test_the_committed_backfill_ledger_reads_beside_stamped_rows(tmp_path: Path):
+    old_verdicts, old_labels = ledger_io.read(BACKFILL)
+    assert old_verdicts and all(v.schema_version == 1 and v.stamp is None for v in old_verdicts)
+
+    path = tmp_path / "ledger.jsonl"
+    path.write_text(BACKFILL.read_text())
+    await monitor_pass(
+        "o/r", path, RulesEngine(), since="2026-11-01", now=NOW, gh=FakeGh(False, [])
+    )
+    verdicts, labels = ledger_io.read(path)
+    assert len(verdicts) == len(old_verdicts) + 1 and labels == old_labels
+    new = verdicts[-1]
+    assert new.schema_version == LEDGER_SCHEMA and new.stamp is not None
+    assert new.stamp.rules_hash and len(new.stamp.rules_hash) == 12
+    assert new.stamp.brief_hash is None and new.stamp.models == {}  # the rules use no model
+    assert new.stamp.version and new.stamp.git_commit
+    assert seam(new).startswith("no model rules ") and seam(old_verdicts[0]) == "unstamped"
+    assert len(join(verdicts, labels)) == len(join(old_verdicts, old_labels)) + 1
+
+
+def stamped(i: int, days: float, model: str, ok: bool, **kw) -> Scored:
+    stamp = Stamp(models={"cheap": [model]}, version="0.4.0", rules_hash="r1", brief_hash="b1")
+    v = verdict(i, days, commit="7dbc2abc9e" if ok else "89421994c3", rung="cheap", stamp=stamp)
+    return Scored(verdict=v, label=lab(i))
+
+
+def test_a_model_change_shows_as_a_seam_and_one_model_does_not():
+    rows = [stamped(i, 20, "haiku-a", True) for i in range(30)]
+    rows += [stamped(100 + i, 3, "haiku-b", i % 2 == 0) for i in range(30)]
+    report = evaluate(rows, provider="rules", now=NOW)
+    names = [w.name for w in report.by_stamp]
+    assert names == ["cheap: haiku-a rules r1 brief b1", "cheap: haiku-b rules r1 brief b1"]
+    assert [w.precision for w in report.by_stamp] == [1.0, 0.5]
+    md = report_markdown(report)
+    assert "| cheap: haiku-b rules r1 brief b1 | 30 | 0% | 30 | 50% (33%-67%) |" in md
+
+    one = evaluate([r for r in rows if r.verdict.run_id < 100], provider="rules", now=NOW)
+    assert one.by_stamp == [] and "stamp" not in report_markdown(one)
+
+
+def test_rungs_are_not_seams():
+    """A ladder serves each rung with its own model: that alone is not a change."""
+    rules = verdict(1, 3, rung="rules", stamp=Stamp(rules_hash="r1", brief_hash="b1"))
+    rows = [Scored(verdict=rules, label=None), stamped(2, 3, "haiku-a", True)]
+    assert evaluate(rows, provider="rules", now=NOW).by_stamp == []
