@@ -28,6 +28,7 @@ from rootcause.application.triage import (
 from rootcause.composition import (
     CORPUS,
     DEMO_SWEEP,
+    LIVE_SETS,
     EffortLevel,
     Mode,
     ProviderName,
@@ -40,6 +41,7 @@ from rootcause.composition import (
     configure_tracing,
     discover,
     fetch_ci_case,
+    freeze_month,
     investigate,
     ladder_replay,
     live_canaries,
@@ -759,6 +761,34 @@ def monitor_dashboard_cmd(
     if md:
         md.write_text(body)
     typer.echo(body)
+
+
+@monitor_app.command("freeze")
+def monitor_freeze_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    month: Annotated[
+        str | None, typer.Option(help="YYYY-MM to freeze. Default: the month before this one.")
+    ] = None,
+    out: Annotated[Path, typer.Option(help="Where the dated sets live.")] = LIVE_SETS,
+) -> None:
+    """Freeze one month's labelled live breaks into a dated case set, split by repository
+    into dev and test. The cut-off is now. Writes nothing when no break qualifies, and
+    refuses a month already frozen: a set never changes once committed."""
+    now = datetime.now(UTC)
+    if month is None:
+        month = f"{(now.replace(day=1) - timedelta(days=1)):%Y-%m}"
+    try:
+        manifest = freeze_month(ledger, month, cutoff=now, out=out)
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    if manifest is None:
+        typer.echo(f"{month}: no labelled break to freeze; nothing written.")
+        return
+    sides = {s: sum(c.side == s for c in manifest.cases) for s in ("dev", "test")}
+    typer.echo(
+        f"{month}: froze {len(manifest.cases)} cases ({sides['dev']} dev, {sides['test']} test) "
+        f"into {out / month}; {len(manifest.unreadable)} labelled breaks could not be read back."
+    )
 
 
 @monitor_app.command("report")

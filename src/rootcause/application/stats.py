@@ -121,13 +121,14 @@ def t_quantile(q: float, df: int) -> float:
     return (lo + hi) / 2
 
 
-def mde80(d: Sequence[float]) -> float:
+def mde80(d: Sequence[float], n: int | None = None) -> float:
     """Smallest true gap (points) a paired t-test at 5% two-sided detects 80% of the time,
-    for len(d) cases at this sd. Approximate: many d_i are exactly zero, so the d_i are far
-    from normal. Zero when no case differs."""
-    df = len(d) - 1
+    for n cases (default len(d)) at the sd of d. Approximate: many d_i are exactly zero, so
+    the d_i are far from normal. Zero when no case differs."""
+    n = n or len(d)
+    df = n - 1
     t = t_quantile(0.975, df) + t_quantile(0.80, df)
-    return 100 * t * stdev(d) / sqrt(len(d))
+    return 100 * t * stdev(d) / sqrt(n)
 
 
 def n_for_mde(d: Sequence[float], gap: float) -> int:

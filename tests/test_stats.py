@@ -4,6 +4,7 @@ import pytest
 
 from rootcause.application.stats import (
     cluster_bootstrap,
+    mde80,
     pass_at_k,
     pass_hat_k,
     percentile,
@@ -45,3 +46,10 @@ def test_percentile_interpolates():
     assert percentile([1, 2, 3, 4], 50) == 2.5
     assert percentile([10], 90) == 10
     assert percentile([], 50) == 0.0
+
+
+def test_mde80_projects_to_another_number_of_cases_at_the_same_spread():
+    d = [0.0, 1.0, 0.0, -1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0]
+    assert mde80(d, len(d)) == mde80(d)
+    # Four times the cases at the same sd: about half the gap (t quantiles shrink a little too).
+    assert 0.4 < mde80(d, 4 * len(d)) / mde80(d) < 0.5

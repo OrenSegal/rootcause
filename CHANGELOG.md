@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `rootcause monitor freeze` turns a month's labelled live breaks into a dated, immutable case set in the benchmark's format (`benchmarks/live/YYYY-MM/`), split by repository into dev and test with a fixed seed. `.github/workflows/freeze.yml` opens a pull request with each month's set. Today's ledger has no labelled break, so no set exists yet ([docs/live-sets.md](docs/live-sets.md)).
 - `rootcause demo` and the web page's recorded examples follow the held rules: where a rule fires and is set to abstain, they say so and grade the ladder's recorded answer from the committed sweep instead, with no model called. The demo adds one held-out case drawn with a fixed seed. The README leads with the ladder as the code runs it (94.9% balanced at $0.0344, exploratory) and keeps the pre-registered 91.3% at $0.0189 (`rootcause ladder --all-rules-answer`).
 - The label miner keeps its own copy of the environment-error pattern, unchanged, so the `environment` rule can change without changing labels.
 - `rootcause web`: paste a failed GitHub Actions run of a public repository, get a verdict. Free rules first; with an API key, a small model answers what they leave, under a per-address rate limit and a daily cap. `terraform/` deploys it to AWS Lambda (not yet deployed).

@@ -6,13 +6,14 @@ themselves, so each wiring decision is made in one place.
 
 import asyncio
 import hashlib
+import json
 import os
 import subprocess
 import time
 from collections.abc import AsyncGenerator, Callable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from functools import cache
 from importlib import metadata
@@ -62,6 +63,14 @@ from rootcause.application.ci_brief import CITE_BRIEF
 from rootcause.application.diff import RunRecord
 from rootcause.application.evals import Grade, SuiteReport, crash_grade, grade
 from rootcause.application.executor import ToolCall
+from rootcause.application.freeze import (
+    DEV_SHARE,
+    SPLIT_SEED,
+    FrozenCase,
+    Manifest,
+    Unreadable,
+)
+from rootcause.application.freeze import pick as pick_frozen
 from rootcause.application.investigator import SEARCH_POSTMORTEMS, investigator_spec
 from rootcause.application.ladder import Attempt, Replay, escalation, replay
 from rootcause.application.lints import LintRow, flags, lint_rows
@@ -103,7 +112,14 @@ from rootcause.application.transcript import OUTCOME, TOOL_CALL
 from rootcause.application.triage import ALL_ANSWER, STATES, State, failing_lines, fired_rule
 from rootcause.application.triage import rule_of as triage_rule
 from rootcause.domain.answers import Diagnosis, Outcome
-from rootcause.domain.scenario import Case, Scenario, TruthClass, category_class
+from rootcause.domain.scenario import (
+    Case,
+    Category,
+    GroundTruth,
+    Scenario,
+    TruthClass,
+    category_class,
+)
 
 PRICES = {**anthropic_provider.PRICES, **heuristic.PRICES}
 
@@ -1445,3 +1461,187 @@ def monitor_report(
                               **thresholds)  # fmt: skip
     report.checks.append(canary_check(ledger_io.read_canaries(ledger), provider=provider, now=now))
     return report
+
+
+LIVE_SETS = Path("benchmarks/live")
+FROZEN_LIST = "frozen.sha256"  # one line per set: "<sha256 of its manifest.json>  YYYY-MM"
+# benchmarks/ci/labels.csv's columns, plus which labelling rule gave the label.
+LIVE_LABEL_COLUMNS = (
+    "id",
+    "repo",
+    "licence",
+    "round",
+    "label_source",
+    "category",
+    "guilty_commit",
+    "class",
+    "split",
+    "commits_under_test",
+    "head_commit",
+    "run_url",
+    "label_rule",
+)
+SINCE_BEFORE_BREAK = timedelta(days=30)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def frozen_runs(root: Path = LIVE_SETS) -> frozenset[tuple[str, int]]:
+    """(repo, run id) of every case in a committed live set, dev and test."""
+    return frozenset(
+        (c.repo, c.run_id)
+        for m in sorted(root.glob("*/manifest.json"))
+        for c in Manifest.model_validate_json(m.read_text()).cases
+    )
+
+
+def verify_frozen(root: Path = LIVE_SETS) -> list[str]:
+    """What changed in the committed live sets: a file added, removed or edited since its
+    set was frozen, or a manifest that no longer matches the frozen list. Empty when none."""
+    problems: list[str] = []
+    listed = {}
+    if (root / FROZEN_LIST).exists():
+        for line in (root / FROZEN_LIST).read_text().splitlines():
+            digest, month = line.split()
+            listed[month] = digest
+    sets = {p.name for p in root.iterdir() if p.is_dir()} if root.exists() else set()
+    for month in sorted(sets | set(listed)):
+        manifest = root / month / "manifest.json"
+        if month not in listed or not manifest.exists():
+            problems.append(f"{month}: in {FROZEN_LIST} or on disk, not both")
+            continue
+        if _sha256(manifest) != listed[month]:
+            problems.append(f"{month}: manifest.json changed")
+        files = Manifest.model_validate_json(manifest.read_text()).files
+        on_disk = {
+            p.relative_to(root / month).as_posix(): p
+            for p in (root / month).rglob("*")
+            if p.is_file() and p.name != "manifest.json"
+        }
+        for rel in sorted(set(files) | set(on_disk)):
+            if rel not in on_disk or rel not in files:
+                problems.append(f"{month}/{rel}: added or removed")
+            elif _sha256(on_disk[rel]) != files[rel]:
+                problems.append(f"{month}/{rel}: changed")
+    return problems
+
+
+def _frozen_case(raw: RawRun, c: FrozenCase) -> Case | str:
+    """The run as a benchmark case with the ledger's label as its truth, or why not."""
+    try:
+        case = case_from_raw(raw)
+    except ValueError as e:
+        return str(e)
+    service = c.repo.rsplit("/", 1)[-1]
+    if c.truth_class == "change":
+        guilty = next(
+            (d.id for d in case.store.deploys if c.commit and c.commit.startswith(d.id)), None
+        )
+        if guilty is None:
+            return "the labelled commit is not among the commits under test"
+        config = "config" in c.reason or "workflow" in c.reason
+        category, evidence = (
+            (Category.CONFIG_CHANGE if config else Category.BAD_CODE_DEPLOY),
+            [guilty],
+        )
+    else:
+        # As the miner does for its own commit-free labels: the first five error lines.
+        category = Category.INFRASTRUCTURE
+        evidence = [log.id for log in case.store.logs if log.level == "error"][:5]
+        if not evidence:
+            return "no error log line to cite for a commit-free cause"
+    truth = GroundTruth(
+        category=category, service=service, required_evidence_any=evidence, grading="class"
+    )
+    case.scenario = case.scenario.model_copy(update={"id": c.id, "truth": truth})
+    return case
+
+
+def freeze_month(
+    ledger: Path,
+    month: str,
+    *,
+    cutoff: datetime,
+    out: Path = LIVE_SETS,
+    gh: GhCli | None = None,
+    exclude: frozenset[tuple[str, int]] | None = None,
+) -> Manifest | None:
+    """Freezes the labelled breaks that failed in `month` into `out/month/`, split by
+    repository into dev and test (application/freeze.py). Each run is read back through
+    read-only `gh` calls, the way the monitor read it. Writes nothing and returns None when
+    no break qualifies; refuses a month that is already frozen."""
+    import csv
+    import gzip
+
+    target = out / month
+    if target.exists():
+        raise ValueError(f"{target} exists: a frozen set never changes")
+    verdicts, labels = ledger_io.read(ledger)
+    skip = (benchmark_runs() | frozen_runs(out)) if exclude is None else exclude
+    picks = pick_frozen(verdicts, labels, month=month, cutoff=cutoff, exclude=skip)
+    if not picks:
+        return None
+    gh = gh or GhCli()
+    kept: list[FrozenCase] = []
+    unreadable: list[Unreadable] = []
+    cases: dict[str, tuple[Case, RawRun]] = {}
+    for repo in sorted({c.repo for c in picks}):
+        mine = [c for c in picks if c.repo == repo]
+        branch = mg.default_branch(gh, repo)
+        since = (min(c.failed_at for c in mine) - SINCE_BEFORE_BREAK).date().isoformat()
+        found = {b.run_id: b for b in mg.breaks(mg.list_runs(gh, repo, since), branch)}
+        for c in mine:
+            b = found.get(c.run_id)
+            raw = mg.fetch(gh, repo, b, branch) if b else "the break is no longer listed"
+            built = _frozen_case(raw, c) if isinstance(raw, RawRun) else raw
+            if isinstance(built, str):
+                unreadable.append(Unreadable(id=c.id, reason=built))
+                continue
+            assert isinstance(raw, RawRun)
+            kept.append(c)
+            cases[c.id] = (built, raw)
+    if not kept:
+        return None
+    rows: list[dict[str, object]] = []
+    for c in sorted(kept, key=lambda c: c.id):
+        case, raw = cases[c.id]
+        write_case(
+            case, target / c.side / c.id, note=f"Frozen from {c.run_url}. Label: {c.reason}."
+        )
+        logs = target / c.side / c.id / "logs.jsonl"
+        (logs.parent / "logs.jsonl.gz").write_bytes(gzip.compress(logs.read_bytes(), mtime=0))
+        logs.unlink()
+        prov = target / "provenance" / c.id
+        prov.mkdir(parents=True)
+        run_json = json.dumps(raw.run, indent=2, sort_keys=True).encode()
+        (prov / "run.json.gz").write_bytes(gzip.compress(run_json, mtime=0))
+        (prov / "commits.json").write_text(json.dumps(raw.commits, indent=2) + "\n")
+        (prov / "case.json").write_text(c.model_dump_json(indent=2) + "\n")
+        deploys = case.store.deploys
+        rows.append({
+            "id": c.id, "repo": c.repo, "licence": "", "round": month,
+            "label_source": "rerun" if c.label_source == "rerun" else "rule",
+            "category": case.scenario.truth.category.value if case.scenario.truth else "",
+            "guilty_commit": c.commit[:10] if c.commit else "", "class": c.truth_class,
+            "split": c.side, "commits_under_test": len(deploys),
+            "head_commit": deploys[-1].id if deploys else "", "run_url": c.run_url,
+            "label_rule": c.label_source,
+        })  # fmt: skip
+    with (target / "labels.csv").open("w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(LIVE_LABEL_COLUMNS)
+        writer.writerows([r[col] for col in LIVE_LABEL_COLUMNS] for r in rows)
+    manifest = Manifest(
+        month=month, cutoff=cutoff, seed=SPLIT_SEED, dev_share=DEV_SHARE,
+        ledger_sha256=_sha256(ledger), cases=kept, unreadable=unreadable,
+        files={
+            p.relative_to(target).as_posix(): _sha256(p)
+            for p in sorted(target.rglob("*")) if p.is_file()
+        },
+    )  # fmt: skip
+    (target / "manifest.json").write_text(manifest.model_dump_json(indent=2) + "\n")
+    with (out / FROZEN_LIST).open("a") as f:
+        f.write(f"{_sha256(target / 'manifest.json')}  {month}\n")
+    return manifest
