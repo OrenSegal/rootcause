@@ -20,6 +20,7 @@ from rootcause.adapters.github_actions import (
 )
 from rootcause.adapters.heuristic import HeuristicProvider
 from rootcause.adapters.sqlite_events import SqliteEventLog
+from rootcause.application.triage import triage
 from rootcause.composition import triage_ci
 
 RECORDED = SCENARIOS / "008-sous-shellcheck"
@@ -185,6 +186,40 @@ def test_no_failed_job_log_at_all_gives_an_empty_log():
         raise AssertionError(args)
 
     assert GhCli(runner=fake_gh).fetch("OrenSegal/sous", 36960431348).failed_log == ""
+
+
+def test_a_failed_job_with_no_log_gives_its_annotations_as_error_lines():
+    """A job whose self-hosted runner died has no log, only check-run annotations. They
+    become its error lines, so the environment rule can read them."""
+    import subprocess
+
+    from rootcause.adapters.github_actions import _logs
+
+    run = json.loads((RECORDED / "raw" / "run.json").read_text())
+    run["jobs"] = [{"databaseId": 7, "name": "Static Analysis", "conclusion": "failure",
+                    "startedAt": "2026-12-09T03:57:25Z", "completedAt": "2026-12-09T04:07:34Z",
+                    "steps": []}]  # fmt: skip
+    lost = "The self-hosted runner lost communication with the server.\nVerify the machine."
+
+    def fake_gh(args: list[str]) -> str:
+        if args[:2] == ["run", "view"] and "--log-failed" in args:
+            raise subprocess.CalledProcessError(1, ["gh", *args], stderr="log not found: 7")
+        if args[:2] == ["run", "view"]:
+            return json.dumps(run)
+        if args[:2] == ["pr", "list"]:
+            return "[]"
+        if args[:2] == ["api", "repos/OrenSegal/sous/check-runs/7/annotations"]:
+            return json.dumps([lost])
+        if args[0] == "api":
+            return "[]"
+        raise AssertionError(args)
+
+    raw = GhCli(runner=fake_gh).fetch("OrenSegal/sous", 36960431348)
+    (line,) = _logs(raw.failed_log, raw.run)
+    assert line.service == "static-analysis" and line.level == "error"
+    assert line.message == "annotation: " + " ".join(lost.split())
+    verdict = triage(case_from_raw(raw).store.spans, [], _logs(raw.failed_log, raw.run))
+    assert verdict is not None and verdict.rule == "environment"
 
 
 async def test_triage_runs_an_investigation_without_ground_truth(raw):

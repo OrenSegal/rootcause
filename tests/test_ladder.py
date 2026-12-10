@@ -143,6 +143,12 @@ def test_gate_jobs_are_not_counted_as_failures():
     assert verdict is not None and verdict.rule == "matrix_minority"
 
 
+def test_a_summary_job_that_fails_when_a_lane_failed_is_a_gate():
+    jobs = {**MATRIX, "Native CI summary": ("error", ["Write summary and fail if lanes fail"])}
+    verdict = triage(spans(jobs), [commit("c1", "src/a.py")], [])
+    assert verdict is not None and verdict.rule == "matrix_minority"
+
+
 # --- the engine: an answer passes the class grade, an abstention is a scored non-pass
 
 
