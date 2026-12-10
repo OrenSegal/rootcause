@@ -1,7 +1,9 @@
 """Command line entry points. Built for CI: JSON on request, meaningful exit codes."""
 
 import asyncio
+import json
 import os
+import textwrap
 from datetime import UTC, datetime, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -9,6 +11,7 @@ from typing import Annotated
 
 import typer
 
+from rootcause.application.agent import RunResult
 from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
@@ -24,6 +27,7 @@ from rootcause.application.triage import (
 )
 from rootcause.composition import (
     CORPUS,
+    DEMO_SWEEP,
     EffortLevel,
     Mode,
     ProviderName,
@@ -50,6 +54,7 @@ from rootcause.composition import (
     plan_sweep,
     provider_factory,
     read_results,
+    replay_recorded,
     retrieval_eval,
     run_suite,
     run_sweep,
@@ -184,40 +189,55 @@ DEMO_CASES = (
     ("005-inventory-bad-deploy", ProviderName.HEURISTIC, "an incident: errors after a deploy"),
     ("ci-dask-43458367591", ProviderName.RULES, "a real CI failure in dask/dask"),
     ("ci-beets-39011669390", ProviderName.RULES, "a real CI failure in beetbox/beets"),
+    ("ci-ipykernel-40696432425", ProviderName.RULES, "a real CI failure in ipython/ipykernel"),
 )
+
+
+def _show(result: RunResult[Diagnosis], by: str) -> None:
+    if d := result.answer:
+        typer.echo(f"  {by}: {d.category} in {d.service}")
+        typer.echo(f"  {textwrap.shorten(d.summary, 240, placeholder=' ...')}")
+        typer.echo(f"  evidence: {', '.join(d.evidence)}")
+    else:
+        typer.echo(f"  {by}: no answer ({result.outcome})")
+        if result.note:
+            typer.echo(f"  {result.note}")
 
 
 @app.command("demo")
 def demo_cmd() -> None:
-    """Investigate three bundled cases with known answers. No API key, no network, no clone.
-    Each answer is graded against the case's truth."""
+    """Run four bundled cases with known answers. No API key, no network, no clone. The
+    CI cases run the free rules as set; where they abstain, the demo replays the answer the
+    ladder gave in the committed sweep and grades it."""
+    recorded = json.loads((DEMO / "recorded.json").read_text())
     passed = 0
     for name, provider, what in DEMO_CASES:
+        case = load_case(DEMO / name)
         run = asyncio.run(
             investigate(
-                load_case(DEMO / name),
+                case,
                 provider_factory(provider, "none", EffortLevel.HIGH)(),
                 events=open_events(),
                 budget_usd=1.0,
             )
         )
-        result, graded = run.result, run.grade
-        passed += graded.passed
         typer.echo(f"{name}: {what}")
-        if d := result.answer:
-            typer.echo(f"  {provider}: {d.category} in {d.service}")
-            typer.echo(f"  {d.summary}")
-            typer.echo(f"  evidence: {', '.join(d.evidence)}")
-        else:
-            typer.echo(f"  {provider}: no answer ({result.outcome})")
-            if result.note:
-                typer.echo(f"  {result.note}")
-        typer.echo(f"  grade against the known answer: {'pass' if graded.passed else 'fail'}")
+        _show(run.result, provider)
+        graded = run.grade
+        if run.result.answer is None and name in recorded:
+            r = replay_recorded(case, recorded[name])
+            _show(r.result, f"ladder, recorded {r.config} run (rep {r.rep}, no model called)")
+            graded = r.grade
+        ok = graded.passes()
+        passed += ok
+        typer.echo(f"  grade against the known answer: {'pass' if ok else 'fail'}")
     typer.echo(
-        f"\n{passed} of {len(DEMO_CASES)} graded pass. These cases were picked to show each "
-        "path. The CI rules are set to abstain until they pass a stop rule "
-        "(docs/rules-stop-rule-prereg.md); set to answer, they answered 77 of the 117 held-out "
-        "CI cases. The deploy baseline solves 7 of 33 incidents.\n"
+        f"\n{passed} of {len(DEMO_CASES)} graded pass. They show the paths, not the accuracy: "
+        "dask and beets were picked in an earlier version so the rules passed, and ipykernel "
+        "was drawn from the 117 held-out cases with seed 20261209 before its answer was read. "
+        "The rules abstain until they pass a stop rule (docs/rules-stop-rule-prereg.md), so "
+        f"the ladder's recorded answer (repeat 0 of {DEMO_SWEEP}) is graded instead, pass or "
+        "fail. On all 117 held-out cases that ladder scores 94.9% balanced accuracy.\n"
         "Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI)."
     )
 

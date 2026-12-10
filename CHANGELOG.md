@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `rootcause demo` and the web page's recorded examples follow the held rules: where a rule fires and is set to abstain, they say so and grade the ladder's recorded answer from the committed sweep instead, with no model called. The demo adds one held-out case drawn with a fixed seed. The README leads with the ladder as the code runs it (94.9% balanced at $0.0344, exploratory) and keeps the pre-registered 91.3% at $0.0189 (`rootcause ladder --all-rules-answer`).
+- The label miner keeps its own copy of the environment-error pattern, unchanged, so the `environment` rule can change without changing labels.
 - `rootcause web`: paste a failed GitHub Actions run of a public repository, get a verdict. Free rules first; with an API key, a small model answers what they leave, under a per-address rate limit and a daily cap. `terraform/` deploys it to AWS Lambda (not yet deployed).
 - `rootcause investigate --ask`: you approve or deny each rollback at the terminal.
 - Fixed: `rootcause ci-triage` crashed with an IndexError on a run that failed before any job started, as an invalid workflow file does. It now says so and exits 1.

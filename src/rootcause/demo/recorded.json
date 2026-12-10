@@ -1,0 +1,506 @@
+{
+ "ci-beets-39011669390": {
+  "config": "haiku-5.5-high-cite",
+  "rep": 0,
+  "run": {
+   "agent": "claude-code",
+   "answer": {
+    "category": "dependency_failure",
+    "confidence": 0.85,
+    "evidence": [
+     "log-0275",
+     "log-0209",
+     "log-0210",
+     "log-0211",
+     "log-0274",
+     "log-0184",
+     "log-0871",
+     "log-0873",
+     "log-0540",
+     "log-0542",
+     "71475b9f48"
+    ],
+    "recommended_action": "Do not revert 71475b9f48. Re-run the Windows job, since this looks like a transient Chocolatey/mp3gain download failure. If it recurs, pin or cache the mp3gain install, or switch to a more reliable source, and make the install step non-interactive (for example, pass --no-progress and ensure no credential prompt, or set the Chocolatey source explicitly). Consider a retry with backoff at the workflow level.",
+    "service": "run-tests-windows-latest-3-12",
+    "summary": "The 'Install system dependencies on Windows' step failed while installing mp3gain via Chocolatey. The Chocolatey community feed returned \"Invalid credentials\" and prompted for a login, which cannot be answered without a console, so the install retried 3 times and then threw. The same prompt and failure appear in the parallel Windows 3.10 and 3.13 jobs, and an existing log note calls mp3gain's Chocolatey script a flaky SourceForge dependency. The commit under test (71475b9f48) only changes test/plugins/test_lastgenre.py and runs after this install step, so it did not cause the failure."
+   },
+   "cost_usd": 0.0040863900000000005,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "note": "success",
+   "outcome": "answered",
+   "run_id": "01a24375-0a88-70e2-8921-aa0cbb2182ac",
+   "steps": 3,
+   "tool_calls": [
+    {
+     "approved": null,
+     "args": {
+      "service": "run-tests-windows-latest-3-12"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01PcBL969g41tWvkw1K8deBr"
+    },
+    {
+     "approved": null,
+     "args": {
+      "level": "error",
+      "limit": 100,
+      "service": "run-tests-windows-latest-3-12"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01PoN1N2VAhpBbEGnFArYNyx"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "Install system dependencies",
+      "limit": 100,
+      "service": "run-tests-windows-latest-3-12"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01KtZKStrmb2a8VyMnc7dz3u"
+    },
+    {
+     "approved": null,
+     "args": {},
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01MdEPWqQRNTExNpEcRrduPN"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "chocolatey",
+      "limit": 20,
+      "since": "2026-10-01T00:00:00Z"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01EFKjZr95ZXvNdrCFRt5xpb"
+    }
+   ],
+   "usage": {
+    "cache_read_tokens": 20339,
+    "cache_write_tokens": 14457,
+    "input_tokens": 6,
+    "output_tokens": 1982
+   },
+   "wall_ms": 10180.0
+  }
+ },
+ "ci-dask-43458367591": {
+  "config": "haiku-5.5-high-cite",
+  "rep": 0,
+  "run": {
+   "agent": "claude-code",
+   "answer": {
+    "category": "bad_code_deploy",
+    "confidence": 0.8,
+    "evidence": [
+     "23f2677287",
+     "log-0266",
+     "log-0269",
+     "log-0270",
+     "log-0271",
+     "log-0272"
+    ],
+    "recommended_action": "Do not roll back anything; this is a CI failure on a PR branch, not a production issue. Fix the mypy errors in dask/array/core.py around lines 528-531 in commit 23f2677287 (for example, correct the type annotation or the None assignment, and remove the unreachable branch), then re-run pre-commit --all-files locally to confirm mypy passes.",
+    "service": "dask",
+    "summary": "The pre-commit CI run failed on the mypy hook, not on infrastructure or the runner. mypy reported two errors in dask/array/core.py (line 528: assigning None to a variable typed str, and line 531: unreachable statement), and the run exited with code 1. Commit 23f2677287 changed dask/array/core.py among its files, and the other hooks (ruff, black, codespell, end-of-file fixer) passed, so the commit most likely introduced the type errors."
+   },
+   "cost_usd": 0.00874638,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "note": "success",
+   "outcome": "answered",
+   "run_id": "01a2437a-4353-72be-adbf-07b7ddbf7412",
+   "steps": 5,
+   "tool_calls": [
+    {
+     "approved": null,
+     "args": {
+      "service": "pre-commit-hooks"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01Evrsrgc1d55MNMT1o59nQC"
+    },
+    {
+     "approved": null,
+     "args": {
+      "level": "error",
+      "limit": 50,
+      "service": "pre-commit-hooks"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01NLL3tWiqCqvxyZX8qoxCpf"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "23f2677287",
+      "limit": 50,
+      "service": "pre-commit-hooks"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01JRVLhvcvTXjkNQQ75jG8yk"
+    },
+    {
+     "approved": null,
+     "args": {
+      "limit": 200,
+      "service": "pre-commit-hooks",
+      "since": "2026-11-13T15:50:00Z",
+      "until": "2026-11-13T16:10:00Z"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01Wxn4sE2LPTBu55HKV6BKhg"
+    },
+    {
+     "approved": null,
+     "args": {
+      "since": "2026-11-13T00:00:00Z",
+      "until": "2026-11-14T00:00:00Z"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01DuzxiyUnLegVmsuhyDatiD"
+    },
+    {
+     "approved": null,
+     "args": {
+      "limit": 200,
+      "service": "pre-commit-hooks",
+      "since": "2026-11-13T16:01:07.5Z",
+      "until": "2026-11-13T16:05:00Z"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 3,
+     "tool_use_id": "toolu_01JnpJBPAWZEkmxGURv4mEAp"
+    },
+    {
+     "approved": null,
+     "args": {
+      "deploy_id": "23f2677287"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "diff_config",
+     "recovered": false,
+     "step": 3,
+     "tool_use_id": "toolu_01PZXUEYxXYfBHWLjLycMpKp"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "mypy",
+      "limit": 50
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 4,
+     "tool_use_id": "toolu_01X1Ab5r6sriyWwS1duvdpau"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "core.py",
+      "limit": 50
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 4,
+     "tool_use_id": "toolu_01PmhtvH4EFvLVUZtmCZuvvU"
+    }
+   ],
+   "usage": {
+    "cache_read_tokens": 71188,
+    "cache_write_tokens": 34155,
+    "input_tokens": 10,
+    "output_tokens": 2405
+   },
+   "wall_ms": 13074.0
+  }
+ },
+ "ci-ipykernel-40696432425": {
+  "config": "haiku-5.5-high-cite",
+  "rep": 0,
+  "run": {
+   "agent": "claude-code",
+   "answer": {
+    "category": "dependency_failure",
+    "confidence": 0.6,
+    "evidence": [
+     "log-0804",
+     "log-0527",
+     "log-0695",
+     "log-0692",
+     "log-0650",
+     "log-0805"
+    ],
+    "recommended_action": "Re-run the 'Run the tests on pypy' job once to check whether the failure is flaky. If it reproduces, mark test_run_concurrently_sequence (or the are_subshells2 variant) as skipped on PyPy/Windows, or pin/upgrade the PyPy build, and file an upstream report for the _overlapped/cffi TypeError. Do not roll back 88d025a63a, since the evidence does not tie it to this failure.",
+    "service": "build-windows-latest-qt5-pypy-3-11",
+    "summary": "The single failure was tests/test_subshells.py::test_run_concurrently_sequence[False-are_subshells2], which died with \"Kernel died before replying to kernel_info\". The underlying traceback is a PyPy 3.11.17 (8.0.1) Windows runtime error in _overlapped.GetQueuedCompletionStatus (\"TypeError: initializer for ctype 'struct _OVERLAPPED * *'...\"), not a pytest API or test-collection error. The run was otherwise clean (150 passed, 41 skipped), and commit 88d025a63a, which only touched pyproject.toml to address a pytest version issue, does not reference this code path, so I am not attributing the failure to that commit."
+   },
+   "cost_usd": 0.0057345799999999995,
+   "models": [
+    "claude-haiku-5-5"
+   ],
+   "note": "success",
+   "outcome": "answered",
+   "run_id": "01a24380-a00d-71bc-a191-882c13566b13",
+   "steps": 5,
+   "tool_calls": [
+    {
+     "approved": null,
+     "args": {
+      "service": "build-windows-latest-qt5-pypy-3-11"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01CK9vKaASDGJYef9B51dMWd"
+    },
+    {
+     "approved": null,
+     "args": {
+      "level": "error",
+      "service": "build-windows-latest-qt5-pypy-3-11"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01AG91iS8Hf2HhqEFtPWf5tw"
+    },
+    {
+     "approved": null,
+     "args": {
+      "service": "build-windows-latest-qt5-pypy-3-11"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_metrics",
+     "recovered": false,
+     "step": 1,
+     "tool_use_id": "toolu_01GdXxxsA6HNKKnSC2UGNXit"
+    },
+    {
+     "approved": null,
+     "args": {},
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "list_deploys",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01YNSMnDesDKtpBEEqjYayY2"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "88d025a63a"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_018HPewxeuxhcMS7c7Ao1Ttn"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "pypy"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 2,
+     "tool_use_id": "toolu_01KAhbpH3LuHWtb83teGBPPm"
+    },
+    {
+     "approved": null,
+     "args": {
+      "deploy_id": "88d025a63a"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "diff_config",
+     "recovered": false,
+     "step": 3,
+     "tool_use_id": "toolu_013AXywRrS5G4efpzLC6Qiu1"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "FAILED",
+      "service": "build-windows-latest-qt5-pypy-3-11"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 3,
+     "tool_use_id": "toolu_01UB4YxpoQZKsGEN9UMuxXTc"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "Error",
+      "service": "build-windows-latest-qt5-pypy-3-11"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 3,
+     "tool_use_id": "toolu_01MPfHR7RKjLxg8XQwZD4n3c"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "test_run_concurrently_sequence"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 4,
+     "tool_use_id": "toolu_01YEVyrzghWSembrXf2i23Mf"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "OVERLAPPED"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 4,
+     "tool_use_id": "toolu_013F6X4Jwpr6ib3rbGhGvUH6"
+    },
+    {
+     "approved": null,
+     "args": {
+      "contains": "pyproject"
+     },
+     "attempts": 0,
+     "gated": false,
+     "is_error": false,
+     "ms": 0.0,
+     "name": "query_logs",
+     "recovered": false,
+     "step": 4,
+     "tool_use_id": "toolu_01CmC3wU8E5oSBMKC4UEvqJN"
+    }
+   ],
+   "usage": {
+    "cache_read_tokens": 39868,
+    "cache_write_tokens": 18277,
+    "input_tokens": 10,
+    "output_tokens": 3359
+   },
+   "wall_ms": 17872.0
+  }
+ }
+}
