@@ -30,13 +30,13 @@ ROOT = Path(__file__).resolve().parent.parent
 CASE = SCENARIOS / "023-sous-readme-table"  # a real CI failure where no rule fires
 
 
-def stream(answer: dict, cost: float) -> list[str]:
+def stream(answer: dict, cost: float, model: str = "claude-test") -> list[str]:
     """The smallest Claude Code stream the harness reads: one tool call, then the answer."""
     call = {
         "type": "assistant",
         "message": {
             "id": "m1",
-            "model": "claude-test",
+            "model": model,
             "content": [
                 {
                     "type": "tool_use",
@@ -78,7 +78,7 @@ def harness(model: str, reply: dict, cost: float, seen: list[str]) -> ClaudeCode
     async def spawn(cmd: list[str], cwd: Path) -> list[str]:
         seen.append(model)
         assert cmd[cmd.index("--system-prompt") + 1] == CITE_BRIEF
-        return stream(reply, cost)
+        return stream(reply, cost, model=f"{model}-20261201")  # the id the response reports
 
     return ClaudeCodeHarness(model=model, spawn=spawn)
 
@@ -153,6 +153,8 @@ async def test_the_monitor_records_rung_cost_and_commit_count(tmp_path: Path):
     (v,), _ = ledger_io.read(path)
     assert v.provider == "ladder:cheap>strong" and v.rung == "strong"
     assert v.cost_usd == 0.21 and v.n_commits is not None and v.head_commit
+    assert v.stamp is not None and v.stamp.brief_hash and v.stamp.rules_hash
+    assert v.stamp.models == {"cheap": ["cheap-20261201"], "strong": ["strong-20261201"]}
 
 
 async def test_the_daily_cap_stops_new_triage(tmp_path: Path):

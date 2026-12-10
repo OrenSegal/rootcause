@@ -12,7 +12,7 @@
 
 ## 0.4.0
 
-The first release on PyPI. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
+Tagged `v0.4.0`. The GitHub release is a draft and the PyPI publish of `rootcause-agent` is pending, so `uvx --from rootcause-agent` does not work yet. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
 
 - `rootcause demo`: three bundled cases with known answers (an incident, and two real CI failures from the held-out benchmark), graded, with no API key, no clone and no network. `uvx --from rootcause-agent rootcause demo` is the README quickstart. The cases were picked so each answer passes; the output says so and gives the held-out numbers.
 - Fixed: the README and `docs/actions.md` pinned `@v0.3.0`, a tag that does not exist. They now pin `@v0.4.0`, which exists once this release is published.

@@ -16,7 +16,7 @@ from rootcause.application.dashboard import (
     outcome,
 )
 from rootcause.application.live import summarize
-from rootcause.application.monitor import LiveLabel, LiveVerdict, Scored, join
+from rootcause.application.monitor import LiveLabel, LiveVerdict, Scored, Stamp, join
 from rootcause.domain.scenario import TruthClass
 
 GEN = datetime(2026, 12, 7, 6, 17, tzinfo=UTC)
@@ -198,3 +198,16 @@ def test_the_interval_band_narrows_as_n_grows():
         return ys[half] - ys[half - 1]  # lower minus upper at the last n
 
     assert band_height(8, 10) > band_height(80, 100) > band_height(800, 1000)
+
+
+def test_a_model_change_shows_as_a_seam_on_the_page():
+    def stamped(i: int, model: str) -> LiveVerdict:
+        return verdict(i, rung="cheap", stamp=Stamp(models={"cheap": [model]}, rules_hash="r1"))
+
+    rows = join([stamped(i, "haiku-a" if i < 20 else "haiku-b") for i in range(40)],
+                [label(i) for i in range(40)])  # fmt: skip
+    page = page_for(rows)
+    assert "By stamp" in page and "cheap: haiku-b rules r1 brief -" in page
+    assert_well_formed(page)
+    one = join([stamped(i, "haiku-a") for i in range(40)], [label(i) for i in range(40)])
+    assert "By stamp" not in page_for(one)

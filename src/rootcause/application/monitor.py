@@ -30,6 +30,21 @@ from rootcause.domain.scenario import TruthClass
 Z_80_POWER = 0.841621
 Z_ONE_SIDED_95 = 1.644854
 
+# 1: rows written before 2026-12-09, with no stamp. 2: each verdict carries a `Stamp`.
+LEDGER_SCHEMA = 2
+
+
+class Stamp(BaseModel):
+    """What served a verdict, as recorded when it was written: the model ids the provider
+    responses reported for each rung that ran (not the configured names), the package
+    version and git commit, and hashes of the rules code and the brief."""
+
+    models: dict[str, list[str]] = {}  # rung ("cheap", "strong", or "model") -> model ids
+    version: str | None = None
+    git_commit: str | None = None
+    rules_hash: str | None = None  # sha256 of the rules and ladder source, first 12 hex
+    brief_hash: str | None = None  # sha256 of the brief text, None when no brief was used
+
 
 class LiveVerdict(BaseModel):
     """What the triage said about one failed run, at the time it said it."""
@@ -53,6 +68,9 @@ class LiveVerdict(BaseModel):
     rung_costs: dict[str, float] = {}
     n_commits: int | None = None  # commits under test: the commit-count rule needs it
     head_commit: str | None = None  # the newest commit under test
+    # Added 2026-12-09. Old rows read as schema 1 with no stamp; the writer sets both.
+    schema_version: int = 1
+    stamp: Stamp | None = None
 
 
 class LiveLabel(BaseModel):
@@ -73,6 +91,17 @@ Key = tuple[str, int]
 
 def key(row: LiveVerdict | LiveLabel) -> Key:
     return row.repo, row.run_id
+
+
+def seam(v: LiveVerdict) -> str:
+    """The part of the stamp that changes what the triage says: the models that served the
+    rung that answered, and the rules and brief hashes. Version and commit are left out:
+    every merge changes the commit, and the rules hash already moves when the rules do."""
+    if v.stamp is None:
+        return "unstamped"
+    s = v.stamp
+    models = "+".join(s.models.get(v.rung or "model", [])) or "no model"
+    return f"{models} rules {s.rules_hash or '-'} brief {s.brief_hash or '-'}"
 
 
 def sampled(repo: str, run_id: int, rate: float) -> bool:
@@ -200,6 +229,22 @@ def window(name: str, rows: Sequence[Scored], start: datetime, end: datetime) ->
     )
 
 
+def by_stamp(rows: Sequence[Scored], start: datetime, end: datetime) -> list[Window]:
+    """One window per rung and stamp seen between `start` and `end`, or none when every
+    rung has a single stamp there: a model or rules change then shows as a seam."""
+    groups: dict[tuple[str, str], list[Scored]] = {}
+    for s in rows:
+        if start <= s.verdict.failed_at < end:
+            groups.setdefault((s.verdict.rung or "", seam(s.verdict)), []).append(s)
+    rungs = [rung for rung, _ in groups]
+    if len(rungs) == len(set(rungs)):
+        return []
+    return [
+        window(f"{rung + ': ' if rung else ''}{name}", group, start, end)
+        for (rung, name), group in sorted(groups.items())
+    ]
+
+
 def _norm_cdf(z: float) -> float:
     return 0.5 * (1 + erf(z / sqrt(2)))
 
@@ -237,6 +282,7 @@ class MonitorReport(BaseModel):
     baseline: Window
     current: Window
     checks: list[Check]
+    by_stamp: list[Window] = []  # one window per rung and stamp, when a rung has more than one
 
     @property
     def alerting(self) -> bool:
@@ -331,7 +377,10 @@ def evaluate(
                 "have no label",
             )
         )
-    return MonitorReport(provider=provider, now=now, baseline=base, current=cur, checks=checks)
+    return MonitorReport(
+        provider=provider, now=now, baseline=base, current=cur, checks=checks,
+        by_stamp=by_stamp(rows, base_start, now),
+    )  # fmt: skip
 
 
 def report_markdown(r: MonitorReport) -> str:
@@ -353,4 +402,18 @@ def report_markdown(r: MonitorReport) -> str:
         )
     lines += ["", "| check | status | detail |", "|---|---|---|"]
     lines += [f"| {c.name} | {c.status} | {c.detail} |" for c in r.checks]
+    if r.by_stamp:
+        lines += [
+            "",
+            "More than one stamp in the report span: compare across the seam.",
+            "",
+            "| rung: stamp | verdicts | abstain rate | labelled | precision (95% CI) |",
+            "|---|---|---|---|---|",
+        ]
+        for w in r.by_stamp:
+            lo, hi = w.interval()
+            ci = f"{_pct(w.precision)} ({lo:.0%}-{hi:.0%})" if w.labelled else "n/a"
+            lines.append(
+                f"| {w.name} | {w.verdicts} | {_pct(w.abstain_rate)} | {w.labelled} | {ci} |"
+            )
     return "\n".join(lines) + "\n"
