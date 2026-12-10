@@ -1080,6 +1080,90 @@ def build_stamp(provider: Engine) -> Stamp:
     )
 
 
+def _spent_today(ledger: Path, provider: str, now: datetime) -> float:
+    """This provider's spend for the UTC day, live triage and canaries together."""
+    verdicts, _ = ledger_io.read(ledger)
+    live = sum(v.cost_usd for v in verdicts
+               if v.provider == provider and v.triaged_at.date() == now.date())  # fmt: skip
+    canaries = sum(c.cost_usd for c in ledger_io.read_canaries(ledger)
+                   if c.provider == provider and c.ran_at.date() == now.date())  # fmt: skip
+    return live + canaries
+
+
+CANARIES = Path("docs/monitor-canaries.csv")
+CANARY_CASES = Path("benchmarks/ci/dev")
+
+
+def canary_list(path: Path = CANARIES) -> list[dict[str, str]]:
+    import csv
+
+    with path.open() as f:
+        return list(csv.DictReader(f))
+
+
+class CanaryPass(BaseModel):
+    ran: int
+    skipped: dict[str, int]
+
+
+async def canary_pass(
+    ledger: Path,
+    provider: Engine,
+    *,
+    now: datetime,
+    budget_usd: float = 0.5,
+    daily_cap_usd: float | None = None,
+    canaries: Path = CANARIES,
+    cases: Path = CANARY_CASES,
+    events: EventLog | None = None,
+) -> CanaryPass:
+    """Triage each canary once per UTC day and append a canary row. The rules cost
+    nothing; a model rung counts toward `daily_cap_usd` with live triage, and the canaries
+    run first in the workflow so the cap never leaves the check blind."""
+    events = events or open_events()
+    if any(c.provider == provider.name and c.ran_at.date() == now.date()
+           for c in ledger_io.read_canaries(ledger)):  # fmt: skip
+        return CanaryPass(ran=0, skipped={"already ran today": 1})
+    spent = _spent_today(ledger, provider.name, now)
+    ran, skipped = 0, {}
+    for pick in canary_list(canaries):
+        if daily_cap_usd is not None and spent >= daily_cap_usd:
+            skipped["daily spend cap reached"] = skipped.get("daily spend cap reached", 0) + 1
+            continue
+        case = load_case(cases / pick["id"])
+        budget = budget_usd if daily_cap_usd is None else min(budget_usd, daily_cap_usd - spent)
+        step: LadderStep | None = None
+        if isinstance(provider, LadderEngine):
+            step = await ladder_triage(case, provider, events=events, budget_usd=budget)
+            result = step.result
+        else:
+            result = await triage_ci(case, provider, events=events, budget_usd=budget)
+        spent += result.cost_usd
+        g = grade(case, result, provider=provider.name, mode=Mode.SINGLE.value,
+                  tool_calls=len(result.tool_calls))  # fmt: skip
+        rules_only = isinstance(provider, RulesEngine)
+        row = CanaryRow.model_validate(
+            {
+                "case_id": pick["id"],
+                "provider": provider.name,
+                "ran_at": now,
+                # Only the rules may abstain on purpose; any model is expected to be right.
+                "expected": pick["rules_expect"] if rules_only else "right",
+                "result": "abstained"
+                if result.answer is None
+                else "right"
+                if g.class_ok and g.commit_ok
+                else "wrong",
+                "rung": step.rung if step else None,
+                "deterministic": rules_only or (step is not None and step.rung == "rules"),
+                "cost_usd": result.cost_usd,
+            }
+        )
+        ledger_io.append(ledger, [row])
+        ran += 1
+    return CanaryPass(ran=ran, skipped=skipped)
+
+
 class MonitorPass(BaseModel):
     breaks: int  # breaks found in the listing window
     sampled: int
