@@ -16,6 +16,7 @@ from rootcause.application.diff import compare as compare_results
 from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
 from rootcause.application.lints import lint_markdown
+from rootcause.application.loop import Proposal
 from rootcause.application.monitor import report_markdown as monitor_markdown
 from rootcause.application.triage import (
     ALL_ANSWER,
@@ -35,6 +36,7 @@ from rootcause.composition import (
     QueryKind,
     Retrieval,
     TraceExporter,
+    apply_proposal,
     benchmark_runs,
     canary_pass,
     compare,
@@ -50,6 +52,8 @@ from rootcause.composition import (
     load_case,
     load_ci_raw,
     load_sweep_spec,
+    loop_gate,
+    loop_propose,
     monitor_pass,
     monitor_report,
     open_events,
@@ -76,6 +80,13 @@ monitor_app = typer.Typer(
 )
 app.add_typer(monitor_app, name="monitor")
 MONITOR_ALERT = 1
+loop_app = typer.Typer(
+    no_args_is_help=True,
+    help="The gated loop: propose a rule state change from live evidence, then judge it on "
+    "the newest frozen test part (docs/loop.md). Free: no model is called.",
+)
+app.add_typer(loop_app, name="loop")
+GATE_EXIT = {"better": 0, "regression": 1, "insufficient": 2}
 
 
 @app.callback()
@@ -826,3 +837,57 @@ def monitor_report_cmd(
     typer.echo(report.model_dump_json(indent=2) if json_out else body)
     if fail_on_alert and report.alerting:
         raise typer.Exit(MONITOR_ALERT)
+
+
+@loop_app.command("propose")
+def loop_propose_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    out: Annotated[Path | None, typer.Option(help="Write the proposal here as JSON.")] = None,
+    md: Annotated[Path | None, typer.Option(help="Also write the evidence table here.")] = None,
+) -> None:
+    """Each rule's live precision where it fired first, and the state change the stop rule
+    calls for. Exit 0 with a change proposed, 3 with none."""
+    proposal = loop_propose(ledger)
+    body = proposal.markdown()
+    typer.echo(body)
+    if md:
+        md.write_text(body + "\n")
+    if out:
+        out.write_text(proposal.model_dump_json(indent=2) + "\n")
+    if not proposal.changes:
+        raise typer.Exit(3)
+
+
+@loop_app.command("apply")
+def loop_apply_cmd(
+    proposal_path: Annotated[Path, typer.Option("--proposal", help="From `loop propose --out`.")],
+) -> None:
+    """Write a proposal's state changes into triage.STATES in this checkout. Run it after
+    `loop gate`, on a branch: the gate compares against the states the code has now."""
+    apply_proposal(Proposal.model_validate_json(proposal_path.read_text()))
+
+
+@loop_app.command("gate")
+def loop_gate_cmd(
+    proposal_path: Annotated[Path, typer.Option("--proposal", help="From `loop propose --out`.")],
+    log: Annotated[Path, typer.Option(help="The gate log; this reading is appended.")],
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    md: Annotated[Path | None, typer.Option(help="Also write the reading here.")] = None,
+) -> None:
+    """Judge a proposal on the newest frozen set's test part, once. Exit 0 better,
+    1 regression, 2 insufficient (also when no set is frozen yet), 4 refused."""
+    proposal = Proposal.model_validate_json(proposal_path.read_text())
+    try:
+        reading = loop_gate(ledger, proposal, log, now=datetime.now(UTC))
+    except ValueError as e:
+        typer.echo(f"refused: {e}", err=True)
+        raise typer.Exit(4) from e
+    body = (
+        reading.markdown()
+        if reading
+        else "### Gate: insufficient\n\nNo live set is frozen yet, so nothing was read."
+    )
+    typer.echo(body)
+    if md:
+        md.write_text(body + "\n")
+    raise typer.Exit(GATE_EXIT[reading.outcome] if reading else GATE_EXIT["insufficient"])

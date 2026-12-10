@@ -207,6 +207,8 @@ In CI, as an eval gate:
 
 `rootcause monitor` grades the triage on live failed runs. A verdict has no truth when the triage writes it. The repository gives the truth later: a re-run that passes, or a fix that changes the files of one commit. The monitor triages a hash-based sample of new failures, labels them when the branch goes green, and compares the last week with the four weeks before it. It alerts on a large and significant drop in precision, on a jump in abstentions or lint flags, on doubled cost, and on a stalled labeller. When the sample is too small, the report says `insufficient`, not `ok`. `.github/workflows/monitor.yml` is scheduled to run it each day and to open an issue on an alert. Live numbers carry their n and interval, and are descriptive until 100 labelled verdicts. See [docs/monitor.md](docs/monitor.md).
 
+The triage can change itself only through a gate: each month the labelled live breaks are frozen into a set nobody has read, a rule's state changes only when its live precision passes the stop rule, and the change is judged once on that set's test part. Today it reports no change, for lack of labelled breaks: [docs/loop.md](docs/loop.md).
+
 The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario. `terraform/` deploys the paste-a-run page to AWS Lambda with a rate limit and a daily model cap ([how](terraform/README.md)).
 
 ## Limitations

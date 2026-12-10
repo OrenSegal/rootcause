@@ -54,4 +54,4 @@ What a test part of a given size could detect, for a flip of `triage.STATES`, fr
 | 40 | 15.8 |
 | 117 | 9.1 |
 
-A 10-point gap needs about 96 cases and a 5-point gap about 381 (`stats.n_for_mde`). At today's rate that is years of one repository. With the token and the eight-repository panel, nobody knows the rate yet. **Too few for months.** A gate that reads these sets must report `insufficient`, not pass, until a test part is large enough to judge a change.
+A 10-point gap needs about 96 cases and a 5-point gap about 381 (`stats.n_for_mde`). At today's rate that is years of one repository. With the token and the eight-repository panel, nobody knows the rate yet. **Too few for months.** The gate that reads these sets ([loop.md](loop.md)) reports `insufficient`, not a pass, until a test part is large enough to judge a change.
