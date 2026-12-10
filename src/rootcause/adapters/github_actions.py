@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from rootcause.application.triage import DOC_JOB, ENVIRONMENT, GATE_JOB, is_doc
+from rootcause.application.triage import DOC_JOB, GATE_JOB, is_doc
 from rootcause.application.triage import matrix_stem as _matrix_stem
 from rootcause.domain.scenario import Alert, Case, Scenario
 from rootcause.domain.store import TelemetryStore
@@ -36,6 +36,20 @@ ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;]*m")
 LINE = re.compile(r"^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(?P<frac>\d+))?Z ?(?P<text>.*)$")
 
 Runner = Callable[[list[str]], str]
+
+# The miner's own copy of the environment errors, taken unchanged from
+# application/triage.py on 2026-12-09, so the `environment` rule and the labels can change
+# apart. Every committed label was made with this pattern; changing it changes future labels.
+ENVIRONMENT = re.compile(
+    r"version '?[\w.]+'? with architecture '?\w+'? was not found|socket hang up"
+    r"|Connection reset by peer|Could not resolve host|rate limit exceeded|API rate limit"
+    r"|TLS handshake timeout|503 Service Unavailable|502 Bad Gateway"
+    r"|runner has received a shutdown signal|lost communication with the server"
+    r"|Failed to CreateArtifact|Unable to make request|Connection failed \[IP|Failed to fetch http"
+    # Node's error codes, case-sensitive and whole: "ModuleNotFoundError" is not one.
+    r"|(?-i:\bE(?:NOTFOUND|CONNRESET|CONNREFUSED|TIMEDOUT|AI_AGAIN)\b)",
+    re.IGNORECASE,
+)
 
 
 def slug(name: str) -> str:

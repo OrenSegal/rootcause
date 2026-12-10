@@ -3,6 +3,7 @@ job logs become logs, jobs and steps become spans, commits become deploys, and
 workflow or config files a commit touched become config changes."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -466,3 +467,24 @@ def test_a_pull_request_rerun_is_not_evidence_of_a_flake():
     )
     push = Candidate(green=None, red=red | {"event": "push"}, fixed=_run(2, "success", "s"))
     assert isinstance(label(push, _raw(), []), Label)
+
+
+def test_the_miner_owns_its_environment_pattern_unchanged(monkeypatch):
+    """The rule and the miner may change apart, and the miner still labels with the exact
+    pattern every committed label was made with (sha256 of triage.ENVIRONMENT on 2026-12-09)."""
+    import hashlib
+    import inspect
+
+    from rootcause.adapters import github_actions
+    from rootcause.application import triage as triage_module
+
+    # Defined in the miner, not imported (re caches compiled patterns, so `is` cannot tell).
+    assert "\nENVIRONMENT = re.compile(" in inspect.getsource(github_actions)
+    pattern = github_actions.ENVIRONMENT.pattern.encode()
+    assert hashlib.sha256(pattern).hexdigest()[:16] == "ce0a6e79f18e8b89"
+    assert github_actions.ENVIRONMENT.flags == 34  # IGNORECASE | UNICODE
+    # Narrowing the rule's pattern leaves the labels alone.
+    monkeypatch.setattr(triage_module, "ENVIRONMENT", re.compile(r"(?!)"))
+    log = "##[error]The version '3.12.10' with architecture 'x64' was not found"
+    env = label(_case(), _raw(_commit("c1", "src/a.py"), log=log), ["src/a.py"])
+    assert isinstance(env, Label) and env.category == "infrastructure"

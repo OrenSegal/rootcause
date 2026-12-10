@@ -75,10 +75,17 @@ def test_the_recorded_examples_answer_offline(rules_answer):
     assert client.get("/healthz").text == "ok"
 
 
-def test_the_recorded_examples_name_the_rule_set_to_abstain():
-    page = TestClient(web.web_app(settings())).get("/example/dask").text
-    assert "No verdict." in page and "fired but is set to abstain" in page
-    assert "caused this failure" not in page
+def test_one_example_holds_a_rule_back_and_one_answers_from_a_recorded_run(monkeypatch):
+    from rootcause.application.triage import STATES
+
+    for rule in STATES:  # as set on 2026-12-09, so a later flip of one rule fails nothing here
+        monkeypatch.setitem(STATES, rule, "abstains")
+    client = TestClient(web.web_app(settings()))
+    held = client.get("/example/beets").text
+    assert "No verdict." in held and "fired but is set to abstain" in held
+    answered = client.get("/example/dask").text
+    assert "caused this failure" in answered and "fired but is set to abstain" in answered
+    assert "a recorded run from the benchmark sweep (no model called)" in answered
 
 
 def test_the_visitor_input_is_escaped():

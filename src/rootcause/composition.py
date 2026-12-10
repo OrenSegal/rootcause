@@ -689,15 +689,20 @@ async def web_verdict(
     settings: WebSettings,
     allow_model: bool,
     model: LLMProvider | None = None,
+    recorded: dict[str, Any] | None = None,
 ) -> WebVerdict:
     """The free rules, then one small model when they abstain and the day's model quota
-    allows. `model` replaces the Anthropic provider in tests."""
+    allows. `model` replaces the Anthropic provider in tests. A recorded example passes
+    `recorded`, a bundled committed run that answers in the model's place, as in the demo."""
     events = open_events()
     result = await RulesEngine().investigate(case, events=events)
     by, cost, note = "free rules", 0.0, None
     if held := fired_rule(result.note):
         note = f"Rule {held} fired but is set to abstain until it proves precise."
-    if result.answer is None and allow_model and (settings.has_model_key or model):
+    if result.answer is None and recorded is not None:
+        result = replay_recorded(case, recorded).result
+        by = f"{recorded['config']}, a recorded run from the benchmark sweep (no model called)"
+    elif result.answer is None and allow_model and (settings.has_model_key or model):
         today = f"model:{datetime.now(UTC):%Y%m%d}"
         if not settings.quota.take(today, settings.model_per_day):
             note = "The model reached its daily limit, so only the rules ran."
@@ -1038,6 +1043,58 @@ async def ladder_replay(
 
     return LadderReplay(
         replay=result, lints=table(False), lints_after_rules=table(True), rules=rule_table
+    )
+
+
+async def recorded_ladder_run(
+    sweep_dir: Path, cheap: str, strong: str, case: Case, rep: int
+) -> tuple[str, dict[str, Any]] | None:
+    """The committed run the ladder, as the code runs it (`triage.STATES`), takes its answer
+    from for one case and repeat: the cheap config's, or the strong config's when the cheap
+    answer would escalate. None when the rules answer. Same choice as `ladder_replay`, which
+    the demo test checks against `rootcause ladder`; reads the sweep, calls no model."""
+    rules = await investigate(case, RulesEngine(), events=open_events(), budget_usd=0.0)
+    if rules.result.outcome is Outcome.ANSWERED:
+        return None
+    sid = case.scenario.id
+    rows = [r for r in read_sweep(sweep_dir)[0] if r.config in (cheap, strong)]
+    joined = join_runs(rows, read_outcomes(sweep_dir / "runs.sqlite"))
+    runs = {(r.config, r.scenario_id, r.rep): joined[i] for i, r in enumerate(rows)}
+    payload = runs[(cheap, sid, rep)]
+    answer = Diagnosis.model_validate(payload["answer"]) if payload.get("answer") else None
+    calls = [ToolCall.model_validate(c) for c in payload.get("tool_calls", [])]
+    cheap_attempt = Attempt(
+        passed=False, cost=0.0, answered=answer is not None,
+        flags=flags(case.store, answer, calls, rules.result.answer),
+    )  # fmt: skip
+    if escalation(cheap_attempt):
+        return strong, runs[(strong, sid, rep)]
+    return cheap, payload
+
+
+DEMO_SWEEP = "results/sweeps/ci-test-2026-11-23"
+DEMO_LADDER = ("haiku-5.5-high-cite", "opus-5.5-high-cite")
+
+
+class RecordedAnswer(BaseModel):
+    """A committed model run, bundled for the no-key demo, and its grade now."""
+
+    config: str
+    rep: int
+    result: RunResult[Diagnosis]
+    grade: Grade
+
+
+def replay_recorded(case: Case, recorded: dict[str, Any]) -> RecordedAnswer:
+    """Grades a bundled copy of a committed run (`demo/recorded.json`) with today's grader.
+    Nothing is called: the answer is the one the model gave when the sweep ran."""
+    result = RunResult[Diagnosis].model_validate(recorded["run"])
+    graded = grade(
+        case, result, provider=recorded["config"], mode=Mode.SINGLE.value,
+        tool_calls=len(result.tool_calls),
+    )  # fmt: skip
+    return RecordedAnswer(
+        config=recorded["config"], rep=recorded["rep"], result=result, grade=graded
     )
 
 

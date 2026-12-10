@@ -14,8 +14,9 @@ lines. They never see a fix, a re-run or a truth. First match wins:
   passed, and the failing log lines name no file a commit under test changed. Not
   caused by the change.
 
-The patterns the miner labelled with (environment errors, gate jobs, matrix stems,
-docs paths) live here so the triage rules and the miner share one definition.
+The patterns the miner labelled with (gate jobs, matrix stems, docs paths) live here so the
+triage rules and the miner share one definition. The environment errors are the exception:
+the miner keeps its own copy (adapters/github_actions.py), so the rule can change alone.
 
 `STATES` says whether each rule's verdict is an answer; the rules engine abstains when the
 first rule that fires is set to abstain.

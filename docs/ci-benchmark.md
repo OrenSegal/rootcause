@@ -31,11 +31,13 @@ Pairing matters at this size. Two configurations can each have a wide interval w
 
 Most CI failures do not need the strongest model. The ladder sends each case down three rungs:
 
-1. **Rules.** Four deterministic rules answer only when they are sure: every failed job shows a known environment error; every commit changes only documentation; the failing lines name files exactly one commit changed; or a minority of one matrix failed and the failing lines name no changed file. Otherwise they abstain. They cost nothing.
+1. **Rules.** Four deterministic rules, meant to answer only when they are sure: every failed job shows a known environment error; every commit changes only documentation; the failing lines name files exactly one commit changed; or a minority of one matrix failed and the failing lines name no changed file. Otherwise they abstain. They cost nothing.
 2. **A cheap model** answers what the rules leave.
 3. **A strong model** answers only when a lint flags the cheap answer as likely wrong.
 
 The lints are free checks on an answer: a change answer that cites no commit; a blamed commit that changed no file the failing lines name; no log query that could return a failed job's lines; low stated confidence; a not_change answer while one step fails in every job of a matrix; and disagreement with a rule that answered. Each lint was scored on dev by how often it caught a wrong answer. Only one was kept for escalation: a change answer that cites no commit.
+
+Since 2026-12-09 every rule is set to abstain, because none passed the audit's stop rule ([rule-audit.md](rule-audit.md)), so the code's ladder starts at the cheap model. This page reports the pre-registered ladder, every rule answering, which `rootcause ladder --all-rules-answer` reproduces. The ladder as the code runs it scores 94.9% balanced accuracy at $0.0344 per solved case, an exploratory reading ([rule-audit.md](rule-audit.md#reading-after-the-stop-rule-2026-12-09-exploratory)).
 
 `rootcause ladder` replays the ladder from a finished sweep. It calls no model: repeat i of the cheap model pairs with repeat i of the strong model, an escalated case costs both runs, and the output feeds straight into `rootcause diff`.
 

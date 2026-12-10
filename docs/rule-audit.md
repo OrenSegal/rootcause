@@ -91,4 +91,5 @@ with `--all-rules-answer`); the gaps and their repository-bootstrap intervals co
 "ladder as the code runs it" row of `scripts/rule_audit.py`. The replay through the changed
 engine matches the audit's "rules abstain unless they pass the stop rule" arm exactly: the
 escalation lint, `change_without_commit`, does not read the rules' answer. Both anchors still
-hold with every rule set to answer. The README headline is unchanged.
+hold with every rule set to answer. The README headline now leads with this row, marked
+exploratory, and keeps the published row as the pre-registered result.

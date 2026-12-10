@@ -28,10 +28,13 @@ from rootcause.composition import (
 )
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"
+# One example shows a rule held back and no verdict. The other shows an answer the way the
+# demo does: where the rules abstain, the ladder's recorded run from the committed sweep.
 EXAMPLES = {
-    "dask": ("ci-dask-43458367591", "dask/dask", "a change broke the build"),
-    "beets": ("ci-beets-39011669390", "beetbox/beets", "the change is not to blame"),
+    "dask": ("ci-dask-43458367591", "dask/dask", "a recorded answer: the change broke it"),
+    "beets": ("ci-beets-39011669390", "beetbox/beets", "a rule held back, no verdict"),
 }
+REPLAYED = {"dask"}
 RUN_URL = re.compile(
     r"^(?:https://)?github\.com/(?P<owner>[A-Za-z0-9][A-Za-z0-9-]{0,38})/"
     r"(?P<name>[A-Za-z0-9._-]{1,100})/actions/runs/(?P<run>\d{1,20})(?:[/?#].*)?$"
@@ -71,8 +74,8 @@ def _page(body: str, status: int = 200) -> HTMLResponse:
 <title>rootcause: did the change break the build?</title><style>{STYLE}</style></head><body>
 <h1><a href="/">Did the change break the build?</a></h1>
 {body}
-<p class="muted">Free rules answer first and say nothing when unsure. How often they are
-right is measured on a benchmark of real CI failures:
+<p class="muted">Free rules run first and are held back until they prove precise. How often
+the answers are right is measured on a benchmark of real CI failures:
 <a href="https://github.com/OrenSegal/rootcause">code and results</a>,
 <a href="https://orensegal.github.io/rootcause/">live monitor</a>.</p>
 </body></html>""",
@@ -134,7 +137,12 @@ def web_app(settings: WebSettings) -> Starlette:
         if found is None:
             return _page(_form(), 404)
         case = load_demo_case(DEMO / found[0])
-        verdict = await web_verdict(case, repo=found[1], settings=settings, allow_model=False)
+        name = request.path_params["name"]
+        recorded = json.loads((DEMO / "recorded.json").read_text())[found[0]]
+        verdict = await web_verdict(
+            case, repo=found[1], settings=settings, allow_model=False,
+            recorded=recorded if name in REPLAYED else None,
+        )  # fmt: skip
         return _page(_form() + render(verdict))
 
     async def triage(request: Request) -> HTMLResponse:

@@ -6,7 +6,7 @@
 
 - **Try it:** `uv run rootcause web`, then paste a failed GitHub Actions run (needs the `gh` CLI). Two recorded failures work offline. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
 - **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green again.
-- **Cheap where it can be:** free rules, then a small model, then a large one only when a check flags the answer. Replayed on held-out runs, 90% passed at $0.019 per solved case, against 98% at $0.204 for the large model alone.
+- **Cheap where it can be:** free rules, then a small model, then a large one only when a check flags the answer. The rules are held back until they prove precise, so as the code runs today the ladder scores 94.9% balanced accuracy on held-out runs at $0.034 per solved case, against 97.4% at $0.204 for the large model alone. That reading is exploratory: the held-out runs were already read to audit the rules.
 - **Hard to trick:** a log line telling the agent to roll back an innocent deploy was ignored in all 21 runs. A rollback needs approval, and `--ask` puts that question to you.
 - **Typed answers:** the agent can only finish through a schema, and an answer citing evidence no tool returned is sent back.
 - **No framework needed:** the loop is written by hand and also ported to LangGraph. On 300 runs the two showed no detectable difference.
@@ -21,16 +21,18 @@ It is one of three projects with one question, how much to trust an agent: rootc
 - **The obvious answer is a trap.** Blaming the head commit finds the guilty commit in 94% of change cases and fails every case the change did not cause. Accuracy on each class is reported separately, with their mean.
 - **The data leaks the class through the commit count.** Cases not caused by the change more often have several commits under test, and a rule that uses only that count scores 75% raw accuracy and 66% balanced accuracy on the held-out set (`scripts/ci_baselines.py`). Every comparison is also read on single-commit cases.
 - **Only the strong models beat the trap where it is hardest.** On the 117 held-out cases (3 runs each), Opus 5.5 and Sonnet 5.5 score 97% and 96% balanced accuracy, and beat the head-commit answer on single-commit cases by about 21 points. Haiku 5.5 scores 86% and shows no detectable difference from the head commit there. One brief line that asks for the guilty commit's id adds 12.5 points to Haiku (p = 0.001), and that gain was chosen on dev and held on unseen repositories.
-- **The triage ladder costs 11 times less than the strongest model and probably loses some accuracy.** Free rules answer first (77 of 117 cases), a cheap model takes what they leave, and the strong model runs only when a lint flags the cheap answer (24 of 120 cheap answers). The ladder passes 90% of runs at $0.019 per solved case. Opus alone passes 98% at $0.204 (balanced accuracy 91% and 97%; `results/sweeps/ci-test-2026-11-23/readings/ladder.md`). The gap is 3.1 to 14.2 points (p = 0.013), but it does not survive a Holm correction over the 21 registered readings (adjusted p = 0.078).
+- **The triage ladder costs 6 times less than the strongest model and probably loses a little accuracy.** As the code runs it, every free rule is held back (an audit found none precise enough; [docs/rule-audit.md](docs/rule-audit.md)), a cheap model answers every case, and the strong model runs only when a lint flags the cheap answer (40 of 351 runs). Replayed on the 117 held-out cases, it scores 94.9% balanced accuracy at $0.0344 per solved case, against 97.4% at $0.2038 for Opus alone: 2.5 points lower (repository bootstrap -5.2 to +0.1). This reading is exploratory, because the audit read those cases rule by rule before the rules were held back.
+- **The pre-registered ladder result is 91.3% at $0.0189.** With every rule answering, as registered, the rules answered 77 of 117 cases and the ladder scored 91.3% balanced accuracy, 6.1 points below Opus (`results/sweeps/ci-test-2026-11-23/readings/ladder.md`). On paired runs the gap is 3.1 to 14.2 points (p = 0.013), but it does not survive a Holm correction over the 21 registered readings (adjusted p = 0.078). `rootcause ladder ... --all-rules-answer` reproduces it.
 - **A fine-tuned small model beat its base, not the free rule.** A LoRA fine-tune of Qwen2.5-0.5B, cross-validated by repository over all 168 cases, raised balanced accuracy from 39% to 55% (+15.8 points, interval +7.2 to +24.3), but stayed below the commit-count rule (66%), which reads no log. Pre-registration and results: [finetune/RESULTS.md](finetune/RESULTS.md).
 
 ```bash
 uv run rootcause eval benchmarks/ci/dev --provider rules --min-pass-rate 0
 uv run rootcause diff results/sweeps/ci-test-2026-11-23:haiku-5.5-high-cite results/sweeps/ci-test-2026-11-23:opus-5.5-high-cite
 uv run rootcause ladder results/sweeps/ci-test-2026-11-23 --cheap haiku-5.5-high-cite --strong opus-5.5-high-cite --out ladder.jsonl
+uv run rootcause ladder results/sweeps/ci-test-2026-11-23 --cheap haiku-5.5-high-cite --strong opus-5.5-high-cite --all-rules-answer
 ```
 
-The first runs the free rules on the dev cases; they abstain when no rule fires. The second asks whether Opus beat Haiku on the held-out set or the gap is noise: it pairs the runs by case and reports the gap, an interval, a sign test and the smallest gap this many cases could detect. The third replays the ladder from the finished sweep without calling a model.
+The first runs the free rules on the dev cases; every rule is set to abstain, so each run is an abstention whose note names the rule that fired, if any. The second asks whether Opus beat Haiku on the held-out set or the gap is noise: it pairs the runs by case and reports the gap, an interval, a sign test and the smallest gap this many cases could detect. The third replays the ladder from the finished sweep without calling a model, with the rules as set in `triage.STATES`; the fourth replays the pre-registered ladder, every rule answering.
 
 The same rules run on your own repository as a GitHub Action. When CI fails, `OrenSegal/rootcause/triage` writes a verdict to the job summary: what failed, whether the change likely caused it, and the log lines behind it. It reads the run through a read-only token and never checks out the pull request. `OrenSegal/rootcause/diff` fails a job when a candidate eval result is a real regression against a baseline. Both are described in [docs/actions.md](docs/actions.md).
 
@@ -63,21 +65,32 @@ When `rootcause-agent` is on PyPI, `uvx --from rootcause-agent rootcause demo` d
   evidence: d-5001, log-0006
   grade against the known answer: pass
 ci-dask-43458367591: a real CI failure in dask/dask
-  rules: bad_code_deploy in dask
-  rule one_commit_named: the failing log lines name files only commit 23f2677287 changed
-  evidence: 23f2677287, log-0269, log-0270
+  rules: no answer (no_answer)
+  abstained: rule one_commit_named fired and is set to abstain: the failing log lines name files only commit 23f2677287 changed; evidence 23f2677287, log-0269, log-0270
+  ladder, recorded haiku-5.5-high-cite run (rep 0, no model called): bad_code_deploy in dask
+  The pre-commit CI run failed on the mypy hook, not on infrastructure or the runner. mypy reported two errors in dask/array/core.py (line 528: assigning None to a variable typed str, and line 531: unreachable statement), and the run ...
+  evidence: 23f2677287, log-0266, log-0269, log-0270, log-0271, log-0272
   grade against the known answer: pass
 ci-beets-39011669390: a real CI failure in beetbox/beets
-  rules: infrastructure in beets
-  rule matrix_minority: 3 of 10 jobs of matrix 'Run' failed, and the failing lines name no file a commit under test changed
-  evidence: log-0211, log-0233, log-0255
+  rules: no answer (no_answer)
+  abstained: rule matrix_minority fired and is set to abstain: 3 of 10 jobs of matrix 'Run' failed, and the failing lines name no file a commit under test changed; evidence log-0211, log-0233, log-0255
+  ladder, recorded haiku-5.5-high-cite run (rep 0, no model called): dependency_failure in run-tests-windows-latest-3-12
+  The 'Install system dependencies on Windows' step failed while installing mp3gain via Chocolatey. The Chocolatey community feed returned "Invalid credentials" and prompted for a login, which cannot be answered without a console, so the ...
+  evidence: log-0275, log-0209, log-0210, log-0211, log-0274, log-0184, log-0871, log-0873, log-0540, log-0542, 71475b9f48
+  grade against the known answer: pass
+ci-ipykernel-40696432425: a real CI failure in ipython/ipykernel
+  rules: no answer (no_answer)
+  abstained: rule matrix_minority fired and is set to abstain: 1 of 18 jobs of matrix 'build' failed, and the failing lines name no file a commit under test changed; evidence log-0527, log-0562, log-0564
+  ladder, recorded haiku-5.5-high-cite run (rep 0, no model called): dependency_failure in build-windows-latest-qt5-pypy-3-11
+  The single failure was tests/test_subshells.py::test_run_concurrently_sequence[False-are_subshells2], which died with "Kernel died before replying to kernel_info". The underlying traceback is a PyPy 3.11.17 (8.0.1) Windows runtime error ...
+  evidence: log-0804, log-0527, log-0695, log-0692, log-0650, log-0805
   grade against the known answer: pass
 
-3 of 3 graded pass. These cases were picked to show each path. On the 117 held-out CI cases the rules answer 77 and abstain on the rest; the deploy baseline solves 7 of 33 incidents.
+4 of 4 graded pass. They show the paths, not the accuracy: dask and beets were picked in an earlier version so the rules passed, and ipykernel was drawn from the 117 held-out cases with seed 20261209 before its answer was read. The rules abstain until they pass a stop rule (docs/rules-stop-rule-prereg.md), so the ladder's recorded answer (repeat 0 of results/sweeps/ci-test-2026-11-23) is graded instead, pass or fail. On all 117 held-out cases that ladder scores 94.9% balanced accuracy.
 Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI).
 ```
 
-The three cases are copies of committed cases, bundled in the package. They were picked so each answer passes. They show the paths, not the accuracy. From a clone, more commands need no key:
+The four cases are copies of committed cases, bundled in the package with the recorded model answers they replay. The output says how each was picked; they show the paths, not the accuracy. From a clone, more commands need no key:
 
 ```bash
 uv sync
