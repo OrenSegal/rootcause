@@ -19,6 +19,10 @@ on an earlier run and then fails:
   to 50% still shows three misses in a row within a week with chance 0.75 and within two
   weeks with chance 0.95 (tests/test_canary.py simulates both).
 
+On the rules provider, a rule set to abstain (`triage.STATES`) still fires and names itself
+in the run's note: its canary is right when that rule fired, wrong when another did, and
+abstained when none did.
+
 The alert holds until the canary meets its expectation again, or the owner changes the
 expectation in the list with the reason. That is the step when a rules change is meant
 to flip one.

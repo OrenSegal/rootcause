@@ -131,7 +131,7 @@ def test_ci_triage_rules_abstain_plainly_when_no_rule_fires(tmp_path):
     assert "caused it" not in text and "4870121d6d" not in text
 
 
-def test_ci_triage_rules_name_the_commit_and_the_log_lines(tmp_path):
+def test_ci_triage_rules_name_the_commit_and_the_log_lines(tmp_path, rules_answer):
     """A live-shaped run through `--raw`: the recorded 008 run and commits, with a
     synthetic failed log whose error line names a file only commit 4870121d6d changed.
     The line also carries a code fence and a mention, which must not reach a comment
@@ -153,6 +153,24 @@ def test_ci_triage_rules_name_the_commit_and_the_log_lines(tmp_path):
     assert "```" not in rest.split("```text", 1)[1].rsplit("```", 1)[0]
     assert "@octocat" not in text
     assert "rules provider, rule one_commit_named" in text
+
+
+def test_ci_triage_names_a_rule_that_fired_but_is_set_to_abstain(tmp_path):
+    """The same run with the rule states as committed: the rule's finding is not a verdict."""
+    recorded = SCENARIOS / "008-sous-shellcheck" / "raw"
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    for name in ("run.json", "commits.json"):
+        (raw / name).write_text((recorded / name).read_text())
+    line = "tests/gate.test.sh:51: error: green breaks"
+    (raw / "failed.log").write_text(
+        f"test (ubuntu-latest)\tshellcheck\t2026-10-02T03:30:08.0225201Z {line}\n"
+    )
+    out, text = _triage(raw, tmp_path)
+    assert out.exit_code == 2, out.output
+    assert "Rule one_commit_named fired but is set to abstain" in text
+    assert "rules provider, rule one_commit_named set to abstain" in text
+    assert "caused it" not in text
 
 
 def test_ci_triage_needs_a_run_or_raw_input(tmp_path):

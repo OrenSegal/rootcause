@@ -14,7 +14,9 @@ def test_the_demo_grades_every_bundled_case(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # not a clone: only the package data is there
     out = CliRunner().invoke(app, ["demo"])
     assert out.exit_code == 0, out.output
-    assert "3 of 3 graded pass" in out.output
+    # The two CI cases fire rules that are set to abstain (docs/rules-stop-rule-prereg.md).
+    assert "1 of 3 graded pass" in out.output
+    assert out.output.count("fired and is set to abstain") == 2
     assert not list(tmp_path.iterdir())  # writes nothing
 
 

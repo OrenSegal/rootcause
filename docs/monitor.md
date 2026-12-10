@@ -83,7 +83,7 @@ Labels arrive days late, so the precision check sees a model or harness change l
 
 The set is in [`monitor-canaries.csv`](monitor-canaries.csv), with the reason for each pick. All 9 cases come from the dev split of `benchmarks/ci/`, never the held-out test split. They cover both classes, each of the four rules, and cases where no rule fires (a `change` and a `not_change`). A test checks the split, the class and the rule path of each pick.
 
-A result is `right`, `abstained` or `wrong`, in that order. The rules provider is expected to abstain where no rule fires; every model is expected to be right. A canary fails a run when its result ranks below its expectation. The check:
+A result is `right`, `abstained` or `wrong`, in that order. The rules provider is expected to abstain where no rule fires; every model is expected to be right. A rule set to abstain in `triage.STATES` (all four, since the stop rule in [rule-audit.md](rule-audit.md)) still fires and names itself in the run's note, so its canary on the rules provider is right when that rule fired, and wrong when another rule or none did. A canary fails a run when its result ranks below its expectation. The check:
 
 - is `insufficient` before a canary has two runs, and when no canary ran in the last 36 hours;
 - alerts on a canary that met its expectation on an earlier run and then fails. The rules are deterministic, so one miss on the rules rung alerts. A model rung alerts after three misses in a row. The dev sweep gives a prior of 3 misses in 51 for one Haiku run; at that rate three model canaries raise a false alarm in a month with chance 0.016, and a canary pushed down to 50% alerts within two weeks with chance 0.95 (`application/canary.py`, simulated in `tests/test_canary.py`);

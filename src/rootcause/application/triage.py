@@ -16,12 +16,16 @@ lines. They never see a fix, a re-run or a truth. First match wins:
 
 The patterns the miner labelled with (environment errors, gate jobs, matrix stems,
 docs paths) live here so the triage rules and the miner share one definition.
+
+`STATES` says whether each rule's verdict is an answer; the rules engine abstains when the
+first rule that fires is set to abstain.
 """
 
 import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from rootcause.domain.scenario import TruthClass
 from rootcause.domain.telemetry import Deploy, LogLine, Span
@@ -204,6 +208,18 @@ def _matrix_minority(spans: Spans, deploys: Deploys, logs: Logs) -> Verdict | No
 
 RULES = (_environment, _docs_only, _one_commit_named, _matrix_minority)
 
+State = Literal["answers", "abstains"]
+# Whether each rule's verdict is an answer: the one place to flip a rule. Set 2026-12-09 from
+# the stop rule in docs/rule-audit.md (Wilson lower >= 95% on dev and test; none passes); see
+# docs/rules-stop-rule-prereg.md for what may set a rule back to "answers".
+STATES: dict[str, State] = {
+    "environment": "abstains",
+    "docs_only": "abstains",
+    "one_commit_named": "abstains",
+    "matrix_minority": "abstains",
+}
+ALL_ANSWER: dict[str, State] = dict.fromkeys(STATES, "answers")  # the published rules rows
+
 
 def triage(
     spans: Sequence[Span], deploys: Sequence[Deploy], logs: Sequence[LogLine]
@@ -218,4 +234,13 @@ def triage(
 def rule_of(summary: str) -> str | None:
     """The rule named at the start of a rules answer's summary ("rule <name>: ...")."""
     match = re.match(r"rule (\w+):", summary)
+    return match[1] if match else None
+
+
+SET_TO_ABSTAIN = "abstained: rule {rule} fired and is set to abstain"
+
+
+def fired_rule(note: str) -> str | None:
+    """The rule a rules-engine note says fired and was set to abstain."""
+    match = re.match(r"abstained: rule (\w+) fired", note)
     return match[1] if match else None

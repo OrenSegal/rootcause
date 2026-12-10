@@ -12,12 +12,12 @@ from test_monitor import NOW, FakeGh, lab, verdict
 
 from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters.fixtures import load_case
-from rootcause.adapters.rules import RulesEngine
+from rootcause.adapters.rules import ABSTAINED, RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog
 from rootcause.application.canary import CanaryRow, check
 from rootcause.application.dashboard import dashboard_html
 from rootcause.application.live import summarize
-from rootcause.application.triage import RULES, rule_of
+from rootcause.application.triage import RULES, fired_rule, rule_of
 from rootcause.composition import (
     CANARIES,
     CANARY_CASES,
@@ -54,7 +54,9 @@ async def test_canaries_are_dev_cases_that_cover_each_class_and_rule_path():
         result = await RulesEngine().investigate(
             load_case(ROOT / CANARY_CASES / p["id"]), events=SqliteEventLog()
         )
-        got = rule_of(result.answer.summary) if result.answer else "abstain"
+        # A rule set to abstain in triage.STATES still names itself in the note.
+        held = fired_rule(result.note)
+        got = rule_of(result.answer.summary) if result.answer else held or "abstain"
         assert got == p["rule_path"], p["id"]
 
 
@@ -136,11 +138,11 @@ def test_the_model_tolerance_holds_false_alarms_down_and_still_catches_a_drop():
 
 
 class BrokenRules(RulesEngine):
-    """An injected regression: the rules stop answering on every case."""
+    """An injected regression: no rule fires on any case, answering or held."""
 
     async def investigate(self, case, *, events):
         result = await super().investigate(case, events=events)
-        return result.model_copy(update={"answer": None})
+        return result.model_copy(update={"answer": None, "note": ABSTAINED})
 
 
 async def test_the_check_alerts_on_an_injected_regression_and_stays_quiet_without(tmp_path):
@@ -154,6 +156,26 @@ async def test_the_check_alerts_on_an_injected_regression_and_stays_quiet_withou
         canary = next(c for c in report.checks if c.name == "canary")
         assert canary.status == want, canary.detail
     assert "6 canary regressed" in canary.detail  # every rules path, not the abstentions
+
+
+async def test_a_held_rule_canary_is_met_when_that_rule_fires_and_missed_otherwise(tmp_path):
+    """Every rule is set to abstain, so the rules canary checks which rule fired."""
+    path = tmp_path / "l.jsonl"
+    await canary_pass(path, RulesEngine(), now=NOW, cases=ROOT / CANARY_CASES)
+    rows = {r.case_id: r for r in ledger_io.read_canaries(path)}
+    assert all(r.met for r in rows.values())
+    held = [p["id"] for p in picks() if p["rule_path"] != "abstain"]
+    assert len(held) == 6 and all(rows[c].result == "right" for c in held)
+
+    class WrongRule(RulesEngine):
+        async def investigate(self, case, *, events):
+            result = await super().investigate(case, events=events)
+            note = result.note.replace("rule ", "rule other_", 1)
+            return result.model_copy(update={"note": note})
+
+    other = tmp_path / "o.jsonl"
+    await canary_pass(other, WrongRule(), now=NOW, cases=ROOT / CANARY_CASES)
+    assert all(r.result == "wrong" for r in ledger_io.read_canaries(other) if r.case_id in held)
 
 
 async def test_canaries_run_once_a_day(tmp_path):
