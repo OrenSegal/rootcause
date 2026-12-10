@@ -15,6 +15,8 @@ The function `label` in `adapters/github_actions.py` makes these labels. The ben
 
 ```mermaid
 flowchart LR
+  K[("dev canaries<br/>docs/monitor-canaries.csv")] -->|once a day, first| KT["triage<br/>known answer"]
+  KT -->|canary row| L
   GH[("GitHub Actions runs")] -->|list, read-only| B["breaks()<br/>first red run after green"]
   B --> S{"sampled?<br/>hash of run id"}
   S -- no --> X["skip"]
@@ -48,6 +50,7 @@ Each check has one of three states: `ok`, `alert` or `insufficient`. `insufficie
 | `flag_rate` | answers that a lint flags / answers | no | the rate increases by 15 points or more |
 | `cost_per_verdict` | spend / verdicts | no | the cost doubles |
 | `label_backlog` | verdicts older than 14 days with no label | no | more than half have no label |
+| `canary` | known-answer cases against their expected result | no | a canary that met its expectation before misses it: once on the rules rung, three runs in a row on a model rung |
 
 A change verdict is correct only when it names the guilty commit. A class match alone is not sufficient.
 
@@ -63,6 +66,22 @@ The report also gives the smallest drop that the current sample can find with 80
 - With a drop from 85% to 60%, the check alerts in more than 80% of 300 simulations.
 
 The tests also make sure that a stalled labeller alerts, and that an increase in abstentions alerts with no labels.
+
+## Canaries
+
+Labels arrive days late, so the precision check sees a model or harness change late too. Canaries see it the next morning. Each day, before live triage, the monitor triages a fixed set of known-answer cases with each provider it runs and writes a canary row to the ledger. A canary row has its own kind. It never counts toward live precision, the other checks, the dashboard's live numbers or the pre-registered readout.
+
+The set is in [`monitor-canaries.csv`](monitor-canaries.csv), with the reason for each pick. All 9 cases come from the dev split of `benchmarks/ci/`, never the held-out test split. They cover both classes, each of the four rules, and cases where no rule fires (a `change` and a `not_change`). A test checks the split, the class and the rule path of each pick.
+
+A result is `right`, `abstained` or `wrong`, in that order. The rules provider is expected to abstain where no rule fires; every model is expected to be right. A canary fails a run when its result ranks below its expectation. The check:
+
+- is `insufficient` before a canary has two runs, and when no canary ran in the last 36 hours;
+- alerts on a canary that met its expectation on an earlier run and then fails. The rules are deterministic, so one miss on the rules rung alerts. A model rung alerts after three misses in a row. The dev sweep gives a prior of 3 misses in 51 for one Haiku run; at that rate three model canaries raise a false alarm in a month with chance 0.016, and a canary pushed down to 50% alerts within two weeks with chance 0.95 (`application/canary.py`, simulated in `tests/test_canary.py`);
+- clears when the canary meets its expectation again.
+
+When a rules change is meant to flip a canary, change its row in the list in the same pull request and give the reason. The test that runs the rules over the list fails until then.
+
+On the rules provider canaries cost nothing. On the ladder they run only when the ladder runs, cost 3 model triages a day (Haiku, and Opus when the ladder escalates), and count toward `MONITOR_DAILY_CAP_USD` together with live triage. They run first, so a busy day cannot leave the check blind.
 
 ## The live ladder
 
@@ -88,7 +107,7 @@ The live readings are pre-registered in [`docs/monitor-live-prereg.md`](monitor-
 
 ## Backfill
 
-`--since 30d` (or `--since YYYY-MM-DD`) lists the runs from that date, triages the breaks and labels the resolved ones in the same pass. Thus live numbers exist as soon as labels exist. The monitor never triages a benchmark case: it skips every run in `benchmarks/ci/labels.csv`. `--no-exclude-benchmark` turns this off.
+`--since 30d` (or `--since YYYY-MM-DD`) lists the runs from that date, triages the breaks and labels the resolved ones in the same pass. Thus live numbers exist as soon as labels exist. Live triage never triages a benchmark case: it skips every run in `benchmarks/ci/labels.csv`. Only the canaries use benchmark cases, from the dev split, and they write canary rows, not verdicts. `--no-exclude-benchmark` turns this off.
 
 ```bash
 uv run rootcause monitor run --repo OWNER/NAME --provider ladder --since 30d \
@@ -113,6 +132,7 @@ The workflow writes the page to the `monitor-ledger` branch as `index.html`. To 
 To run one pass on your computer:
 
 ```bash
+uv run rootcause monitor canary --ledger monitor/ledger.jsonl
 uv run rootcause monitor run --repo OWNER/NAME --ledger monitor/ledger.jsonl
 uv run rootcause monitor report --ledger monitor/ledger.jsonl --fail-on-alert
 uv run rootcause monitor dashboard --ledger monitor/ledger.jsonl --out monitor/index.html

@@ -17,6 +17,10 @@ name: monitor
 # API-price equivalent per UTC day. Its live readings are pre-registered in
 # docs/monitor-live-prereg.md.
 #
+# Canaries: each day, before live triage, each provider also triages 9 known-answer cases
+# from the benchmark's dev split (docs/monitor-canaries.csv). Their rows never count as
+# live verdicts; the ladder's share the daily cap.
+#
 # Pages: the dashboard (index.html) goes to the monitor-ledger branch with the ledger.
 # Serve it with Settings > Pages > Deploy from a branch > monitor-ledger, / (root).
 on:
@@ -76,6 +80,19 @@ jobs:
             git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
           else
             : > monitor/ledger.jsonl
+          fi
+      - name: Canaries
+        # Known-answer dev cases, first so the daily cap cannot crowd them out. Their rows
+        # never count as live verdicts. A failure here warns and the live pass goes on.
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          uv run rootcause monitor canary --ledger monitor/ledger.jsonl --provider rules ||
+            echo "::warning::monitor: rules canaries failed"
+          if [ -n "$LADDER" ]; then
+            uv run rootcause monitor canary --ledger monitor/ledger.jsonl --provider ladder \
+              --daily-cap-usd "$DAILY_CAP" ||
+              echo "::warning::monitor: ladder canaries failed"
           fi
       - name: Triage and label
         # Shorter than the job, so a slow pass still leaves time to save what it wrote.

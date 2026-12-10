@@ -24,12 +24,14 @@ from rootcause.composition import (
     Retrieval,
     TraceExporter,
     benchmark_runs,
+    canary_pass,
     compare,
     configure_tracing,
     discover,
     fetch_ci_case,
     investigate,
     ladder_replay,
+    live_canaries,
     live_rows,
     live_summaries,
     load_case,
@@ -647,6 +649,37 @@ def monitor_run_cmd(
     typer.echo(result.model_dump_json(indent=2))
 
 
+@monitor_app.command("canary")
+def monitor_canary_cmd(
+    ledger: Ledger = Path("monitor/ledger.jsonl"),
+    provider: Provider = ProviderName.RULES,
+    model: Model = "claude-opus-5-5",
+    effort: Effort = EffortLevel.HIGH,
+    budget_usd: BudgetUsd = 0.5,
+    daily_cap_usd: Annotated[
+        float,
+        typer.Option(
+            min=0.0, help="Most this provider spends per UTC day, live triage and canaries."
+        ),
+    ] = 1.0,
+    cheap_model: Annotated[
+        str, typer.Option(help="The ladder's cheap rung. --model is its strong rung.")
+    ] = "claude-haiku-5-5",
+) -> None:
+    """Triage the known-answer canaries (docs/monitor-canaries.csv) once per UTC day and
+    append canary rows. They never count toward live precision."""
+    result = asyncio.run(
+        canary_pass(
+            ledger,
+            provider_factory(provider, model, effort, cheap_model)(),
+            now=datetime.now(UTC),
+            budget_usd=budget_usd,
+            daily_cap_usd=daily_cap_usd,
+        )
+    )
+    typer.echo(result.model_dump_json(indent=2))
+
+
 @monitor_app.command("dashboard")
 def monitor_dashboard_cmd(
     ledger: Ledger = Path("monitor/ledger.jsonl"),
@@ -664,7 +697,7 @@ def monitor_dashboard_cmd(
     now = datetime.now(UTC)
     summaries = live_summaries(ledger, now=now)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(dashboard_html(summaries, now, live_rows(ledger)))
+    out.write_text(dashboard_html(summaries, now, live_rows(ledger), live_canaries(ledger)))
     body = "\n".join(summary_markdown(s) for s in summaries) or "No verdicts yet.\n"
     if md:
         md.write_text(body)
