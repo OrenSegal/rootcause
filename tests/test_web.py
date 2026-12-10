@@ -67,12 +67,18 @@ def test_a_green_run_is_refused():
         web_fetch("o/r", 42, gh=FakeGh(conclusion="success"))
 
 
-def test_the_recorded_examples_answer_offline():
+def test_the_recorded_examples_answer_offline(rules_answer):
     client = TestClient(web.web_app(settings()))
     assert "did not cause" in client.get("/example/beets").text
     assert "caused this failure" in client.get("/example/dask").text
     assert client.get("/example/nope").status_code == 404
     assert client.get("/healthz").text == "ok"
+
+
+def test_the_recorded_examples_name_the_rule_set_to_abstain():
+    page = TestClient(web.web_app(settings())).get("/example/dask").text
+    assert "No verdict." in page and "fired but is set to abstain" in page
+    assert "caused this failure" not in page
 
 
 def test_the_visitor_input_is_escaped():

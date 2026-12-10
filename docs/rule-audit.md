@@ -73,3 +73,22 @@ answer on every run, so escalating on a missing answer changes nothing here.
   the accuracy of a not_change answer.
 - `docs/ci-benchmark.md:34`: "Four deterministic rules answer only when they are sure."
   matrix_minority was right on 25 of 35 test answers (Wilson 55% to 84%).
+
+## Reading after the stop rule (2026-12-09, exploratory)
+
+Each rule now has a state in `triage.STATES`, and all four are set to abstain, as the stop
+rule above says ([rules-stop-rule-prereg.md](rules-stop-rule-prereg.md)). The held-out set
+was already read rule by rule, so this reading is exploratory, not a test.
+
+| ladder on the 117 held-out cases | balanced | cost per solved | balanced vs Opus alone |
+|---|---|---|---|
+| rules answering, as published | 91.3% | $0.0189 | -6.1 (-13.7 to -0.0) |
+| rules as set (all abstain) | 94.9% | $0.0344 | -2.5 (-5.2 to +0.1) |
+| Opus alone | 97.4% | $0.2038 | 0 |
+
+Balanced accuracy and cost per solved case come from `rootcause ladder` (the published row
+with `--all-rules-answer`); the gaps and their repository-bootstrap intervals come from the
+"ladder as the code runs it" row of `scripts/rule_audit.py`. The replay through the changed
+engine matches the audit's "rules abstain unless they pass the stop rule" arm exactly: the
+escalation lint, `change_without_commit`, does not read the rules' answer. Both anchors still
+hold with every rule set to answer. The README headline is unchanged.

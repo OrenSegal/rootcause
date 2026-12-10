@@ -14,7 +14,14 @@ from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
 from rootcause.application.lints import lint_markdown
 from rootcause.application.monitor import report_markdown as monitor_markdown
-from rootcause.application.triage import failed_jobs, failed_steps, rule_of
+from rootcause.application.triage import (
+    ALL_ANSWER,
+    STATES,
+    failed_jobs,
+    failed_steps,
+    fired_rule,
+    rule_of,
+)
 from rootcause.composition import (
     CORPUS,
     EffortLevel,
@@ -203,11 +210,14 @@ def demo_cmd() -> None:
             typer.echo(f"  evidence: {', '.join(d.evidence)}")
         else:
             typer.echo(f"  {provider}: no answer ({result.outcome})")
+            if result.note:
+                typer.echo(f"  {result.note}")
         typer.echo(f"  grade against the known answer: {'pass' if graded.passed else 'fail'}")
     typer.echo(
         f"\n{passed} of {len(DEMO_CASES)} graded pass. These cases were picked to show each "
-        "path. On the 117 held-out CI cases the rules answer 77 and abstain on the rest; the "
-        "deploy baseline solves 7 of 33 incidents.\n"
+        "path. The CI rules are set to abstain until they pass a stop rule "
+        "(docs/rules-stop-rule-prereg.md); set to answer, they answered 77 of the 117 held-out "
+        "CI cases. The deploy baseline solves 7 of 33 incidents.\n"
         "Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI)."
     )
 
@@ -362,12 +372,18 @@ def ladder_cmd(
         Path | None,
         typer.Option(help="Write the ladder's runs here as JSONL, for `rootcause diff`."),
     ] = None,
+    all_rules_answer: Annotated[
+        bool,
+        typer.Option(help="Every rule answers, as in the published rows, whatever STATES says."),
+    ] = False,
 ) -> None:
     """Replay a finished sweep as a triage ladder, with no model calls: the rules
-    first, the cheap config where they abstain, the strong config where a lint flags
-    the cheap answer. Reads the sweep without writing to it."""
+    first (each answering or abstaining as `triage.STATES` says), the cheap config where
+    they abstain, the strong config where a lint flags the cheap answer. Reads the sweep
+    without writing to it."""
+    states = ALL_ANSWER if all_rules_answer else STATES
     try:
-        result = asyncio.run(ladder_replay(sweep_dir, cheap, strong))
+        result = asyncio.run(ladder_replay(sweep_dir, cheap, strong, states))
     except ValueError as e:
         raise typer.BadParameter(str(e)) from e
     lines = [result.replay.markdown(), "| rule | answered | passed |", "|---|---|---|"]
@@ -417,7 +433,9 @@ def ci_triage_cmd(
     result = asyncio.run(
         triage_ci(case, llm, events=open_events(runlog), budget_usd=budget_usd, mode=mode)
     )
-    body = ci_comment(case, result.answer, provider=llm.name, outcome=result.outcome)
+    body = ci_comment(
+        case, result.answer, provider=llm.name, outcome=result.outcome, note=result.note
+    )
     typer.echo(body)
     if comment_md:
         comment_md.write_text(body)
@@ -426,6 +444,10 @@ def ci_triage_cmd(
 
 CI_HEADING = "### CI failure triage"
 NO_RULE_FIRED = "No rule fired; this needs a person or a model."
+RULE_HELD = (
+    "Rule {rule} fired but is set to abstain until it proves precise; this needs a person or "
+    "a model."
+)
 MAX_LOG_LINES = 5
 MAX_LINE_CHARS = 240
 
@@ -458,13 +480,18 @@ def _what_failed(case: Case) -> str:
     return f"Jobs {listed}{more} failed."
 
 
-def ci_comment(case: Case, d: Diagnosis | None, *, provider: str, outcome: Outcome) -> str:
+def ci_comment(
+    case: Case, d: Diagnosis | None, *, provider: str, outcome: Outcome, note: str = ""
+) -> str:
     """Two or three plain sentences: what failed, whether the change under test caused
     it and which commit, then the log lines behind it, and a one-line footer."""
     rule = rule_of(d.summary) if d is not None else None
+    held = fired_rule(note) if d is None else None
     lines = [CI_HEADING, ""]
     if d is None:
         why = NO_RULE_FIRED if provider == "rules" else f"No diagnosis ({outcome})."
+        if held:
+            why = RULE_HELD.format(rule=held)
         lines.append(f"{_what_failed(case)} {why}")
     else:
         reason = (d.summary.removeprefix(f"rule {rule}: ") if rule else d.summary).strip()
@@ -487,7 +514,13 @@ def ci_comment(case: Case, d: Diagnosis | None, *, provider: str, outcome: Outco
             lines.append("```")
     by = f"{provider} provider" + (f", rule {rule}" if rule else "")
     if d is None:
-        by += ", no rule fired" if provider == "rules" else ""
+        by += (
+            f", rule {held} set to abstain"
+            if held
+            else ", no rule fired"
+            if provider == "rules"
+            else ""
+        )
     else:
         by += ". Review before acting"
     lines += ["", f"<sub>rootcause {_version()}, {by}.</sub>"]

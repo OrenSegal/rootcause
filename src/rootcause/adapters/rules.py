@@ -7,7 +7,8 @@ tools' line cap, so the grader sees a run that looked before it answered.
 
 An abstention is a run with outcome `no_answer`: scored, never a pass, and distinct
 from an answer in the sweep row. This engine gives `no_answer` for nothing else, and
-its logged outcome carries the note `abstained: no rule fired`.
+its logged outcome carries the note `abstained: no rule fired`, or, when the first rule
+that fires is set to abstain in `triage.STATES`, a note naming that rule and its finding.
 """
 
 import time
@@ -17,7 +18,14 @@ from rootcause.application.agent import RunResult
 from rootcause.application.executor import ToolCall
 from rootcause.application.ports import EventLog
 from rootcause.application.transcript import OUTCOME, START, TOOL_CALL
-from rootcause.application.triage import failed_jobs, root_span, triage
+from rootcause.application.triage import (
+    SET_TO_ABSTAIN,
+    STATES,
+    State,
+    failed_jobs,
+    root_span,
+    triage,
+)
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, Category
 from rootcause.domain.telemetry import LogLine
@@ -27,7 +35,12 @@ ABSTAINED = "abstained: no rule fired"
 
 
 class RulesEngine:
+    """`states` defaults to `triage.STATES`; pass `triage.ALL_ANSWER` for the published rows."""
+
     name = AGENT
+
+    def __init__(self, states: dict[str, State] = STATES) -> None:
+        self.states = states
 
     async def investigate(self, case: Case, *, events: EventLog) -> RunResult[Diagnosis]:
         started = time.perf_counter()
@@ -55,7 +68,13 @@ class RulesEngine:
 
         verdict = triage(spans, deploys, logs)
         answer, outcome, note = None, Outcome.NO_ANSWER, ABSTAINED
-        if verdict is not None:
+        if verdict is not None and self.states[verdict.rule] != "answers":
+            # The finding stays on record for people and the live ledger, not for the model.
+            note = (
+                f"{SET_TO_ABSTAIN.format(rule=verdict.rule)}: {verdict.summary}; "
+                f"evidence {', '.join(verdict.evidence)}"
+            )
+        elif verdict is not None:
             change = verdict.truth_class == "change"
             answer = Diagnosis(
                 category=Category.BAD_CODE_DEPLOY if change else Category.INFRASTRUCTURE,
