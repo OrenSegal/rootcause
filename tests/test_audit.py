@@ -80,3 +80,33 @@ def test_a_perfect_audit_scores_one_and_unsure_counts_against(tmp_path: Path):
     out = score.score(filled)
     assert "unsure left out (n = 39) | 1.00" in out
     assert "Raw agreement on class | 39 of 40" in out
+
+
+def test_confusion_table_source_split_and_median(tmp_path: Path):
+    labels_csv = tmp_path / "labels.csv"
+    labels_csv.write_text(
+        "id,label_source,class,guilty_commit\n"
+        "r1,rerun,not_change,\n"
+        "r2,rerun,not_change,\n"
+        "v1,review,change,abcdef1234\n"
+        "u1,rule,change,1234567890\n"
+        "u2,rule,not_change,\n"
+    )
+    filled = tmp_path / "filled.csv"
+    filled.write_text(
+        "case_id,class,guilty_commit,minutes\n"
+        "r1,not_change,,1\n"
+        "r2,unsure,,2\n"
+        "v1,change,abcdef1234,3\n"
+        "u1,change,1234567890,10\n"
+        "u2,change,1234567890,\n"
+    )
+    out = score.score(filled, labels_csv)
+    assert "| Median minutes per case | 2.5 |" in out
+    assert "| change | 2 | 1 |" in out
+    assert "| not_change | 0 | 1 |" in out
+    assert "| unsure | 0 | 1 |" in out
+    # the benchmark side of rerun is single-class, so raw agreement is the figure there
+    assert "| rerun | 2 | 1 of 2 |" in out
+    assert "| review | 1 | 1 of 1 | n/a |" in out
+    assert "| rule | 2 | 1 of 2 | 0.00 |" in out
