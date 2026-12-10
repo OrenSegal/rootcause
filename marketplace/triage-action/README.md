@@ -39,7 +39,7 @@ jobs:
 | `budget-usd` | `0.50` | spending cap for one triage with `anthropic` |
 | `anthropic-api-key` | empty | needed for `anthropic` |
 | `comment` | `false` | `true` also posts the verdict on the pull request. It needs `pull-requests: write`. |
-| `rootcause-version` | `0.4.0` | the `rootcause-agent` release on PyPI to run |
+| `rootcause-version` | `0.5.0` | the `rootcause-agent` release on PyPI to run |
 | `run-id`, `repository`, `pr-number`, `github-token` | from the `workflow_run` event | override only for a manual run |
 
 The output `verdict` is the path to the verdict markdown.

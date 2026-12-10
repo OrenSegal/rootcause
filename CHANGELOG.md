@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.0
+
+The first release meant for PyPI, as `rootcause-agent`. It is published once the GitHub release `v0.5.0` is; until then `uvx --from rootcause-agent` does not work. 0.4.0 and 0.3.0 were never published, so 0.5.0 carries their sections below too.
+
+- The free triage rules are held back: all four abstain, after the audit found none precise enough ([docs/rule-audit.md](docs/rule-audit.md)). At the `v0.4.0` tag they still answered.
+
 - `rootcause loop propose` and `rootcause loop gate`: the rule lifecycle proposes a `triage.STATES` change from live precision under the stop rule, and the gate judges it once on the newest frozen test part (better, regression or insufficient), logging every look. `.github/workflows/loop.yml` opens the pull request and never edits main. Each ledger verdict now records the first rule's finding (deviation D6). On today's ledger: no change, insufficient n ([docs/loop.md](docs/loop.md)).
 - `rootcause monitor freeze` turns a month's labelled live breaks into a dated, immutable case set in the benchmark's format (`benchmarks/live/YYYY-MM/`), split by repository into dev and test with a fixed seed. `.github/workflows/freeze.yml` opens a pull request with each month's set. Today's ledger has no labelled break, so no set exists yet ([docs/live-sets.md](docs/live-sets.md)).
 - `rootcause demo` and the web page's recorded examples follow the held rules: where a rule fires and is set to abstain, they say so and grade the ladder's recorded answer from the committed sweep instead, with no model called. The demo adds one held-out case drawn with a fixed seed. The README leads with the ladder as the code runs it (94.9% balanced at $0.0344, exploratory) and keeps the pre-registered 91.3% at $0.0189 (`rootcause ladder --all-rules-answer`).
@@ -16,7 +22,7 @@
 
 ## 0.4.0
 
-Tagged `v0.4.0`. The GitHub release is a draft and the PyPI publish of `rootcause-agent` is pending, so `uvx --from rootcause-agent` does not work yet. 0.3.0 was never tagged or published, so 0.4.0 also carries everything in the 0.3.0 section below.
+Tagged `v0.4.0` on 2026-12-07 and never published: no GitHub release, nothing on PyPI. At that tag the free rules still answer, so 0.5.0 is the release to use. 0.3.0 was never tagged either.
 
 - `rootcause demo`: three bundled cases with known answers (an incident, and two real CI failures from the held-out benchmark), graded, with no API key, no clone and no network. `uvx --from rootcause-agent rootcause demo` is the README quickstart. The cases were picked so each answer passes; the output says so and gives the held-out numbers.
 - Fixed: the README and `docs/actions.md` pinned `@v0.3.0`, a tag that does not exist. They now pin `@v0.4.0`, which exists once this release is published.
