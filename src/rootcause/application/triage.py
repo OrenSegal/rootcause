@@ -53,10 +53,11 @@ MORE_GATES = re.compile(r"all tests passed|all checks pass|\bsummary$", re.IGNOR
 DOC_JOB = re.compile(r"doc|sphinx|lint|pre-commit|style|spell|link", re.IGNORECASE)
 
 # A log line that reports a failure: a pytest outcome or location, an exception, a
-# type checker or linter error, or a formatter rewriting a file.
+# type checker or linter error, a formatter rewriting a file, or a Vitest (and Jest) file header
+# (`FAIL  src/a.test.ts > suite > case`), which names the failing file in full.
 FAILING = re.compile(
     r"\bFAILED\b|\bERROR\b|\w+Error\b|\berror\b|^Fixing |would reformat|--> |File \""
-    r"|:\d+: in |:\d+:\s*$|recorded an issue at "
+    r"|:\d+: in |:\d+:\s*$|recorded an issue at |^FAIL[\s:]"
 )
 # Swift Testing names a file by its basename only, with no "error" token:
 # `✘ Test parses() recorded an issue at ParserTests.swift:42:5: Expectation failed: ...`

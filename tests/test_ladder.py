@@ -147,6 +147,21 @@ def test_a_swift_basename_changed_by_two_commits_names_no_one():
     assert triage(spans(ONE_JOB), deploys, logs) is None
 
 
+# Vitest's failing-file header, from mermaid-js/mermaid run 48846079738 (ANSI colours
+# stripped by the log reader): it names the spec file in full, with no "error" token.
+VITEST_FAIL_LINE = (
+    "Unit tests: FAIL   workspace  packages/mermaid/src/inline-boxes.spec.ts > inline boxes "
+    "from an extension (D177) > passes the allow-list and stays deterministic"
+)
+
+
+def test_one_commit_named_reads_a_vitest_fail_header():
+    logs = [log(1, "test", VITEST_FAIL_LINE)]
+    deploys = [commit("c1", "packages/mermaid/src/inline-boxes.spec.ts"), commit("c2", "a.ts")]
+    verdict = triage(spans(ONE_JOB), deploys, logs)
+    assert verdict is not None and verdict.rule == "one_commit_named" and verdict.commit == "c1"
+
+
 def test_matrix_minority_fires_on_one_failed_job_of_three():
     logs = [log(1, "test-3.11", "pytest: FAILED tests/test_net.py::test_fetch - TimeoutError")]
     verdict = triage(spans(MATRIX), [commit("c1", "src/a.py")], logs)
