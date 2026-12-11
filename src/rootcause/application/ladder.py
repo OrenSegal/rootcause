@@ -9,6 +9,7 @@ run plus the strong run. Which lints escalate is fixed here, chosen on the dev s
 """
 
 from collections.abc import Sequence
+from math import inf
 from typing import Literal
 
 from pydantic import BaseModel
@@ -23,6 +24,9 @@ from rootcause.domain.scenario import TruthClass
 # low_confidence alone fixed nothing; the other lints never fired there.
 ESCALATE = frozenset({"change_without_commit"})
 NO_ANSWER = "no_answer"  # the cheap run gave no answer: always escalated
+# The cheap answer's confidence is under the threshold a calibration certified
+# (application/conformal.py). The default threshold, 0, never fires.
+BELOW_THRESHOLD = "below_certified_confidence"
 
 Rung = Literal["rules", "cheap", "strong"]
 
@@ -35,6 +39,7 @@ class Attempt(BaseModel):
     cost: float
     answered: bool
     flags: list[str] = []
+    confidence: float | None = None  # the answer's stated confidence, when it has one
 
 
 class Step(BaseModel):
@@ -55,10 +60,11 @@ class Step(BaseModel):
         )
 
 
-def escalation(cheap: Attempt) -> list[str]:
+def escalation(cheap: Attempt, accept_at: float = 0.0) -> list[str]:
     if not cheap.answered:
         return [NO_ANSWER]
-    return [f for f in cheap.flags if f in ESCALATE]
+    below = accept_at > 0 and (cheap.confidence or 0.0) < accept_at
+    return [f for f in cheap.flags if f in ESCALATE] + ([BELOW_THRESHOLD] if below else [])
 
 
 def climb(
@@ -68,10 +74,11 @@ def climb(
     rules: Attempt,
     cheap: Attempt,
     strong: Attempt,
+    accept_at: float = 0.0,
 ) -> Step:
     if rules.answered:
         rung, passed, cost, answered, triggers = "rules", rules.passed, rules.cost, True, []
-    elif triggers := escalation(cheap):
+    elif triggers := escalation(cheap, accept_at):
         rung, passed, answered = "strong", strong.passed, strong.answered
         cost = round(cheap.cost + strong.cost, 6)
     else:
@@ -114,6 +121,12 @@ class Replay(BaseModel):
     arms: list[Arm]
     steps: list[Step]
     skipped: list[str]  # case:rep left out, and why
+    accept_at: float = 0.0  # cheap answers under this confidence escalate
+
+    def _threshold_note(self) -> str:
+        if self.accept_at == inf:
+            return ", plus every other cheap answer: no confidence threshold is certified."
+        return f", plus confidence under {self.accept_at:.2f}." if self.accept_at else "."
 
     def markdown(self) -> str:
         def pct(x: float | None) -> str:
@@ -137,7 +150,8 @@ class Replay(BaseModel):
             "",
             f"Ladder rungs: rules answered {len(by_rung['rules'])}, {self.cheap} kept "
             f"{len(by_rung['cheap'])}, escalated to {self.strong} {len(by_rung['strong'])}. "
-            f"Escalation lints: {', '.join(sorted(ESCALATE))}, plus a cheap run with no answer.",
+            f"Escalation lints: {', '.join(sorted(ESCALATE))}, plus a cheap run with no answer"
+            + self._threshold_note(),
             "Answered counts answers given (a rules abstention or a model run with no answer "
             "is not one). Cost per solved is spend over passes.",
         ]
@@ -154,6 +168,7 @@ def replay(
     cheap_runs: dict[tuple[str, int], Attempt],
     strong_runs: dict[tuple[str, int], Attempt],
     repeats: int,
+    accept_at: float = 0.0,
 ) -> Replay:
     rows: dict[str, list[tuple[str, TruthClass | None, Attempt]]] = {
         "rules": [],
@@ -173,10 +188,12 @@ def replay(
             rows["rules"].append((case, k, rules[case]))
             rows[cheap].append((case, k, c))
             rows[strong].append((case, k, s))
-            steps.append(climb(case, rep, k, rules[case], c, s))
+            steps.append(climb(case, rep, k, rules[case], c, s, accept_at))
     ladder = [
         (s.case, s.truth_class, Attempt(passed=s.passed, cost=s.cost, answered=s.answered))
         for s in steps
     ]
     arms = [arm(n, r) for n, r in rows.items()] + [arm("ladder", ladder)]
-    return Replay(cheap=cheap, strong=strong, arms=arms, steps=steps, skipped=skipped)
+    return Replay(
+        cheap=cheap, strong=strong, arms=arms, steps=steps, skipped=skipped, accept_at=accept_at
+    )
