@@ -1,0 +1,2 @@
+log_id,timestamp,cmdb_id,log_name,value
+GIvpon8BDiVcQfZwJ5a9,1647782170,adservice2-0,log_adservice-service_application,"severity: warning, message: GC overhead limit approaching"

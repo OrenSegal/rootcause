@@ -12,8 +12,8 @@ from typing import Annotated
 import typer
 
 from rootcause.application.agent import RunResult
+from rootcause.application.diff import RunRecord, diff_markdown, restrict
 from rootcause.application.diff import compare as compare_results
-from rootcause.application.diff import diff_markdown, restrict
 from rootcause.application.evals import comparison_markdown
 from rootcause.application.lints import lint_markdown
 from rootcause.application.loop import Proposal
@@ -30,6 +30,7 @@ from rootcause.composition import (
     CORPUS,
     DEMO_SWEEP,
     LIVE_SETS,
+    Benchmark,
     EffortLevel,
     Mode,
     ProviderName,
@@ -42,6 +43,7 @@ from rootcause.composition import (
     compare,
     configure_tracing,
     discover,
+    external_case_ids,
     fetch_ci_case,
     freeze_month,
     investigate,
@@ -61,7 +63,9 @@ from rootcause.composition import (
     provider_factory,
     read_results,
     replay_recorded,
+    rescore_openrca,
     retrieval_eval,
+    run_cases,
     run_suite,
     run_sweep,
     telemetry_http_app,
@@ -292,6 +296,84 @@ def eval_cmd(
         with target.open("a") as f:
             f.write(md)
     raise typer.Exit(0 if report.pass_rate >= min_pass_rate else EVAL_BELOW_THRESHOLD)
+
+
+@app.command("eval-external")
+def eval_external_cmd(
+    benchmark: Annotated[Benchmark, typer.Argument(help="Which public benchmark.")],
+    data: Annotated[
+        Path,
+        typer.Argument(
+            help="Downloaded data: an OpenRCA system directory (holding query.csv) or a tree "
+            "of them; an RCAEval dataset directory such as RE2/RE2-TT, or a tree of them."
+        ),
+    ],
+    provider: Provider = ProviderName.HEURISTIC,
+    model: Model = "claude-opus-5-5",
+    effort: Effort = EffortLevel.HIGH,
+    budget_usd: BudgetUsd = 1.0,
+    case: Annotated[list[str] | None, typer.Option(help="Run only this case id. Repeat.")] = None,
+    sample: Annotated[
+        int | None, typer.Option(help="Run this many cases, drawn by --seed.")
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Seed for --sample.")] = 0,
+    list_only: Annotated[
+        bool, typer.Option("--list", help="Print the selected case ids and stop.")
+    ] = False,
+    runlog: EventsPath = DEFAULT_RUNLOG,
+    json_path: Annotated[Path | None, typer.Option("--json-out", help="Write JSON.")] = None,
+    runs_out: Annotated[
+        Path | None, typer.Option(help="Write one JSONL row per case, for `rootcause diff`.")
+    ] = None,
+) -> None:
+    """Run a public root-cause benchmark from its data on disk and grade it with the
+    benchmark's own scoring (docs/external-rca-benchmarks.md)."""
+    try:
+        ids, loaders = external_case_ids(benchmark, data, cases=case, sample=sample, seed=seed)
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    if list_only:
+        typer.echo("\n".join(ids))
+        return
+    report = asyncio.run(
+        run_cases(
+            [(i, loaders[i]) for i in ids],
+            provider_factory(provider, model, effort),
+            events=open_events(runlog),
+            budget_usd=budget_usd,
+            isolate=True,
+        )
+    )
+    typer.echo(report.markdown())
+    if json_path:
+        json_path.write_text(report.model_dump_json(indent=2))
+    if runs_out:
+        rows = [
+            RunRecord(
+                case=g.scenario_id, passed=g.passed, cost=g.cost_usd, error=g.status == "error"
+            )
+            for g in report.grades
+        ]
+        runs_out.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+
+
+@app.command("openrca-rescore")
+def openrca_rescore_cmd(
+    predictions: Annotated[
+        list[Path], typer.Option("-p", help="Predictions CSV (a `prediction` column). Repeat.")
+    ],
+    queries: Annotated[list[Path], typer.Option("-q", help="Its query.csv, in the same order.")],
+) -> None:
+    """Score OpenRCA prediction files with the ported scorer, as upstream's
+    `python -m main.evaluate -p ... -q ...` does: the check that the port is exact."""
+    if len(predictions) != len(queries):
+        raise typer.BadParameter("give one -q per -p")
+    scores = [s for p, q in zip(predictions, queries, strict=True) for s in rescore_openrca(p, q)]
+    correct = sum(s == 1.0 for s in scores)
+    typer.echo(
+        f"{len(scores)} queries: correct {correct} ({correct / len(scores):.2%}), "
+        f"partial {sum(scores) / len(scores):.2%}"
+    )
 
 
 @app.command("compare")

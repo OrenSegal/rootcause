@@ -1,0 +1,3 @@
+traceID,spanID,parentSpanID,serviceName,operationName,startTime,duration,statusCode
+a1,s1,,frontend,GET /cart/checkout,1692569400000000,950000,500
+a1,s2,s1,checkoutservice,hipstershop.CheckoutService/PlaceOrder,1692569400010000,930000,2

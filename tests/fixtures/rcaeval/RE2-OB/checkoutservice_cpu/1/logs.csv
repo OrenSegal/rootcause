@@ -1,0 +1,3 @@
+timestamp,container_name,message
+1692569040000000000,frontend,"severity: info, message: request served"
+1692569400000000000,checkoutservice,"severity: error, message: rpc error: code = DeadlineExceeded"

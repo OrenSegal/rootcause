@@ -1,0 +1,4 @@
+timestamp,cmdb_id,kpi_name,value
+1614787200,Tomcat04,OSLinux-CPU_CPU_CPUCpuUtil,26.2957
+1614791040,Tomcat01,OSLinux-CPU_CPU_CPUCpuUtil,24.1
+1614792480,Tomcat01,OSLinux-CPU_CPU_CPUCpuUtil,97.8
