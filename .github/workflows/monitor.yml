@@ -6,10 +6,10 @@ name: monitor
 # one JSON line per verdict or label, appended and never rewritten.
 #
 # Watched repositories: the MONITOR_REPOS variable (space-separated owner/name). Without
-# it: this repository, plus seven busy ones from the panel in docs/monitor.md once the
-# MONITOR_TOKEN secret exists (fine-grained, public repositories, read-only). The default
-# token's hourly request budget is too small for them. A repository that cannot be read
-# is a warning, and its breaks are picked up on a later day.
+# it: this repository, plus the 110 in docs/monitor-repos.txt once the MONITOR_TOKEN secret
+# exists (fine-grained, public repositories, read-only). The default token's hourly request
+# budget is too small for them. A repository that cannot be read is a warning, and its
+# breaks are picked up on a later day.
 #
 # Providers: the free rules always. The live ladder (rules, then Haiku, then Opus on a
 # lint) too when the CLAUDE_CODE_OAUTH_TOKEN secret exists. It is billed to a Claude
@@ -48,12 +48,13 @@ concurrency:
 
 jobs:
   monitor:
-    timeout-minutes: 60
+    # 111 repositories: a rules-only pass at one new break each took 82 minutes end to end
+    # on 2026-12-11 (docs/live-scale.md). GitHub's ceiling for a hosted job is 360.
+    timeout-minutes: 360
     runs-on: ubuntu-latest
     env:
-      REPOS: >-
-        ${{ vars.MONITOR_REPOS || secrets.MONITOR_TOKEN == '' && github.repository || format('{0} pytest-dev/pytest-asyncio aio-libs/yarl urllib3/urllib3
-        scrapy/scrapy networkx/networkx pydantic/pydantic holoviz/panel', github.repository) }}
+      MONITOR_REPOS: ${{ vars.MONITOR_REPOS }}
+      HAS_TOKEN: ${{ secrets.MONITOR_TOKEN != '' }}
       SAMPLE: ${{ vars.MONITOR_SAMPLE || '1.0' }}
       DAILY_CAP: ${{ vars.MONITOR_DAILY_CAP_USD || '1.0' }}
       SINCE: ${{ inputs.backfill_since || '' }}
@@ -96,13 +97,17 @@ jobs:
           fi
       - name: Triage and label
         # Shorter than the job, so a slow pass still leaves time to save what it wrote.
-        timeout-minutes: 45
+        timeout-minutes: 330
         env:
           GH_TOKEN: ${{ secrets.MONITOR_TOKEN || github.token }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           since=()
           if [ -n "$SINCE" ]; then since=(--since "$SINCE"); fi
+          if [ -n "$MONITOR_REPOS" ]; then REPOS="$MONITOR_REPOS"
+          elif [ "$HAS_TOKEN" = true ]; then
+            REPOS="$GITHUB_REPOSITORY $(grep -v '^#' docs/monitor-repos.txt)"
+          else REPOS="$GITHUB_REPOSITORY"; fi
           # One unreadable or rate-limited repository must not lose the others: the pass
           # goes on, the ledger is saved, and only a pass that read nothing fails.
           ok=0

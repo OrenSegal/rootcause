@@ -137,7 +137,7 @@ Once a month, `rootcause monitor freeze` turns the month's labelled breaks into 
 ## How to start it
 
 1. Merge `.github/workflows/monitor.yml`. It runs each day at 06:17 UTC. You can also start it by hand.
-2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository, plus seven busy repositories from the panel once `MONITOR_TOKEN` exists. The starter panel is below.
+2. Set the variable `MONITOR_REPOS` to the repositories to watch, separated by spaces. The default is this repository, plus the 110 in [`monitor-repos.txt`](monitor-repos.txt) once `MONITOR_TOKEN` exists, chosen by the rule in [live-scale.md](live-scale.md). The starter panel below was the default before that.
 3. Add the secret `MONITOR_TOKEN`: the default token has a small hourly request budget. A fine-grained token with read access to public repositories is enough.
 4. Optional: run `claude setup-token` and add the result as the secret `CLAUDE_CODE_OAUTH_TOKEN`. The workflow then runs the ladder next to the rules, billed to your Claude subscription. Turn extra usage off in your Claude account so that a run past your limits fails instead of being billed. Set the variable `MONITOR_DAILY_CAP_USD` to change the $1 cap, counted at API prices.
 5. Create the label `monitor-alert` in this repository.
