@@ -54,6 +54,24 @@ def test_a_repository_stays_on_one_side_and_the_split_is_near_half():
     assert 0.45 < sides.count("dev") / len(sides) < 0.55
 
 
+# The sides docs/live-sets.md published for the D2 panel. Growing the watched list must
+# never move one of them: a test repository seen on dev would spoil every later test part.
+D2_SIDES = {
+    "OrenSegal/rootcause": "test", "pytest-dev/pytest-asyncio": "test", "urllib3/urllib3": "test",
+    "scrapy/scrapy": "test", "holoviz/panel": "test", "aio-libs/yarl": "dev",
+    "networkx/networkx": "dev", "pydantic/pydantic": "dev",
+}  # fmt: skip
+REPOS_FILE = Path(__file__).parents[1] / "docs" / "monitor-repos.txt"
+
+
+def test_the_watched_list_keeps_every_published_side():
+    listed = [x for x in REPOS_FILE.read_text().splitlines() if x and not x.startswith("#")]
+    assert all(re.fullmatch(r"[\w.-]+/[\w.-]+", r) for r in listed)
+    assert len({r.lower() for r in listed}) == len(listed)
+    assert set(D2_SIDES) - {"OrenSegal/rootcause"} <= set(listed)
+    assert {r: side(r) for r in D2_SIDES} == D2_SIDES
+
+
 def _verdict(run_id: int, failed: datetime, provider: str = "rules") -> LiveVerdict:
     return LiveVerdict(
         repo="o/r", run_id=run_id, provider=provider, failed_at=failed, triaged_at=failed,
