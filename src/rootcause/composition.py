@@ -53,6 +53,7 @@ from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_t
 from rootcause.adapters.openai_compat import OpenAICompatEngine
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
+from rootcause.application import conformal
 from rootcause.application import ladder as ladder_rules
 from rootcause.application import triage as triage_rules
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
@@ -1073,10 +1074,17 @@ class LadderReplay(BaseModel):
     lints: list[LintRow]  # every scored answer of the two models
     lints_after_rules: list[LintRow]  # answers on runs the rules abstained on
     rules: list[tuple[str, str, bool]]  # (case, rule or "abstain", passed)
+    # The cheap config's runs the cheap rung could keep (answered, no escalating lint), as
+    # (case, stated confidence, passed): what application/conformal.py calibrates on.
+    cheap_points: list[tuple[str, float, bool]] = []
 
 
 async def ladder_replay(
-    sweep_dir: Path, cheap: str, strong: str, states: dict[str, State] = STATES
+    sweep_dir: Path,
+    cheap: str,
+    strong: str,
+    states: dict[str, State] = STATES,
+    accept_at: float = 0.0,
 ) -> LadderReplay:
     """Replays a finished sweep as a ladder. Reads rows.jsonl and runs.sqlite read-only
     and writes nothing; the rules run in memory on the sweep's scenarios, each rule
@@ -1121,9 +1129,17 @@ async def ladder_replay(
             cost=row.grade.cost_usd,
             answered=row.grade.outcome is Outcome.ANSWERED,
             flags=flags(case.store, answer, calls, rule_answers[row.scenario_id]),
+            confidence=answer.confidence if answer else None,
         )
-    result = replay(cheap, strong, classes, rules, attempts[cheap], attempts[strong], spec.repeats)
+    result = replay(
+        cheap, strong, classes, rules, attempts[cheap], attempts[strong], spec.repeats, accept_at
+    )
     kept = {(s.case, s.rep) for s in result.steps}
+    cheap_points = [
+        (key[0], a.confidence or 0.0, a.passed)
+        for key, a in sorted(attempts[cheap].items())
+        if key in kept and not escalation(a)
+    ]
 
     def table(only_abstained: bool) -> list[LintRow]:
         out: list[LintRow] = []
@@ -1138,8 +1154,63 @@ async def ladder_replay(
         return out
 
     return LadderReplay(
-        replay=result, lints=table(False), lints_after_rules=table(True), rules=rule_table
+        replay=result, lints=table(False), lints_after_rules=table(True), rules=rule_table,
+        cheap_points=cheap_points,
+    )  # fmt: skip
+
+
+class ConformalRun(BaseModel):
+    calibrations: list[conformal.Calibration]
+    readings: list[conformal.Reading] = []  # on the evaluated sweep, when one is given
+    runs: int = 0  # ladder runs in the evaluated sweep
+    ladder: Replay | None = None  # the evaluated sweep's ladder as calibrated
+    as_set: Replay | None = None  # and as the code runs it today
+    top: float | None = None  # highest cheap confidence in calibration (deviation D1)
+    above_top: int = 0  # evaluated cheap answers above it
+    every_unflagged: conformal.Reading | None = None  # descriptive, no guarantee
+
+
+async def conformal_run(
+    calibrate_on: Path,
+    cheap: str,
+    strong: str,
+    alpha: float,
+    delta: float,
+    evaluate: Path | None = None,
+) -> ConformalRun:
+    """Calibrates the rules and the cheap model's confidence on one sweep (Learn then Test,
+    docs/conformal-prereg.md) and, optionally, reads the frozen result on another. Reads the
+    sweeps the way `ladder_replay` does; calls no model, writes nothing."""
+    dev = await ladder_replay(calibrate_on, cheap, strong, ALL_ANSWER)
+    cals = conformal.calibrate(dev.rules, dev.cheap_points, alpha, delta)
+    if evaluate is None:
+        return ConformalRun(calibrations=cals)
+    test = await ladder_replay(evaluate, cheap, strong, ALL_ANSWER)
+    by_case = {case: (rule, ok) for case, rule, ok in test.rules}
+    per_run = [(s.case, *by_case[s.case]) for s in test.replay.steps]  # a rule repeats per run
+    readings = [
+        conformal.read(c, conformal.rule_points(per_run, c.name))
+        if c.name != conformal.CHEAP
+        else conformal.read(c, test.cheap_points)
+        for c in cals
+    ]
+    # shortcut: the cheap threshold is calibrated on every case; if a rule is ever certified it
+    # must be recalibrated on the cases that rule leaves (docs/conformal-prereg.md). Unreachable
+    # today: nothing is certified.
+    calibrated = await ladder_replay(
+        evaluate, cheap, strong, conformal.states(cals), conformal.accept_at(cals)
     )
+    as_set = await ladder_replay(evaluate, cheap, strong, STATES)
+    top = max((s for _, s, _ in dev.cheap_points), default=None)
+    everything = conformal.Calibration(
+        name="every unflagged cheap answer", alpha=alpha, delta=delta, levels=[], threshold=0.0
+    )
+    return ConformalRun(
+        calibrations=cals, readings=readings, runs=len(test.replay.steps),
+        ladder=calibrated.replay, as_set=as_set.replay, top=top,
+        above_top=sum(top is not None and s > top for _, s, _ in test.cheap_points),
+        every_unflagged=conformal.read(everything, test.cheap_points),
+    )  # fmt: skip
 
 
 async def recorded_ladder_run(

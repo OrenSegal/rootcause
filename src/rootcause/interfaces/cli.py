@@ -42,6 +42,7 @@ from rootcause.composition import (
     canary_pass,
     compare,
     configure_tracing,
+    conformal_run,
     discover,
     external_case_ids,
     fetch_ci_case,
@@ -515,6 +516,43 @@ def ladder_cmd(
         records = [s.record() for s in result.replay.steps]
         out.write_text("".join(r.model_dump_json(exclude={"error"}) + "\n" for r in records))
         typer.echo(f"wrote {len(records)} runs to {out}")
+
+
+@app.command("calibrate")
+def calibrate_cmd(
+    sweep_dir: Annotated[Path, typer.Argument(help="The finished sweep to calibrate on (dev).")],
+    cheap: Annotated[str, typer.Option(help="Config answering what the rules leave.")],
+    strong: Annotated[str, typer.Option(help="Config for answers that are not certified.")],
+    alpha: Annotated[float, typer.Option(help="Certify precision at least 1 - alpha.")] = 0.05,
+    delta: Annotated[
+        float, typer.Option(help="With probability 1 - delta, over all five components.")
+    ] = 0.05,
+    evaluate: Annotated[
+        Path | None,
+        typer.Option(help="A sweep to read the frozen calibration on, and to replay."),
+    ] = None,
+) -> None:
+    """Certify which rules, and which cheap-model confidence, may answer with precision at
+    least 1 - alpha (Learn then Test, docs/conformal-prereg.md). Calls no model, writes
+    nothing; changes no state: it reports what the calibration would set."""
+    try:
+        run = asyncio.run(conformal_run(sweep_dir, cheap, strong, alpha, delta, evaluate))
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(f"### Calibration on {sweep_dir} (alpha {alpha}, delta {delta})\n")
+    typer.echo(calibration_markdown(run.calibrations))
+    if evaluate is not None and run.ladder and run.as_set:
+        typer.echo(f"### Read on {evaluate}, thresholds frozen\n")
+        typer.echo(reading_markdown(run.readings, run.runs, alpha))
+        if (e := run.every_unflagged) and e.precision is not None:
+            typer.echo(
+                f"Cheap answers above the highest calibration confidence ({run.top}): "
+                f"{run.above_top} of {e.answered} (deviation D1 bounds the error by this share)."
+                f"\nDescriptive, no guarantee: every unflagged cheap answer, {e.correct} of "
+                f"{e.answered} correct, {e.precision:.1%} ({e.low:.1%} to {e.high:.1%}).\n"
+            )
+        typer.echo("#### As calibrated\n\n" + run.ladder.markdown())
+        typer.echo("#### As the code runs today (triage.STATES)\n\n" + run.as_set.markdown())
 
 
 @app.command("ci-triage")

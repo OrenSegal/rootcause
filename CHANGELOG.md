@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `rootcause calibrate`: certifies, by Learn then Test, which rules and which cheap-model confidence may answer with precision at least 1 - alpha with probability 1 - delta, from committed sweep rows, and replays the ladder as calibrated. On the 51 dev cases nothing is certified at alpha 0.05 or 0.10, so as calibrated every case goes to the strong model; `triage.STATES` and the default ladder are unchanged ([docs/conformal.md](docs/conformal.md), registered in [docs/conformal-prereg.md](docs/conformal-prereg.md)).
+
 ## 0.5.0
 
 The first release meant for PyPI, as `rootcause-agent`. It is published once the GitHub release `v0.5.0` is; until then `uvx --from rootcause-agent` does not work. 0.4.0 and 0.3.0 were never published, so 0.5.0 carries their sections below too.
