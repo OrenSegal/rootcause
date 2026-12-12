@@ -1,0 +1,3 @@
+row_id,task_index,instruction,prediction,groundtruth,passed,failed,score
+1,task_3,q,"{""1"": {""root cause component"": ""Mysql02""}}",g,,,1.0
+0,task_7,q,"{""1"": {""root cause occurrence datetime"": ""2021-03-04 01:27:30"", ""root cause component"": ""Tomcat02"", ""root cause reason"": ""high CPU usage""}}",g,,,0.67

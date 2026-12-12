@@ -8,14 +8,15 @@ import asyncio
 import hashlib
 import json
 import os
+import random
 import subprocess
 import time
-from collections.abc import AsyncGenerator, Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Iterable, Mapping
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from functools import cache
+from functools import cache, partial
 from importlib import metadata
 from pathlib import Path
 from typing import Any, Literal
@@ -28,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 
-from rootcause.adapters import anthropic_provider, heuristic
+from rootcause.adapters import anthropic_provider, heuristic, rca_benchmarks
 from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters import rules as rules_engine
@@ -510,19 +511,90 @@ async def run_suite(
     mode: Mode = Mode.SINGLE,
     strict_service: bool = False,
 ) -> SuiteReport:
+    loaders = [(path.name, partial(load_case, path)) for path in discover(root)]
+    return await run_cases(
+        loaders,
+        make_provider,
+        events=events,
+        budget_usd=budget_usd,
+        mode=mode,
+        strict_service=strict_service,
+    )
+
+
+async def run_cases(
+    loaders: Iterable[tuple[str, Callable[[], Case]]],
+    make_provider: ProviderFactory,
+    *,
+    events: EventLog,
+    budget_usd: float,
+    mode: Mode = Mode.SINGLE,
+    strict_service: bool = False,
+    isolate: bool = False,
+) -> SuiteReport:
+    """One investigation per (case id, loader), each case loaded only when its turn comes:
+    an external benchmark case holds a window of real telemetry. With `isolate`, a case
+    that fails to load or run is graded as a harness error and the run goes on; the repo's
+    own suite leaves it off, so a broken scenario fails loudly."""
     grades: list[Grade] = []
     name = make_provider().name
-    for path in discover(root):
-        run = await investigate(
-            load_case(path),
-            make_provider(),
-            events=events,
-            budget_usd=budget_usd,
-            mode=mode,
-            strict_service=strict_service,
-        )
+    for case_id, load in loaders:
+        try:
+            run = await investigate(
+                load(),
+                make_provider(),
+                events=events,
+                budget_usd=budget_usd,
+                mode=mode,
+                strict_service=strict_service,
+            )
+        except Exception as e:
+            if not isolate:
+                raise
+            grades.append(crash_grade(case_id, name, mode.value, f"{type(e).__name__}: {e}"))
+            continue
         grades.append(run.grade)
     return SuiteReport(provider=name, mode=mode.value, grades=grades)
+
+
+# Re-exported: the CLI may not import adapters.
+rescore_openrca = rca_benchmarks.rescore_openrca
+
+
+class Benchmark(StrEnum):
+    """Public root-cause benchmarks with their own labels and scoring
+    (docs/external-rca-benchmarks.md)."""
+
+    OPENRCA = "openrca"
+    RCAEVAL = "rcaeval"
+
+
+def external_case_ids(
+    benchmark: Benchmark,
+    data: Path,
+    *,
+    cases: list[str] | None = None,
+    sample: int | None = None,
+    seed: int = 0,
+) -> tuple[list[str], dict[str, Callable[[], Case]]]:
+    """The case ids to run, in order, and a loader for each. `cases` names them; `sample`
+    draws that many from all ids (sorted first, so the draw depends only on the seed)."""
+    find = (
+        rca_benchmarks.openrca_cases
+        if benchmark is Benchmark.OPENRCA
+        else rca_benchmarks.rcaeval_cases
+    )
+    loaders = find(data)
+    if not loaders:
+        raise ValueError(f"no {benchmark.value} cases under {data}")
+    ids = sorted(loaders)
+    if cases:
+        if unknown := [c for c in cases if c not in loaders]:
+            raise ValueError(f"unknown case id(s): {', '.join(unknown)}")
+        ids = cases
+    if sample is not None:
+        ids = sorted(random.Random(seed).sample(ids, sample))
+    return ids, loaders
 
 
 async def compare(

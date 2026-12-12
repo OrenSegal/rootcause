@@ -1,0 +1,3 @@
+callType,startTime,elapsedTime,success,traceId,id,pid,cmdb_id,dsName,serviceName
+OSB,1586536510846,376.0,True,d9c4817164d5baee6924,77d1117164d5baee6925,None,os_021,,osb_001
+RemoteProcess,1586536510900,55.0,False,d9c4817164d5baee6924,8432217164d1c1442597,77d1117164d5baee6925,docker_006,,csf_005

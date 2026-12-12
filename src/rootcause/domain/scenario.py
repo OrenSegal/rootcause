@@ -68,8 +68,11 @@ class GroundTruth(BaseModel):
     required_tools: list[str] = []
     # "exact" grades the category, service and required evidence. "class" grades only
     # whether a change under test caused the failure and, if so, which deploy: see
-    # application/evals.py. The CI benchmark (benchmarks/ci) uses "class".
-    grading: Literal["exact", "class"] = "exact"
+    # application/evals.py. The CI benchmark (benchmarks/ci) uses "class". "openrca" and
+    # "rcaeval" apply those benchmarks' own published scoring (application/rca_benchmarks.py).
+    grading: Literal["exact", "class", "openrca", "rcaeval"] = "exact"
+    # OpenRCA's `scoring_points` text for the case, which its scorer reads.
+    scoring_points: str = ""
 
     def accepts(self, service: str, *, strict: bool = False) -> bool:
         return service == self.service or (not strict and service in self.accepted_services)
