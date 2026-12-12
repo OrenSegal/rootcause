@@ -1,0 +1,4 @@
+timestamp,rr,sr,cnt,mrt,tc
+1614787440,100.0,100.0,22,53.27,ServiceTest1
+1614791040,100.0,100.0,21,55.10,ServiceTest1
+1614792480,61.0,61.0,19,812.40,ServiceTest1

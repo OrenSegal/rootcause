@@ -1,0 +1,3 @@
+task_index,instruction,scoring_points
+task_2,"On April 11, 2020, between 00:30 and 01:00, the telecom database system had one failure. What was the reason?","The only predicted root cause reason is CPU fault
+"

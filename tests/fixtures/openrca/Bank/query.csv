@@ -1,0 +1,7 @@
+task_index,instruction,scoring_points
+task_7,"On March 4, 2021, between 01:00 and 01:30, the banking platform had one failure. Find the root cause occurrence datetime, component and reason.","The only root cause occurrence time is within 1 minutes (i.e., <=1min) of 2021-03-04 01:27:00
+The only predicted root cause component is Tomcat01
+The only predicted root cause reason is high CPU usage
+"
+task_3,"On March 4, 2021, between 02:00 and 02:30, the banking platform had one failure. Which component caused it?","The only predicted root cause component is Mysql02
+"

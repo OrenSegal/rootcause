@@ -1,0 +1,3 @@
+timestamp,cmdb_id,span_id,trace_id,duration,type,status_code,operation_name,parent_span
+1647782160361,frontend-0,a652d4d10e9478fc,9451fd8fdf746a80687451dae4c4e984,49877,rpc,0,hipstershop.CheckoutService/PlaceOrder,
+1647782160400,adservice2-0,b752d4d10e9478fd,9451fd8fdf746a80687451dae4c4e984,40001,rpc,2,hipstershop.AdService/GetAds,a652d4d10e9478fc

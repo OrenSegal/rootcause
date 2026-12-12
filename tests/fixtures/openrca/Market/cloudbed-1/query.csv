@@ -1,0 +1,4 @@
+task_index,instruction,scoring_points
+task_6,"On March 20, 2022, between 21:00 and 21:30, cloudbed-1 had one failure. Find its root cause component and reason.","The only predicted root cause component is adservice2-0
+The only predicted root cause reason is container memory load
+"

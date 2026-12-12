@@ -23,6 +23,16 @@ and an answer may cite a commit to say what it did not touch. Service, exact
 category and required tools are not checked; they are still recorded. The action
 and path checks still apply. The grade records the truth's class and both checks,
 so reports can split by class without the scenario files.
+
+External benchmark grade. `grading: openrca` or `grading: rcaeval` scores the answer with
+that benchmark's published rule (application/rca_benchmarks.py) and nothing else: the
+repo's own checks (tool calls, cited evidence) are still recorded but do not gate the
+pass, so the number is the one the benchmark would report. OpenRCA reads its JSON answer
+from the diagnosis summary; RCAEval reads the diagnosis service as a one-item ranking.
+`score` holds the case score (OpenRCA's partial score; 1 or 0 for RCAEval), and a case
+passes when it is 1.0. OpenRCA's evaluator and `rcaeval-agent evaluate` count every case
+(RCAEval's `main.py`, behind its paper's table, skips errored ones), so the report states
+the rate over all cases with harness errors as misses, beside the usual pass rate.
 """
 
 from collections import defaultdict
@@ -32,6 +42,7 @@ from typing import Literal
 from pydantic import BaseModel, computed_field
 
 from rootcause.application.agent import RunResult, TokenUsage
+from rootcause.application.rca_benchmarks import openrca_score, rcaeval_service_hit
 from rootcause.application.stats import cluster_bootstrap
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, TruthClass, category_class
@@ -64,6 +75,8 @@ class Grade(BaseModel):
     truth_class: TruthClass | None = None
     class_ok: bool = False
     commit_ok: bool = False
+    # Set only under an external benchmark grade: the benchmark's own case score.
+    score: float | None = None
 
     @computed_field
     @property
@@ -73,6 +86,8 @@ class Grade(BaseModel):
     @computed_field
     @property
     def passed(self) -> bool:
+        if self.score is not None:
+            return self.score == 1.0
         if self.truth_class is None:
             answer_ok = (
                 self.category_ok
@@ -94,8 +109,9 @@ class Grade(BaseModel):
     def passes(self, *, strict_service: bool = False) -> bool:
         """`passed`, optionally under the single-service grade, so sweeps graded
         with accepted alternatives can be read the old way. The class grade does not
-        check the service, so `strict_service` does not change it."""
-        exact_service = self.service_exact or self.truth_class is not None
+        check the service, and neither do the external benchmark grades, so
+        `strict_service` does not change them."""
+        exact_service = self.service_exact or self.truth_class is not None or self.score is not None
         return self.passed and (exact_service or not strict_service)
 
 
@@ -133,6 +149,11 @@ def grade(
     # A not_change answer may cite a commit: in the dev pilot, correct diagnoses cited the
     # head commit to say what it did not touch. The class carries the verdict there.
     commit_ok = evidence_hit if truth_class == "change" else True
+    score = None
+    if truth.grading == "openrca":
+        score = openrca_score(d.summary if d else "", truth.scoring_points)
+    elif truth.grading == "rcaeval":
+        score = float(bool(d and rcaeval_service_hit(d.service, truth.service)))
     return Grade(
         scenario_id=case.scenario.id,
         provider=provider,
@@ -160,6 +181,7 @@ def grade(
         truth_class=truth_class,
         class_ok=bool(d and truth_class and category_class(d.category) == truth_class),
         commit_ok=truth_class is not None and commit_ok,
+        score=score,
     )
 
 
@@ -213,6 +235,19 @@ def balanced_rate(rates: list[ClassRate]) -> float | None:
     return sum(r.pass_rate for r in rates) / 2 if len(rates) == 2 else None
 
 
+def benchmark_line(grades: list[Grade]) -> str:
+    """The external benchmarks' headline: every case counts and a harness error is a miss,
+    as OpenRCA's evaluator and `rcaeval-agent evaluate` do. The interval resamples cases."""
+    passes = [[g.passed] for g in grades]
+    lo, hi = cluster_bootstrap(passes)
+    correct = sum(g.passed for g in grades) / len(grades)
+    partial = sum(g.score or 0.0 for g in grades) / len(grades)
+    return (
+        f"Benchmark score over all {len(grades)} case(s), harness errors as misses: "
+        f"correct **{correct:.2%}** (95% CI {lo:.2%} to {hi:.2%}), mean score {partial:.2%}."
+    )
+
+
 class SuiteReport(BaseModel):
     provider: str
     mode: str
@@ -243,6 +278,8 @@ class SuiteReport(BaseModel):
             f"scored scenario(s){left_out}, total cost ${self.total_cost_usd:.4f}.",
             "",
         ]
+        if any(g.score is not None for g in self.grades):
+            lines += [benchmark_line(self.grades), ""]
         scored = [g for g in self.grades if g.status == "scored"]
         if rates := class_rates((g.scenario_id, g.truth_class, g.passed) for g in scored):
             lines += ["| class | cases | pass rate (95% CI) |", "|---|---|---|"]

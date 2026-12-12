@@ -1,0 +1,3 @@
+log_id,timestamp,cmdb_id,log_name,value
+8c7f5908ed126abdd0de6dbdd739715c,1614787201,Tomcat01,gc,"3748789.580: [GC (CMS Initial Mark) [1 CMS-initial-mark: 2462269K(3145728K)] 3160896K(4089472K), 0.1985754 secs] "
+9d1a6a19fe237bcee1ef7ecee840826d,1614792485,Tomcat01,catalina,"ERROR request timed out after 800 ms"
