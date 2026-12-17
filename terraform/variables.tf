@@ -45,9 +45,9 @@ variable "reserved_concurrency" {
 }
 
 variable "public_url" {
-  description = "true: anyone can open the page. false: callers must sign requests with SigV4 (AWS_IAM)."
+  description = "true: anyone can open the page, which needs alert_email. false: callers must sign requests with SigV4 (AWS_IAM)."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "log_retention_days" {
@@ -69,9 +69,9 @@ variable "per_day" {
 }
 
 variable "model_per_day" {
-  description = "Model answers per day. With model_budget_usd it bounds model spend. 0 turns the model off."
+  description = "Model answers per day. With model_budget_usd it bounds model spend. 0 turns the model off, which needs no model key and costs nothing beyond Lambda."
   type        = number
-  default     = 40
+  default     = 0
 }
 
 variable "model_budget_usd" {
@@ -81,9 +81,14 @@ variable "model_budget_usd" {
 }
 
 variable "alert_email" {
-  description = "Email for the monthly AWS budget warning. Empty creates no budget."
+  description = "Email for the monthly AWS budget warning. Empty creates no budget, which is refused for a public URL or a model-on deploy."
   type        = string
   default     = ""
+
+  validation {
+    condition     = var.alert_email != "" || (!var.public_url && var.model_per_day == 0)
+    error_message = "Set alert_email when public_url is true or model_per_day is above 0: a deploy that can spend money must have a budget alert."
+  }
 }
 
 variable "monthly_budget_usd" {

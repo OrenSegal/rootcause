@@ -20,8 +20,9 @@ class BudgetExceededError(Exception):
 
 @dataclass
 class Budget:
-    """Hard spending cap, checked before every model call. One budget can be shared
-    by an orchestrator and its workers, so the cap covers the whole investigation."""
+    """Spending cap, checked before every model call and charged after it, so one run can
+    overshoot `limit_usd` by at most one turn. One budget can be shared by an orchestrator
+    and its workers, so the cap covers the whole investigation."""
 
     limit_usd: float
     prices: Mapping[str, Price]

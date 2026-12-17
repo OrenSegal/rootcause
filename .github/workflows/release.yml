@@ -22,10 +22,12 @@ jobs:
           python-version: "3.14"
           version-file: ".tool-versions"
       - run: uv sync --locked --all-extras
+      - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run ty check
       - run: uv run lint-imports
       - run: uv run pytest -q
+      - run: uv run rootcause eval --min-pass-rate 0.05
 
   build:
     needs: test

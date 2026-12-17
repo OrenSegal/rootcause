@@ -30,6 +30,8 @@ tofu apply -var image_tag="$TAG" -var alert_email=you@example.com
 tofu output -raw function_url
 ```
 
+The default deploy is private (`public_url=false`: callers sign requests with SigV4) and runs without a model, so it needs no model key. To open the page to everyone or turn the model on, set `-var public_url=true` or `-var model_per_day=40` together with `-var alert_email=...`; the plan fails without the email.
+
 A new AWS account often has a concurrency quota of 10, and then rejects the reserved concurrency: add `-var reserved_concurrency=-1`. `tofu destroy` removes everything.
 
 ## What bounds the bill
@@ -38,7 +40,7 @@ A new AWS account often has a concurrency quota of 10, and then rejects the rese
 |---|---|---|
 | runs per address per hour | 10 | `per_ip_hour` |
 | runs per day | 300 | `per_day` |
-| model answers per day | 40 | `model_per_day` |
+| model answers per day | 0 (model off) | `model_per_day` |
 | spend per model answer | $0.05, plus at most one turn | `model_budget_usd` |
 | Lambda instances | 2 | `reserved_concurrency` |
 

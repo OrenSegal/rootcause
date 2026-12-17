@@ -88,12 +88,30 @@ jobs:
           docker run --rm -v "$PWD/terraform:/tf:ro" --entrypoint sh ghcr.io/opentofu/opentofu:1.13.10 -c \
             'cp -r /tf /work && cd /work && tofu fmt -check && tofu init -backend=false -input=false -lockfile=readonly && tofu validate'
 
+  # Known-vulnerable pins in uv.lock fail the build. --no-deps because the lock is already resolved.
+  audit:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          version-file: ".tool-versions"
+      - run: uv export --locked --all-extras --no-emit-project --format requirements-txt -o /tmp/req.txt
+      # orjson 3.13.0 (via langsmith, the langgraph extra) has four open advisories and no fixed
+      # release yet. rootcause never passes untrusted data to orjson. Drop these when one ships.
+      - run: |
+          uvx pip-audit --no-deps --disable-pip -r /tmp/req.txt \
+            --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+
   # One stable name for the main-branch ruleset to require (.github/rulesets/main.json).
   # This job passes only when every job above passed or was skipped.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [check, base-install, eval, image, terraform]
+    needs: [check, base-install, eval, image, terraform, audit]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed
