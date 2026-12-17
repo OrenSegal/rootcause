@@ -33,6 +33,7 @@ from rootcause.composition import (
     LIVE_SETS,
     Benchmark,
     EffortLevel,
+    Investigation,
     Mode,
     ProviderName,
     QueryKind,
@@ -66,6 +67,7 @@ from rootcause.composition import (
     read_results,
     replay_recorded,
     rescore_openrca,
+    resume_investigation,
     retrieval_eval,
     run_cases,
     run_suite,
@@ -186,6 +188,10 @@ def investigate_cmd(
             ask=ask,
         )
     )
+    _report(run, json_out)
+
+
+def _report(run: Investigation, json_out: bool) -> None:
     result, graded = run.result, run.grade
     if json_out:
         typer.echo(run.model_dump_json(indent=2))
@@ -201,6 +207,44 @@ def investigate_cmd(
             typer.echo(f"  action: {d.recommended_action}")
         typer.echo(f"  grade: {'pass' if graded.passed else 'fail'}")
     raise typer.Exit(EXIT_CODES[result.outcome])
+
+
+@app.command("resume")
+def resume_cmd(
+    run_id: Annotated[str, typer.Argument(help="Run id from `investigate` or the run log.")],
+    scenarios: Annotated[Path, typer.Option(help="Directory of scenarios.")] = Path("scenarios"),
+    provider: Provider = ProviderName.HEURISTIC,
+    model: Model = "claude-opus-5-5",
+    effort: Effort = EffortLevel.HIGH,
+    budget_usd: BudgetUsd = 1.0,
+    approve: Annotated[
+        bool | None, typer.Option("--approve/--deny", help="Override the scenario's operator.")
+    ] = None,
+    retrieval: RetrievalOpt = Retrieval.NONE,
+    runlog: EventsPath = DEFAULT_RUNLOG,
+    json_out: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
+) -> None:
+    """Finish a crashed single-agent run from its log. Tool calls whose results were logged
+    are not run again; a side-effecting call with no logged result is reported to the model as
+    outcome unknown. Pass the same --retrieval and --approve/--deny as the original run: the
+    log does not record them. Same exit codes as investigate."""
+    if not runlog.exists():
+        raise typer.BadParameter(f"no run log at {runlog}", param_hint="--runlog")
+    try:
+        run = asyncio.run(
+            resume_investigation(
+                open_events(runlog),
+                run_id,
+                scenarios,
+                provider_factory(provider, model, effort)(),
+                budget_usd=budget_usd,
+                approve=approve,
+                retrieval=retrieval,
+            )
+        )
+    except (KeyError, ValueError) as e:
+        raise typer.BadParameter(str(e)) from e
+    _report(run, json_out)
 
 
 DEMO = Path(__file__).resolve().parent.parent / "demo"

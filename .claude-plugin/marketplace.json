@@ -9,7 +9,7 @@
       "name": "rootcause",
       "source": "./",
       "description": "Incident and CI root-cause investigation over rootcause's telemetry MCP tools, run by Claude Code. Read-only.",
-      "version": "0.2.0",
+      "version": "0.5.0",
       "license": "MIT",
       "keywords": ["incident-response", "root-cause", "mcp", "ci"]
     }

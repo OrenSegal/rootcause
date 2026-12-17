@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `rootcause resume <run-id>`: finish a crashed single-agent run from its log. A call with an intent row and no result is reported to the model as outcome unknown, never repeated.
+- The MCP server's scenario lookup rejects `..`, which has the root as its parent and itself as its name, so `investigate_incident("..")` no longer loads scenarios from the directory above the root.
+- A Claude Code plugin manifest (`.claude-plugin/`), a `ci-ok` summary job with a main-branch ruleset file (`.github/rulesets/main.json`, inactive until applied), and `scripts/smoke_anthropic.py` for one live scenario through the native provider.
+
 - Read Vitest's `FAIL` file header as a failure line in the triage rules, so a JS spec path can name the commit (#75, `application/triage.py`).
 - Monitor panel widened to 111 repositories (this one plus 110) across six languages, active once `MONITOR_TOKEN` exists (#76, `docs/monitor-repos.txt`).
 - `rootcause openrca-rescore` and an adapter that runs and grades OpenRCA and RCAEval cases with each benchmark's own scoring, with the run pre-registered before any data was downloaded ([docs/external-rca-benchmarks.md](docs/external-rca-benchmarks.md), [docs/external-rca-prereg.md](docs/external-rca-prereg.md), #78). No model run on that data is committed.

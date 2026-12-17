@@ -195,3 +195,19 @@ def test_ci_triage_refuses_a_run_that_failed_before_any_job_started(tmp_path):
     assert out.exit_code == 1, out.output
     assert "failed before any job started" in out.output
     assert not isinstance(out.exception, IndexError)
+
+
+async def test_agent_server_does_not_investigate_the_directory_above_its_root(
+    scenario_dir, tmp_path
+):
+    """ ".." has itself as a name and the root as its parent, so a check on the spelling
+    alone lets it through; what counts is where the path lands."""
+    import shutil
+
+    outer = shutil.copytree(scenario_dir, tmp_path / "outer")  # a scenario directory...
+    root = outer / "served"  # ...that holds the directory the server was given
+    root.mkdir()
+    server = build_agent_server(root, HeuristicProvider, SqliteEventLog(), budget_usd=1.0)
+    async with Client(server) as client:
+        run = await client.call_tool("investigate_incident", {"scenario_id": ".."})
+    assert run.is_error

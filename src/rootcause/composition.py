@@ -258,7 +258,8 @@ def list_scenarios(root: Path) -> list[Scenario]:
 def find_case(root: Path, scenario_id: str) -> Case | None:
     path = root / scenario_id
     # The id can come from a calling agent: only a directory directly under the root counts.
-    if path.name != scenario_id or path.parent != root:
+    # ".." is spelled like a child of the root (its own name, the root as parent) and is not.
+    if scenario_id == ".." or path.name != scenario_id or path.parent != root:
         return None
     return load_case(path) if (path / SCENARIO_FILE).exists() else None
 
@@ -500,6 +501,45 @@ async def investigate(
         graded = graded.model_copy(
             update={"cost_usd": round(result.cost_usd + cost, 6), "usage": result.usage + usage}
         )
+    return Investigation(result=result, grade=graded)
+
+
+async def resume_investigation(
+    events: EventLog,
+    run_id: str,
+    scenarios: Path,
+    provider: Engine,
+    *,
+    budget_usd: float,
+    approve: bool | None = None,
+    retrieval: Retrieval = Retrieval.NONE,
+) -> Investigation:
+    """Finish a crashed single-agent run from its log. The log records neither the
+    retrieval setting nor the approval policy, so the caller passes them again; the
+    scenario and the agent come from the run's own row."""
+    info = events.run_info(run_id)
+    if info.agent != "investigator" or info.parent_run_id:
+        raise ValueError(f"run {run_id} is a {info.agent!r}; only single-agent runs resume here")
+    if isinstance(
+        provider,
+        LadderEngine | ClaudeCodeHarness | LangGraphEngine | RulesEngine | OpenAICompatEngine,
+    ):
+        raise ValueError(f"{provider.name} runs its own loop and has no event log to resume from")
+    case = find_case(scenarios, info.scenario_id)
+    if case is None:
+        raise ValueError(f"scenario {info.scenario_id!r} not found under {scenarios}")
+    allow = case.scenario.approval == "approve" if approve is None else approve
+    loop = _loop(provider, events, budget_usd, StaticApproval(allow))
+    spec = investigator_spec(retrieval=retrieval != Retrieval.NONE)
+    async with telemetry_tools(case.store, make_retriever(retrieval)) as tools:
+        result = await loop.resume(run_id, spec, list(tools))
+    graded = grade(
+        case,
+        result,
+        provider=provider.name,
+        mode=Mode.SINGLE.value,
+        tool_calls=count_tool_calls(events, run_id),
+    )
     return Investigation(result=result, grade=graded)
 
 
