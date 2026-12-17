@@ -23,4 +23,4 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked \
 USER nobody
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD ["python3", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
-CMD ["/app/.venv/bin/rootcause", "telemetry-http", "--scenarios", "/app/scenarios", "--port", "8000"]
+CMD ["/app/.venv/bin/rootcause", "telemetry-http", "--scenarios", "/app/scenarios", "--host", "0.0.0.0", "--port", "8000"]

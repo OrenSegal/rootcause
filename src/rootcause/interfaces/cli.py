@@ -718,7 +718,9 @@ def telemetry_mcp_cmd(
 @app.command("telemetry-http")
 def telemetry_http_cmd(
     scenarios: Annotated[Path, typer.Option(help="Directory of scenarios.")] = Path("scenarios"),
-    host: str = "0.0.0.0",
+    host: Annotated[
+        str, typer.Option(help="Bind address; 0.0.0.0 only behind a trusted proxy.")
+    ] = "127.0.0.1",
     port: int = 8000,
 ) -> None:
     """Serve every scenario's read-only telemetry tools over streamable HTTP, for a public
