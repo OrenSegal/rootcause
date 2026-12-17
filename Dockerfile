@@ -5,6 +5,7 @@
 #   docker build -t rootcause-telemetry .
 #   docker run --rm -p 8000:8000 rootcause-telemetry
 #   curl -s localhost:8000/healthz
+# Not pinned by digest; Dependabot (docker) bumps the tag.
 FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /bin/uv
 

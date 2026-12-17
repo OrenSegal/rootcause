@@ -11,9 +11,8 @@ variable "name" {
 }
 
 variable "image_tag" {
-  description = "Tag of the image pushed to the ECR repository. It must exist before the function is created."
+  description = "Tag of the image pushed to the ECR repository. It must exist before the function is created. The repository is IMMUTABLE, so use a unique tag (a git SHA), never latest."
   type        = string
-  default     = "latest"
 }
 
 variable "architecture" {

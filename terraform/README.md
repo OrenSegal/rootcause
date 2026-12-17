@@ -18,7 +18,7 @@ The function needs its image to exist, so the repository is applied first:
 ```bash
 cd terraform
 tofu init
-tofu apply -target=aws_ecr_repository.this
+tofu apply -target=aws_ecr_repository.this -var image_tag=bootstrap
 REPO=$(tofu output -raw ecr_repository_url)
 TAG=$(git rev-parse --short HEAD)
 cd ..

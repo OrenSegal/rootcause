@@ -9,6 +9,7 @@ ADD --checksum=sha256:b661012cb007e5bb27ddc95946c1a4280d266f93af0c99cae7623b7480
     https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_arm64.tar.gz /gh.tar.gz
 FROM gh-${TARGETARCH} AS gh
 
+# Not pinned by digest; Dependabot (docker) bumps the tag.
 FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13.1 /uv /bin/uv
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter

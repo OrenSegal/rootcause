@@ -37,10 +37,11 @@ on:
         required: false
         default: "5"
 
+# Least privilege: the workflow default is read-only; the job below asks for the two writes
+# it needs. Checkout does not persist the token, so the npm-installed CLI and the triage
+# steps never see a write credential; only the save and alert steps receive it explicitly.
 permissions:
-  contents: write # push the ledger branch
-  actions: read
-  issues: write # open or update the alert issue
+  contents: read
 
 concurrency:
   group: monitor
@@ -48,6 +49,10 @@ concurrency:
 
 jobs:
   monitor:
+    permissions:
+      contents: write # push the ledger branch (save step only)
+      actions: read
+      issues: write # open or update the alert issue (alert step only)
     # 111 repositories: a rules-only pass at one new break each took 82 minutes end to end
     # on 2026-12-11 (docs/live-scale.md). GitHub's ceiling for a hosted job is 360.
     timeout-minutes: 360
@@ -62,10 +67,12 @@ jobs:
       LADDER: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' && 'ladder:claude-haiku-5-5>claude-opus-5-5' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.14"
-          version: "0.13.1"
+          version-file: ".tool-versions"
           enable-cache: true
       - run: uv sync --locked
       # The ladder's model rungs run through Claude Code, as every benchmark model run did.
@@ -74,10 +81,13 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code@2.1.337
       - name: Read the ledger
         id: read
+        env:
+          GIT_TOKEN: ${{ github.token }}
         run: |
           mkdir -p monitor
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
           # A named ref, not FETCH_HEAD: the checkout's own fetch also sets FETCH_HEAD.
-          if git fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger; then
+          if git -c "http.extraheader=$auth" fetch --depth=1 origin monitor-ledger:refs/remotes/origin/monitor-ledger; then
             git show origin/monitor-ledger:ledger.jsonl > monitor/ledger.jsonl
           else
             : > monitor/ledger.jsonl
@@ -148,9 +158,12 @@ jobs:
           elif [ "$status" -ne 0 ]; then exit "$status"; fi
       - name: Save the ledger
         if: ${{ !cancelled() && steps.read.outcome == 'success' }}
+        env:
+          GIT_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
           dir="$RUNNER_TEMP/ledger"
           if git rev-parse --verify -q refs/remotes/origin/monitor-ledger >/dev/null; then
             git worktree add -B monitor-ledger "$dir" origin/monitor-ledger
@@ -161,7 +174,24 @@ jobs:
           cd "$dir"
           git add ledger.jsonl report.md index.html live.md
           git commit -qm "monitor: $(date -u +%Y-%m-%d)" || exit 0
-          git push origin monitor-ledger
+          # Retry: a transient push failure after a long pass must not lose the day's
+          # verdicts. A rejected push (the branch moved) is re-based onto the remote first.
+          for attempt in 1 2 3 4; do
+            if git -c "http.extraheader=$auth" push origin monitor-ledger; then exit 0; fi
+            echo "::warning::monitor: ledger push failed (attempt $attempt)"
+            sleep $((attempt * 15))
+            git -c "http.extraheader=$auth" pull --rebase origin monitor-ledger || git rebase --abort || true
+          done
+          echo "::error::monitor: ledger push failed after retries; ledger kept as an artifact"
+          exit 1
+      - name: Keep the ledger when the push failed
+        if: ${{ failure() && steps.read.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monitor-ledger-unsaved
+          path: monitor/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Raise the alert
         if: steps.report.outputs.alert == 'true'
         env:
