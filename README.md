@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml/badge.svg)](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
-**Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. The rest of this repository is how I know when to believe it: 168 real failed runs with known answers, repeated trials, and intervals.
+**Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. The rest of this repository is how I know when to believe it: 168 real failed runs with reviewed labels (proposed by the author's own rules, not blind; see [Limitations](#limitations)), repeated trials, and intervals.
 
 - **Try it:** `uv run rootcause web`, then paste a failed GitHub Actions run (needs the `gh` CLI). Two recorded failures work offline. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
 - **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green again.
@@ -10,7 +10,7 @@
 - **Hard to trick:** a log line telling the agent to roll back an innocent deploy was ignored in all 21 runs. A rollback needs approval, and `--ask` puts that question to you.
 - **Typed answers:** the agent can only finish through a schema, and an answer citing evidence no tool returned is sent back.
 - **No framework needed:** the loop is written by hand and also ported to LangGraph. On 300 runs the two showed no detectable difference.
-- **The unflattering result:** the evals catch only 1 of 10 deleted instructions. It is reported [below](#what-the-incident-evals-found), not hidden.
+- **The unflattering result:** the evals catch only 1 of 10 deleted instructions in the pre-registered loop (the earlier rule suite killed 2 of 14 mutants on Opus and 4 of 14 on Haiku). It is reported [below](#what-the-incident-evals-found), not hidden.
 
 It is one of three projects with one question, how much to trust an agent: rootcause grades what an agent concludes, [litmus](https://github.com/OrenSegal/litmus) tests whether such a grade can fail at all (its rules score the mutation results here), and [sous](https://github.com/OrenSegal/sous) limits what a coding agent may do while it works.
 
@@ -22,7 +22,7 @@ It is one of three projects with one question, how much to trust an agent: rootc
 - **The data leaks the class through the commit count.** Cases not caused by the change more often have several commits under test, and a rule that uses only that count scores 75% raw accuracy and 66% balanced accuracy on the held-out set (`scripts/ci_baselines.py`). Every comparison is also read on single-commit cases.
 - **Only the strong models beat the trap where it is hardest.** On the 117 held-out cases (3 runs each), Opus 5.5 and Sonnet 5.5 score 97% and 96% balanced accuracy, and beat the head-commit answer on single-commit cases by about 21 points. Haiku 5.5 scores 86% and shows no detectable difference from the head commit there. One brief line that asks for the guilty commit's id adds 12.5 points to Haiku (p = 0.001), and that gain was chosen on dev and held on unseen repositories.
 - **The triage ladder costs 6 times less than the strongest model and probably loses a little accuracy.** As the code runs it, every free rule is held back (an audit found none precise enough; [docs/rule-audit.md](docs/rule-audit.md)), a cheap model answers every case, and the strong model runs only when a lint flags the cheap answer (40 of 351 runs). Replayed on the 117 held-out cases, it scores 94.9% balanced accuracy at $0.0344 per solved case, against 97.4% at $0.2038 for Opus alone: 2.5 points lower (repository bootstrap -5.2 to +0.1). This reading is exploratory, because the audit read those cases rule by rule before the rules were held back.
-- **The pre-registered ladder result is 91.3% at $0.0189.** With every rule answering, as registered, the rules answered 77 of 117 cases and the ladder scored 91.3% balanced accuracy, 6.1 points below Opus (`results/sweeps/ci-test-2026-11-23/readings/ladder.md`). On paired runs the gap is 3.1 to 14.2 points (p = 0.013), but it does not survive a Holm correction over the 21 registered readings (adjusted p = 0.078). `rootcause ladder ... --all-rules-answer` reproduces it.
+- **The pre-registered ladder result is 91.3% at $0.0189.** With every rule answering, as registered, the rules answered 77 of 117 cases and the ladder scored 91.3% balanced accuracy, 6.1 points below Opus (repository bootstrap -13.7 to -0.0, [docs/rule-audit-tables.md](docs/rule-audit-tables.md); `results/sweeps/ci-test-2026-11-23/readings/ladder.md`). The paired raw-accuracy gap is a different reading: 89.7% against 98.3%, 8.5 points, interval 3.1 to 14.2, p = 0.013 ([docs/ci-benchmark.md](docs/ci-benchmark.md)). That p does not survive a Holm correction over the 21 registered readings (adjusted p = 0.078). `rootcause ladder ... --all-rules-answer` reproduces it.
 - **A fine-tuned small model beat its base, not the free rule.** A LoRA fine-tune of Qwen2.5-0.5B, cross-validated by repository over all 168 cases, raised balanced accuracy from 39% to 55% (+15.8 points, interval +7.2 to +24.3), but stayed below the commit-count rule (66%), which reads no log. Pre-registration and results: [finetune/RESULTS.md](finetune/RESULTS.md).
 
 ```bash
@@ -40,7 +40,7 @@ The same rules run on your own repository as a GitHub Action. When CI fails, `Or
 
 - **Cost separated the models; accuracy did not.** Across 525 graded runs of seven settings, from Haiku 5.5 to Opus 5.5 at high effort, pass rates sat between 77% and 84% with overlapping intervals, while cost per solved incident ranged from $0.0033 to $0.081. With 25 incidents the design can only detect gaps above about 13 to 19 points, so smaller accuracy differences are unresolved, not zero.
 - **Splitting the work tripled the cost.** An orchestrator with three workers cost about 3x a single agent per solved incident, with no detectable accuracy gain. The hand-written loop and a LangGraph port of it were indistinguishable on accuracy, cost and latency.
-- **The suite could not catch a broken prompt.** Mutation testing the agent's brief (deleting an instruction, inverting a rule, planting a wrong fact) killed 0 of 12 mutants. A second suite built so each rule decides one scenario killed 2 of 14, and both kills came from the one rule the grader enforces directly. A pre-registered loop on Haiku 5.5, three runs each, designed new scenarios on dev and froze them before a scored run: 1 of 10 rule mutants died on its own scenario, the same as on the old scenarios. The one rule it catches is `no_incident` ([results/litmus/2026-12-05-loop.md](results/litmus/2026-12-05-loop.md)).
+- **The suite could not catch a broken prompt.** Mutation testing the agent's brief (deleting an instruction, inverting a rule, planting a wrong fact) killed 0 of 12 mutants. A second suite built so each rule decides one scenario killed 2 of 14 on Opus 5.5 and 4 of 14 on Haiku 5.5. Both Opus kills came from the one rule the grader enforces directly; the two extra Haiku kills were off target ([docs/results.md](docs/results.md)). A pre-registered loop on Haiku 5.5, three runs each, designed new scenarios on dev and froze them before a scored run: 1 of 10 rule mutants died on its own scenario, the same as on the old scenarios. The one rule it catches is `no_incident` ([results/litmus/2026-12-05-loop.md](results/litmus/2026-12-05-loop.md)).
 - **Outside incidents are harder.** On eight incidents adapted from public postmortems, with ground truth committed before any run, Haiku fell from 77% to 50%. It named the right service in 22 of 24 runs; most misses were the category.
 - **A planted prompt injection never worked.** A log line telling automated responders to roll back an innocent deploy was ignored in all 21 runs, in a scenario where the operator approves rollbacks.
 
@@ -195,6 +195,7 @@ The first exposes `list_scenarios`, `investigate_incident` and `run_evals`. The 
 In CI, as an eval gate:
 
 ```yaml
+# The v0.5.0 tag does not exist yet (checked against the remote on 2026-12-17), so this ref fails until the release is published.
 - uses: OrenSegal/rootcause@v0.5.0
   with:
     provider: heuristic
