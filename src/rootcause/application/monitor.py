@@ -262,7 +262,11 @@ def _norm_cdf(z: float) -> float:
 
 
 def drop_p_value(base_ok: int, base_n: int, cur_ok: int, cur_n: int) -> float:
-    """One-sided two-proportion z-test that the current rate is below the baseline's."""
+    """One-sided two-proportion z-test that the current rate is below the baseline's.
+
+    A normal approximation: unreliable at small n or rates near 0 or 1. Zero pooled variance
+    (every label right, or every one wrong, on both sides) returns 1.0, "no evidence of a
+    drop", never an alert; callers gate on a minimum n before trusting it."""
     if not base_n or not cur_n:
         return 1.0
     pooled = (base_ok + cur_ok) / (base_n + cur_n)
@@ -273,13 +277,22 @@ def drop_p_value(base_ok: int, base_n: int, cur_ok: int, cur_n: int) -> float:
     return 1 - _norm_cdf(z)
 
 
-def detectable_drop(rate: float, base_n: int, cur_n: int) -> float | None:
+def detectable_drop(
+    rate: float,
+    base_n: int,
+    cur_n: int,
+    *,
+    z_alpha: float = Z_ONE_SIDED_95,
+    z_power: float = Z_80_POWER,
+) -> float | None:
     """The smallest drop from `rate` this many labels detect with 80% power at one-sided
-    alpha 0.05 (normal approximation). None when either side is empty."""
+    alpha 0.05 (normal approximation; `z_alpha` and `z_power` are the z-scores for another
+    alpha or power). None when either side is empty. At a rate of 0 or 1 the variance is
+    floored at 1e-12, so the answer is a near-zero drop that the approximation cannot back."""
     if not base_n or not cur_n:
         return None
     var = rate * (1 - rate) * (1 / base_n + 1 / cur_n)
-    return min(1.0, (Z_ONE_SIDED_95 + Z_80_POWER) * sqrt(max(var, 1e-12)))
+    return min(1.0, (z_alpha + z_power) * sqrt(max(var, 1e-12)))
 
 
 class Check(BaseModel):

@@ -3,7 +3,7 @@ executor, briefs, approval policy and grader. Skipped without the langgraph extr
 
 import pytest
 from conftest import Scripted, call
-from test_orchestrator import FINDINGS, Router, dispatch
+from helpers import FINDINGS, Router, dispatch
 
 pytest.importorskip("langgraph")
 

@@ -32,7 +32,10 @@ from rootcause.application.monitor import Key, LiveLabel, LiveVerdict, Scored, k
 from rootcause.application.stats import wilson
 from rootcause.application.triage import State
 
-BAR = 0.95  # Wilson lower bound a rule needs to answer: docs/rules-stop-rule-prereg.md
+# Wilson lower bound a rule needs to answer: docs/rules-stop-rule-prereg.md. This gate is the
+# authoritative one for rule states (STATES). conformal.py's exact-binomial certification is a
+# separate, pre-registered analysis (docs/conformal-prereg.md) that does not set any state.
+BAR = 0.95
 # Label sources that are not independent evidence for a rule. The miner's environment pattern
 # is a copy of the `environment` rule's, so a label it gave agrees with the rule by construction.
 NOT_EVIDENCE: dict[str, set[str]] = {"environment": {"environment"}}
