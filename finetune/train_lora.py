@@ -18,8 +18,13 @@ import argparse
 import hashlib
 import json
 import random
+import sys
 from importlib.metadata import version
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from common import BASE_REVISION, refuse_test_split, revision_note
 
 
 def load(path: Path) -> list[dict]:
@@ -58,8 +63,10 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=2)
     ap.add_argument("--grad-accum", type=int, default=8)
     ap.add_argument("--balance", action="store_true", help="Oversample the smaller class.")
+    ap.add_argument("--revision", default=BASE_REVISION, help="Hub commit of --base.")
     ap.add_argument("--seed", type=int, default=20261204)
     args = ap.parse_args()
+    refuse_test_split(args.data)
 
     # Heavy imports after argument parsing, so --help works without a GPU stack.
     from datasets import Dataset
@@ -92,6 +99,7 @@ def main() -> None:
         save_total_limit=2,
         logging_steps=10,
         report_to="none",
+        model_init_kwargs={"revision": args.revision} if args.revision else None,
         seed=args.seed,
     )
     peft_config = LoraConfig(
@@ -114,6 +122,7 @@ def main() -> None:
     trainer.processing_class.save_pretrained(str(adapter))
     run = {
         "base": args.base,
+        "base_revision": revision_note(args.revision),
         "settings": {k: str(v) for k, v in vars(args).items()},
         "train_rows": len(train_rows),
         "val_rows": len(val_rows),

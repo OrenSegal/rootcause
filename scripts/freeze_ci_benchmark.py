@@ -22,9 +22,13 @@ test; provenance (run.json.gz, commits.json, fix.json and the mined scenario.yam
 comment header) under benchmarks/ci/provenance/, which no telemetry tool reads; labels.csv
 and excluded.csv. The output depends only on the inputs, so a second run is identical.
 
-Usage: uv run python scripts/freeze_ci_benchmark.py
+Usage: uv run python scripts/freeze_ci_benchmark.py [--force]
+
+The committed freeze is sealed evidence: the script refuses to run when labels.csv or
+provenance/ already exists under benchmarks/ci/ unless --force is given.
 """
 
+import argparse
 import csv
 import gzip
 import json
@@ -195,7 +199,20 @@ def split(rows: list[dict[str, str]]) -> dict[str, str]:
     raise SystemExit("no split meets the class constraints")
 
 
-def main() -> None:
+def refuse_if_frozen(out: Path, force: bool) -> None:
+    """Exit unless the output holds no freeze yet (labels.csv, provenance/) or force is set."""
+    existing = [n for n in ("labels.csv", "provenance") if (out / n).exists()]
+    if existing and not force:
+        raise SystemExit(
+            f"{out} already holds a freeze ({', '.join(existing)}); it is sealed evidence. "
+            "Pass --force to delete and rewrite dev/, test/ and provenance/."
+        )
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--force", action="store_true", help="Overwrite an existing freeze.")
+    refuse_if_frozen(OUT, ap.parse_args(argv).force)
     verdicts = list(csv.DictReader(VERDICTS.open()))
     labelled = {r["case_id"] for r in verdicts if has_label(r)}
     excluded: list[tuple[str, str, str]] = []
