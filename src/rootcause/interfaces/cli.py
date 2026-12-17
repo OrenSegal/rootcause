@@ -12,6 +12,7 @@ from typing import Annotated
 import typer
 
 from rootcause.application.agent import RunResult
+from rootcause.application.conformal import calibration_markdown, reading_markdown
 from rootcause.application.diff import RunRecord, diff_markdown, restrict
 from rootcause.application.diff import compare as compare_results
 from rootcause.application.evals import comparison_markdown
@@ -718,7 +719,9 @@ def telemetry_mcp_cmd(
 @app.command("telemetry-http")
 def telemetry_http_cmd(
     scenarios: Annotated[Path, typer.Option(help="Directory of scenarios.")] = Path("scenarios"),
-    host: str = "0.0.0.0",
+    host: Annotated[
+        str, typer.Option(help="Bind address; 0.0.0.0 only behind a trusted proxy.")
+    ] = "127.0.0.1",
     port: int = 8000,
 ) -> None:
     """Serve every scenario's read-only telemetry tools over streamable HTTP, for a public

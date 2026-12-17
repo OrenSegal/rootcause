@@ -3,6 +3,10 @@
 Delivery semantics, stated plainly:
 - Read-only and idempotent tools are at-least-once: retried on failure, and
   re-run on resume if a crash left no result.
+- `idempotent` is the caller's declaration, not the tool server's: a tool wrongly marked
+  idempotent is re-run up to `max_attempts` times, so whoever builds the tool list (see
+  `adapters/mcp_tools.py`, which derives it from the caller's read-only list and ignores the
+  server's `idempotent_hint`) is the one trusted. The executor does not second-guess it.
 - Anything else is at-most-once: never retried, and an intent written before
   the call means a crash between call and result is reported to the model as
   "outcome unknown" instead of being run a second time.

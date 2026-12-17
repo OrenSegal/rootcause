@@ -736,6 +736,15 @@ class WebSettings:
         self.model_budget_usd = number("MODEL_BUDGET_USD", 0.05)
         self.model = env.get("ROOTCAUSE_MODEL", "claude-haiku-5-5")
         self.has_model_key = bool(env.get("ANTHROPIC_API_KEY"))
+        # The x-amzn-request-context header carries the caller's address only when the
+        # Lambda Web Adapter wrote it. Anywhere else a caller can send any value, so it is
+        # trusted only on Lambda, or when ROOTCAUSE_TRUST_REQUEST_CONTEXT=1 says so.
+        flag = env.get("ROOTCAUSE_TRUST_REQUEST_CONTEXT")
+        self.trust_request_context = (
+            flag.lower() in {"1", "true", "yes"}
+            if flag is not None
+            else bool(env.get("AWS_LAMBDA_FUNCTION_NAME"))
+        )
 
 
 def web_settings() -> WebSettings:
@@ -758,7 +767,7 @@ def web_fetch(repo: str, run_id: int, gh: GhCli | None = None) -> Case:
         raw = gh.fetch(repo, run_id)
     except subprocess.CalledProcessError as e:
         raise TriageRefused("GitHub did not return that run. Check the address.") from e
-    except (ValueError, OSError) as e:
+    except (ValueError, OSError, subprocess.TimeoutExpired) as e:
         raise TriageRefused("That run could not be read.") from e
     if raw.run.get("conclusion") != "failure":
         raise TriageRefused("That run did not fail, so there is nothing to explain.")

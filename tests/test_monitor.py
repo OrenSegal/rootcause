@@ -368,3 +368,36 @@ def test_rungs_are_not_seams():
     rules = verdict(1, 3, rung="rules", stamp=Stamp(rules_hash="r1", brief_hash="b1"))
     rows = [Scored(verdict=rules, label=None), stamped(2, 3, "haiku-a", True)]
     assert evaluate(rows, provider="rules", now=NOW).by_stamp == []
+
+
+def test_detectable_drop_takes_alpha_and_power_as_parameters():
+    default = detectable_drop(0.85, 60, 60)
+    assert default == detectable_drop(0.85, 60, 60, z_alpha=1.644854, z_power=0.841621)
+    stricter = detectable_drop(0.85, 60, 60, z_alpha=2.326348, z_power=1.281552)  # 0.01, 90%
+    assert default is not None and stricter is not None and stricter > default
+
+
+@pytest.mark.parametrize("rate", [0.0, 1.0])
+def test_detectable_drop_at_the_extremes_is_a_floored_near_zero_not_an_error(rate):
+    mde = detectable_drop(rate, 50, 50)
+    assert (
+        mde is not None and 0 < mde < 1e-5
+    )  # variance floor: the approximation has no power claim
+
+
+def test_detectable_drop_at_tiny_n_is_capped_at_one():
+    assert detectable_drop(0.5, 1, 1) == 1.0
+    assert detectable_drop(0.5, 1, 0) is None
+
+
+def test_drop_p_value_with_all_labels_right_or_all_wrong_is_no_evidence():
+    assert drop_p_value(60, 60, 60, 60) == 1.0  # pooled variance 0
+    assert drop_p_value(0, 60, 0, 60) == 1.0
+    assert drop_p_value(0, 0, 5, 10) == 1.0 and drop_p_value(5, 10, 0, 0) == 1.0
+
+
+def test_drop_p_value_at_small_n_and_a_perfect_baseline():
+    # 1 of 1 against 0 of 1: the largest possible drop, yet one label each carries little weight.
+    assert 0.05 < drop_p_value(1, 1, 0, 1) < 0.1  # not an alert at the 0.05 bar
+    # A perfect baseline and a clearly worse current rate with real n does alert.
+    assert drop_p_value(100, 100, 80, 100) < 0.001
