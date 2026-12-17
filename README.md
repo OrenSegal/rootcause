@@ -4,7 +4,7 @@
 
 **Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. It is graded on 168 real failed runs with reviewed labels (see [Limitations](#limitations)), with repeated trials and intervals, so you can see when to believe it.
 
-- **Try it, no key, no clone:** `uvx --from git+https://github.com/OrenSegal/rootcause rootcause demo` ([output below](#try-it)). Or `uv run rootcause web` and paste a failed GitHub Actions run (needs the `gh` CLI).
+- **Try it, no key, no clone:** `uvx --from rootcause-agent rootcause demo` ([output below](#try-it)). Or `uv run rootcause web` and paste a failed GitHub Actions run (needs the `gh` CLI).
 - **Headline result:** a ladder of free rules, then a small model, then a large one only when a check flags the answer scores 94.9% balanced accuracy at $0.034 per solved case, against 97.4% at $0.204 for the large model alone. Exploratory: the held-out runs were read to audit the rules. [Details](#did-the-change-break-the-build).
 - **The unflattering result:** the evals catch only 1 of 10 deleted instructions in the pre-registered loop. [Reported below](#what-the-incident-evals-found), not hidden.
 - **Built to be trusted:** typed answers (the agent can only finish through a schema, and cited evidence must exist), approval-gated rollbacks, a spend cap checked before every model call, and a planted prompt injection ignored in 21 of 21 runs. [What is and is not production-ready](docs/production.md).
@@ -54,7 +54,7 @@ One command. No API key, no clone and no network after the install. It needs [uv
 uvx --from git+https://github.com/OrenSegal/rootcause rootcause demo
 ```
 
-When `rootcause-agent` is on PyPI, `uvx --from rootcause-agent rootcause demo` does the same. On a Linux container with an empty uv cache, the git install plus the run took 9.7 seconds. The output:
+`rootcause-agent` 0.5.0 is on PyPI, so `uvx --from rootcause-agent rootcause demo` does the same. On a Linux container with an empty uv cache, the git install plus the run took 9.7 seconds. The output:
 
 ```text
 005-inventory-bad-deploy: an incident: errors after a deploy
