@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Read Vitest's `FAIL` file header as a failure line in the triage rules, so a JS spec path can name the commit (#75, `application/triage.py`).
+- Monitor panel widened to 111 repositories (this one plus 110) across six languages, active once `MONITOR_TOKEN` exists (#76, `docs/monitor-repos.txt`).
+- `rootcause openrca-rescore` and an adapter that runs and grades OpenRCA and RCAEval cases with each benchmark's own scoring, with the run pre-registered before any data was downloaded ([docs/external-rca-benchmarks.md](docs/external-rca-benchmarks.md), [docs/external-rca-prereg.md](docs/external-rca-prereg.md), #78). No model run on that data is committed.
 - `rootcause calibrate`: certifies, by Learn then Test, which rules and which cheap-model confidence may answer with precision at least 1 - alpha with probability 1 - delta, from committed sweep rows, and replays the ladder as calibrated. On the 51 dev cases nothing is certified at alpha 0.05 or 0.10, so as calibrated every case goes to the strong model; `triage.STATES` and the default ladder are unchanged ([docs/conformal.md](docs/conformal.md), registered in [docs/conformal-prereg.md](docs/conformal-prereg.md)).
 
 ## 0.5.0
@@ -20,7 +23,7 @@ The first release meant for PyPI, as `rootcause-agent`. It is published once the
 - Fixed: a failed job with no log, as when a self-hosted runner loses contact with GitHub, now gives its check-run annotations as error lines, so the environment rule can read them. A job named "... summary" that fails because another job failed counts as a gate. On 20 failed runs of a private iOS repository, the rules answered 2 instead of 1. No rules verdict changed on the 168 benchmark cases or the demo cases.
 - Fixed: one failed `gh` call ended a monitor pass and lost its unsaved verdicts and their spend. Rows are now written as they are made, and one unreadable repository no longer fails the monitor workflow.
 - Fixed: the native Anthropic provider asked Haiku 5.5 for a server-side fallback it does not have.
-- With a `MONITOR_TOKEN`, the monitor watches eight repositories by default. A pass takes the newest breaks first and bounds how many it reads. CI builds both images and validates the Terraform.
+- With a `MONITOR_TOKEN`, the monitor watches this repository plus the 110 listed in `docs/monitor-repos.txt` by default (the eight-repository starter panel was the default before #76). A pass takes the newest breaks first and bounds how many it reads. CI builds both images and validates the Terraform.
 
 ## 0.4.0
 

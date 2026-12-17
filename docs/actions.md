@@ -7,6 +7,8 @@ This repository ships three GitHub Actions. The root action, `OrenSegal/rootcaus
 
 Both install the tool from the action's own ref, not from your repository. The examples use `@v0.5.0`; you can pin the full commit sha of that tag instead.
 
+**The `v0.5.0` tag is not published yet** (the remote has `v0.4.0` and earlier only, checked 2026-12-17; steps in [release.md](release.md)). Until the release is cut, `@v0.5.0` fails to resolve; use a commit sha of `main`.
+
 ## Triage a failed CI run
 
 When your CI workflow fails, this action reads the failed run's jobs, log and commits, and writes a short verdict to the job summary: what failed, whether the change under test likely caused it and which commit, and the log lines behind it. The default `rules` provider is free, needs no API key and gives the same answer every time. When no rule fires, the verdict says "No rule fired; this needs a person or a model." and does not guess.
