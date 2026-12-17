@@ -1,6 +1,6 @@
 # Decisions
 
-Thirteen design decisions, each with the evidence that backs it. Decisions 7 to 13 were drafted on 2026-12-17 from the code and docs; every revisit condition marked **Proposed** is a suggestion for the owner to confirm, not a standing rule. Where the reasoning at the time was not written down, this says "not recorded" rather than reconstructing it.
+Thirteen design decisions, each with the evidence that backs it. Decisions 7 to 13 were drafted from the code and docs; every revisit condition marked **Proposed** is a suggestion for the owner to confirm, not a standing rule. Where the reasoning at the time was not written down, this says "not recorded" rather than reconstructing it.
 
 ## 1. A hand-written agent loop, not a framework
 
@@ -125,7 +125,7 @@ All **Proposed**; none was written down when the decision was made.
 
 **Consequences.** The bill is bounded by the counters for model spend (the figures are in `terraform/README.md`, which also says what they do not bound: AWS compute for refused requests, up to the concurrency limit). A visitor can make the page fetch any public run, which is by design.
 
-**Revisit.** Proposed: re-read this entry against `interfaces/web.py` before the first deploy (the quota order and how the caller's address is trusted were changing on 2026-12-17), and tighten the ceiling if any real traffic appears. [SECURITY.md](../SECURITY.md) lists the scope.
+**Revisit.** Proposed: re-read this entry against `interfaces/web.py` before the first deploy, and tighten the ceiling if any real traffic appears. [SECURITY.md](../SECURITY.md) lists the scope.
 
 ## 11. Dependency and pin policy
 
