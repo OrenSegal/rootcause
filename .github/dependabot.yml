@@ -4,3 +4,20 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # uv.lock and pyproject.toml. The uv_build<0.14 bound and the uv pin move together by hand.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /terraform
+    schedule:
+      interval: weekly
+  - package-ecosystem: terraform
+    directory: /terraform
+    schedule:
+      interval: weekly
