@@ -117,14 +117,19 @@ def render(v: WebVerdict) -> str:
     return "".join(parts)
 
 
-def _client(request: Request) -> str:
+def _client(request: Request, *, trust_request_context: bool) -> str:
     """The caller's address, hashed: it only keys the rate limit. The Lambda Web Adapter
-    sets the request context header itself, replacing anything the caller sent."""
+    sets the request context header itself, replacing anything the caller sent, so it is
+    read only when `trust_request_context` says the process is behind the adapter. Anywhere
+    else the header is caller-controlled and the socket peer is used."""
+    address = request.client.host if request.client else "unknown"
+    if not trust_request_context:
+        return hashlib.sha256(address.encode()).hexdigest()[:16]
     try:
         context = json.loads(request.headers["x-amzn-request-context"])
         address = str(context["http"]["sourceIp"])
     except KeyError, ValueError, TypeError:
-        address = request.client.host if request.client else "unknown"
+        pass
     return hashlib.sha256(address.encode()).hexdigest()[:16]
 
 
@@ -157,15 +162,19 @@ def web_app(settings: WebSettings) -> Starlette:
             return _page(_form(text) + "<p>That is not a GitHub Actions run address.</p>", 400)
         repo, run_id = parsed
         now = datetime.now(UTC)
-        hour_key = f"ip:{_client(request)}:{now:%Y%m%d%H}"
+        client = _client(request, trust_request_context=settings.trust_request_context)
+        # The per-address hour limit is charged first, so refused fetches stay bounded per
+        # caller. The shared daily cap is charged only after the run was fetched, so bad
+        # addresses cannot exhaust the day for everyone else.
+        hour_key = f"ip:{client}:{now:%Y%m%d%H}"
         if not settings.quota.take(hour_key, settings.per_ip_hour):
             return _page(_form(text) + "<p>Too many requests. Try again in an hour.</p>", 429)
-        if not settings.quota.take(f"all:{now:%Y%m%d}", settings.per_day):
-            return _page(_form(text) + "<p>The demo reached today's limit.</p>", 429)
         try:
             case = await asyncio.to_thread(web_fetch, repo, run_id)
         except TriageRefused as refused:
             return _page(_form(text) + f"<p>{html.escape(str(refused))}</p>", 422)
+        if not settings.quota.take(f"all:{now:%Y%m%d}", settings.per_day):
+            return _page(_form(text) + "<p>The demo reached today's limit.</p>", 429)
         verdict = await web_verdict(case, repo=repo, settings=settings, allow_model=True)
         return _page(_form(text) + render(verdict))
 

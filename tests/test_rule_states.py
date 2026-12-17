@@ -35,6 +35,21 @@ def case_for(rule: str) -> Case:
     return ci_case(f"ci-{rule}", store, truth)
 
 
+def test_the_shipped_states_are_the_committed_decision():
+    """docs/rules-stop-rule-prereg.md: every rule abstains until the gated loop's evidence flips
+    it. Tests that need a fixed state use the `rules_held` / `rules_answer` fixtures, so this is
+    the one place a real flip (a reviewed edit through the loop's gate) is meant to show up."""
+    assert STATES == dict.fromkeys(STATES, "abstains")
+
+
+def test_the_fixtures_move_states_only_for_the_test(rules_answer):
+    assert set(STATES.values()) == {"answers"}
+
+
+def test_states_are_restored_after_a_fixture_ran():
+    assert STATES == dict.fromkeys(STATES, "abstains")
+
+
 def test_the_states_name_every_rule_and_follow_the_stop_rule():
     assert set(STATES) == {r.__name__.lstrip("_") for r in RULES}
     # Set to abstain on 2026-12-09 from docs/rule-audit-tables.md; since then only the gated

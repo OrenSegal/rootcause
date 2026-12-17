@@ -85,8 +85,14 @@ class RawRun:
         (path / "commits.json").write_text(json.dumps(self.commits, indent=2))
 
 
+GH_TIMEOUT_SECONDS = 30
+
+
 def _gh(args: list[str]) -> str:
-    return subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout
+    """One gh call. The timeout keeps a hung gh from pinning a web worker thread."""
+    return subprocess.run(
+        ["gh", *args], capture_output=True, text=True, check=True, timeout=GH_TIMEOUT_SECONDS
+    ).stdout
 
 
 class GhCli:

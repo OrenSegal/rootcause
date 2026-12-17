@@ -2,7 +2,7 @@
 
 import pytest
 from conftest import Scripted, call
-from test_orchestrator import DIAGNOSIS, FINDINGS, Router, dispatch
+from helpers import DIAGNOSIS, FINDINGS, Router, dispatch
 from typer.testing import CliRunner
 
 from rootcause.adapters.sqlite_events import SqliteEventLog

@@ -26,6 +26,15 @@ def rules_answer(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def rules_held(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every triage rule abstains, as shipped on 2026-12-09, whatever `triage.STATES` says now."""
+    from rootcause.application.triage import STATES
+
+    for rule in STATES:
+        monkeypatch.setitem(STATES, rule, "abstains")
+
+
+@pytest.fixture
 def scenario_dir() -> Path:
     return SCENARIOS / "001-checkout-pool-config"
 

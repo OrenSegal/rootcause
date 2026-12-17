@@ -9,10 +9,15 @@ Serves the base model as "base" and each finished cross-validation adapter as "f
 
 import argparse
 import json
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from common import BASE_REVISION
 
 ROOT = Path(__file__).resolve().parent
 
@@ -21,6 +26,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--cv", type=Path, default=ROOT / "cv")
+    ap.add_argument("--revision", default=BASE_REVISION, help="Hub commit of --base.")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
 
@@ -28,8 +34,10 @@ def main() -> None:
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     torch.manual_seed(0)
-    tok = AutoTokenizer.from_pretrained(args.base)
-    model = AutoModelForCausalLM.from_pretrained(args.base, dtype=torch.float32)
+    tok = AutoTokenizer.from_pretrained(args.base, revision=args.revision)
+    model = AutoModelForCausalLM.from_pretrained(
+        args.base, revision=args.revision, dtype=torch.float32
+    )
     adapters = sorted(p for p in args.cv.glob("fold*/lora/adapter") if p.is_dir())
     names = ["base"]
     if adapters:

@@ -213,3 +213,62 @@ async def test_a_finished_run_cannot_be_resumed():
 
 def _run_ids(events: SqliteEventLog) -> list[str]:
     return [row[0] for row in events.db.execute("select run_id from runs order by run_id")]
+
+
+def _rewrite_usage(events: SqliteEventLog, usage: dict[str, Any]) -> None:
+    """Replace every logged usage payload, as an older (or newer) writer would have shaped it."""
+    import json
+
+    rows = events.db.execute("select run_id, seq, payload from events where kind = 'assistant'")
+    for run_id, seq, payload in rows.fetchall():
+        body = json.loads(payload)
+        body["usage"] = usage
+        events.db.execute(
+            "update events set payload = ? where run_id = ? and seq = ?",
+            (json.dumps(body), run_id, seq),
+        )
+    events.db.commit()
+
+
+async def _crashed_run() -> tuple[SqliteEventLog, str, CountingTool]:
+    events = SqliteEventLog()
+    tool = CountingTool("query_logs")
+    first = Scripted([{"content": [call("query_logs", {}, "a")]}, Crash()])
+    with pytest.raises(Crash):
+        await make_loop(first, events=events).run(spec(), "ALERT", [tool], scenario_id="s")
+    (run_id,) = _run_ids(events)
+    return events, run_id, tool
+
+
+@pytest.mark.parametrize(
+    "usage",
+    [
+        pytest.param({"input_tokens": 10, "output_tokens": 5}, id="before-cache-fields"),
+        pytest.param(
+            {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": None},
+            id="null-cache-field",
+        ),
+        pytest.param(
+            {"input_tokens": 10, "output_tokens": 5, "field_from_a_newer_sdk": {"x": 1}},
+            id="unknown-extra-field",
+        ),
+    ],
+)
+async def test_a_log_with_an_older_or_newer_usage_shape_still_resumes(usage):
+    events, run_id, tool = await _crashed_run()
+    _rewrite_usage(events, usage)
+    second = Scripted([{"content": [call("submit_diagnosis", DIAGNOSIS, "b")]}])
+    result = await make_loop(second, events=events).resume(run_id, spec(), [tool])
+    assert result.outcome is Outcome.ANSWERED
+
+
+async def test_a_usage_payload_missing_its_token_counts_fails_resume_loudly():
+    """Documented failure mode: BetaUsage requires input and output tokens, so a log whose
+    usage lost them cannot be replayed. Resume raises ValidationError rather than guessing."""
+    from pydantic import ValidationError
+
+    events, run_id, tool = await _crashed_run()
+    _rewrite_usage(events, {"cache_read_input_tokens": 3})
+    second = Scripted([{"content": [call("submit_diagnosis", DIAGNOSIS, "b")]}])
+    with pytest.raises(ValidationError):
+        await make_loop(second, events=events).resume(run_id, spec(), [tool])
