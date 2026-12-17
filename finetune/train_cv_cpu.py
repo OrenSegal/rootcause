@@ -11,11 +11,15 @@ Loss is on the answer tokens only.
 import argparse
 import hashlib
 import json
+import sys
 import time
 from importlib.metadata import version
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from common import BASE_REVISION, refuse_test_split, revision_note  # noqa: E402
 
 
 def main() -> None:
@@ -25,8 +29,10 @@ def main() -> None:
     ap.add_argument("--base", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--epochs", type=float, default=3)
     ap.add_argument("--max-steps", type=int, default=-1, help="For timing only.")
+    ap.add_argument("--revision", default=BASE_REVISION, help="Hub commit of --base.")
     ap.add_argument("--seed", type=int, default=20261204)
     args = ap.parse_args()
+    refuse_test_split(args.cv)
 
     from datasets import Dataset
     from peft import LoraConfig
@@ -54,6 +60,7 @@ def main() -> None:
         save_strategy="no",
         logging_steps=5,
         report_to="none",
+        model_init_kwargs={"revision": args.revision} if args.revision else None,
         seed=args.seed,
     )
     peft_config = LoraConfig(
@@ -70,6 +77,7 @@ def main() -> None:
     run = {
         "fold": args.fold,
         "base": args.base,
+        "base_revision": revision_note(args.revision),
         "train_rows": len(rows),
         "train_sha256": hashlib.sha256(data.read_bytes()).hexdigest(),
         "train_seconds": round(time.time() - started),

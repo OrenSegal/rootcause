@@ -4,6 +4,8 @@ This directory trains a LoRA adapter for `Qwen/Qwen2.5-1.5B-Instruct`. The adapt
 
 **Status: results in [RESULTS.md](RESULTS.md).** The study ran as leave-repository-out cross-validation of `Qwen2.5-0.5B-Instruct` on CPU (deviations D1 to D6 in [PREREGISTRATION.md](PREREGISTRATION.md)), not as the GPU plan below. Fine-tuning raised balanced accuracy from 39% to 55%. The tuned model does not beat blaming the head commit on single-commit cases. The procedure below is the original GPU plan, for a run with mined training data.
 
+Environment: `finetune/requirements.txt` is compiled for Python 3.12 (`uv pip compile --python-version 3.12`), while the project is >= 3.14 (`pyproject.toml`). The training stack (torch, trl, peft) is a separate environment from `uv sync`; use Python 3.12 for it. It could not be recompiled for 3.14 offline. The base model is not revision-pinned yet: set `BASE_REVISION` in `finetune/common.py` (see the note there). The GPU path (`train_lora.py`, `run_gpu.sh`) is the unrun original plan; the results rest on the CPU path.
+
 ## Pipeline
 
 ```mermaid
