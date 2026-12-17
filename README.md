@@ -2,17 +2,15 @@
 
 [![CI](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml/badge.svg)](https://github.com/OrenSegal/rootcause/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
-**Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. The rest of this repository is how I know when to believe it: 168 real failed runs with reviewed labels (proposed by the author's own rules, not blind; see [Limitations](#limitations)), repeated trials, and intervals.
+**Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. It is graded on 168 real failed runs with reviewed labels (see [Limitations](#limitations)), with repeated trials and intervals, so you can see when to believe it.
 
-- **Try it:** `uv run rootcause web`, then paste a failed GitHub Actions run (needs the `gh` CLI). Two recorded failures work offline. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
-- **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green again.
-- **Cheap where it can be:** free rules, then a small model, then a large one only when a check flags the answer. The rules are held back until they prove precise, so as the code runs today the ladder scores 94.9% balanced accuracy on held-out runs at $0.034 per solved case, against 97.4% at $0.204 for the large model alone. That reading is exploratory: the held-out runs were already read to audit the rules.
-- **Hard to trick:** a log line telling the agent to roll back an innocent deploy was ignored in all 21 runs. A rollback needs approval, and `--ask` puts that question to you.
-- **Typed answers:** the agent can only finish through a schema, and an answer citing evidence no tool returned is sent back.
-- **No framework needed:** the loop is written by hand and also ported to LangGraph. On 300 runs the two showed no detectable difference.
-- **The unflattering result:** the evals catch only 1 of 10 deleted instructions in the pre-registered loop (the earlier rule suite killed 2 of 14 mutants on Opus and 4 of 14 on Haiku). It is reported [below](#what-the-incident-evals-found), not hidden.
+- **Try it, no key, no clone:** `uvx --from git+https://github.com/OrenSegal/rootcause rootcause demo` ([output below](#try-it)). Or `uv run rootcause web` and paste a failed GitHub Actions run (needs the `gh` CLI).
+- **Headline result:** a ladder of free rules, then a small model, then a large one only when a check flags the answer scores 94.9% balanced accuracy at $0.034 per solved case, against 97.4% at $0.204 for the large model alone. Exploratory: the held-out runs were read to audit the rules. [Details](#did-the-change-break-the-build).
+- **The unflattering result:** the evals catch only 1 of 10 deleted instructions in the pre-registered loop. [Reported below](#what-the-incident-evals-found), not hidden.
+- **Built to be trusted:** typed answers (the agent can only finish through a schema, and cited evidence must exist), approval-gated rollbacks, a spend cap checked before every model call, and a planted prompt injection ignored in 21 of 21 runs. [What is and is not production-ready](docs/production.md).
+- **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
 
-It is one of three projects with one question, how much to trust an agent: rootcause grades what an agent concludes, [litmus](https://github.com/OrenSegal/litmus) tests whether such a grade can fail at all (its rules score the mutation results here), and [sous](https://github.com/OrenSegal/sous) limits what a coding agent may do while it works.
+Start with [docs/README.md](docs/README.md) for a map of the 30-odd documents. It is one of three projects with one question, how much to trust an agent: rootcause grades what an agent concludes, [litmus](https://github.com/OrenSegal/litmus) tests whether such a grade can fail at all, and [sous](https://github.com/OrenSegal/sous) limits what a coding agent may do while it works.
 
 ## Did the change break the build?
 
