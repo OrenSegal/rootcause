@@ -98,3 +98,33 @@ async def test_unknown_tool_is_an_error_result_not_an_exception():
     ex, _, run_id = executor(FakeTool())
     out = await ex.execute(run_id, 1, use("nope"))
     assert out.result["is_error"] is True and out.call is None
+
+
+async def test_a_tool_declared_idempotent_is_retried_so_the_declaration_is_the_contract():
+    """The executor trusts `idempotent` as given (see its module docstring): a side-effecting
+    tool declared idempotent runs max_attempts times. Trust is the tool builder's to get right."""
+    tool = FakeTool(read_only=False, idempotent=True, failures=5)
+    ex, _, run_id = executor(tool)
+    await ex.execute(run_id, 1, use())
+    assert tool.calls == FAST.max_attempts
+
+
+async def test_a_side_effecting_tool_whose_server_claims_idempotent_runs_once():
+    """The MCP adapter derives `idempotent` from the caller's read-only list and ignores the
+    server's hint, so a server that lies is still never retried."""
+    from rootcause.adapters.mcp_tools import McpTool
+
+    class Client:
+        calls = 0
+
+        async def call_tool(self, name, args):
+            Client.calls += 1
+            raise ConnectionError("flaky")
+
+    info: Any = type("Info", (), {"name": "rollback", "description": "", "input_schema": {}})()
+    client: Any = Client()
+    tool: Any = McpTool(client=client, info=info, read_only=False)
+    assert tool.idempotent is False
+    ex, _, run_id = executor(tool)
+    await ex.execute(run_id, 1, use("rollback"))
+    assert Client.calls == 1

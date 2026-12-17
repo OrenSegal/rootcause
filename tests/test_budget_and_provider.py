@@ -91,3 +91,23 @@ async def test_request_carries_thinking_effort_cache_and_fallbacks(model: str):
     assert "tool_choice" not in body  # forced tool choice is rejected by Opus 5.5
     assert body["tools"][0]["strict"] is True
     assert (FALLBACK_BETA in captured["headers"].get("anthropic-beta", "")) is not haiku
+
+
+def test_model_prices_have_one_owner_and_are_complete():
+    from rootcause.composition import PRICES as merged
+
+    for model, price in PRICES.items():
+        assert merged[model] == price  # composition merges, never restates
+        assert 0 < price.cache_read < price.input < price.output, model
+        assert price.cache_write >= price.input, model
+
+
+def test_model_prices_are_not_stale():
+    """Fails when the rates were last checked too long ago: re-check them against the
+    published price list, then move PRICES_AS_OF."""
+    from datetime import date
+
+    from rootcause.adapters.anthropic_provider import PRICES_AS_OF, PRICES_MAX_AGE_DAYS
+
+    age = (date.today() - PRICES_AS_OF).days
+    assert age <= PRICES_MAX_AGE_DAYS, f"prices checked {age} days ago ({PRICES_AS_OF})"

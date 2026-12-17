@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any, Literal, cast
 
 from anthropic import AsyncAnthropic, omit
@@ -13,7 +14,12 @@ from rootcause.application.budget import Price
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
-# USD per million tokens, Anthropic first-party rates (cached 2026-10-06).
+# The one owner of model prices (composition merges in the heuristic's zero rates; nothing else
+# restates a rate). USD per million tokens, Anthropic first-party rates, copied on PRICES_AS_OF.
+# tests/test_budget_and_provider.py fails once that date is over PRICES_MAX_AGE_DAYS old: re-check
+# the rates against the published price list, then move the date.
+PRICES_AS_OF = date(2026, 10, 6)
+PRICES_MAX_AGE_DAYS = 120
 PRICES: dict[str, Price] = {
     "claude-opus-5-5": Price(input=4.00, output=20.00, cache_read=0.20, cache_write=5.00),
     "claude-sonnet-5-5": Price(input=2.00, output=10.00, cache_read=0.20, cache_write=2.50),

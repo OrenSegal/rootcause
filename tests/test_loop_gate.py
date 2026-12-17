@@ -160,9 +160,8 @@ def test_a_flip_edits_one_states_line_of_triage_py():
         flip_states(source, {"no_such_rule": "answers"})
 
 
-async def test_the_monitor_records_the_first_rules_finding_on_every_verdict(tmp_path, monkeypatch):
+async def test_the_monitor_records_the_first_rules_finding_on_every_verdict(tmp_path, rules_held):
     """Held or answering, for the rules and for a model provider alike."""
-    monkeypatch.setitem(STATES, "one_commit_named", "abstains")
     path = tmp_path / "ledger.jsonl"
     gh = FakeGh(False, [])
     named = "\t".join(["test (macos-latest)", "install + doctor", "2026-10-02T06:14:40Z"])
@@ -276,8 +275,7 @@ def test_with_no_frozen_set_the_gate_reads_nothing(tmp_path: Path):
     assert not log.exists()
 
 
-def test_the_gate_log_records_every_look(tmp_path: Path, monkeypatch):
-    monkeypatch.setitem(STATES, "one_commit_named", "abstains")  # the baseline being promoted
+def test_the_gate_log_records_every_look(tmp_path: Path, rules_held):  # baseline being promoted
     breaks = _many(20, TEST, "one_commit_named", right=True, model_right=False)
     ledger = tmp_path / "ledger.jsonl"
     ledger_io.append(ledger, [v for vs, _ in breaks for v in vs])
