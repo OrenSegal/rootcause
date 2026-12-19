@@ -104,3 +104,12 @@
 {"kind":"canary","case_id":"ci-click-33887414469","provider":"rules","ran_at":"2026-12-18T12:48:34.104034Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
 {"kind":"canary","case_id":"ci-matplotlib-43908764069","provider":"rules","ran_at":"2026-12-18T12:48:34.104034Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
 {"kind":"canary","case_id":"ci-altair-35669720079","provider":"rules","ran_at":"2026-12-18T12:48:34.104034Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-pytest-xdist-42131392843","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-panel-43759376300","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-pipx-44661741143","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-click-33496785933","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-pytest-42785732184","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-sentry-python-44335660000","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"right","result":"right","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-click-33887414469","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-matplotlib-43908764069","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
+{"kind":"canary","case_id":"ci-altair-35669720079","provider":"rules","ran_at":"2026-12-19T12:11:11.667990Z","expected":"abstained","result":"abstained","rung":null,"deterministic":true,"cost_usd":0.0}
