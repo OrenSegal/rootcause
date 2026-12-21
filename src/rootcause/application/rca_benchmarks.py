@@ -5,7 +5,8 @@ OpenRCA: `openrca_score` is `evaluate()` from microsoft/OpenRCA main/evaluate.py
 line for line, quirks included (a prediction count that differs from the number of
 failures scores 0; a criterion counts only when every failure has it; times match
 within 60 seconds; the score is rounded to 2 places). A case is correct when its score
-is 1.0, which is the leaderboard's "correct" column; the mean score is "partial".
+is 1.0, which is the leaderboard's "correct" column; "partial" is the share of
+queries scoring strictly between 0 and 1 (checked on the RCA-Agent archive: 58 of 335).
 
 RCAEval: `rcaeval_service_hit` is the service-level AC@1 of phamquiluan/RCAEval
 (RCAEval/agent/predictions.py and RCAEval/benchmark/scoring.py): the prediction is

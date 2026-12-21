@@ -2,7 +2,7 @@
 own published scoring.
 
 The fixtures under tests/fixtures/{openrca,rcaeval} are hand-made, a few rows each, in
-the shapes upstream documents (no upstream data file was downloaded):
+the shapes upstream documents (no upstream data file is copied here):
 - openrca/*/query.csv: columns written by microsoft/OpenRCA main/generate.py
   (task_index, instruction, scoring_points; scoring-point lines from
   main/task_specification.json). record.csv: the timestamp, component, reason and
@@ -15,10 +15,12 @@ the shapes upstream documents (no upstream data file was downloaded):
 - rcaeval/RE2-OB/<service>_<fault>/<n>/: the layout RCAEval/benchmark/datasets.py reads
   (case_labels, metric_files). simple_metrics.csv is wide with a `time` column
   (main.py); logs.csv columns from the Hugging Face card and RCAEval/agent/toolkit.py;
-  traces.csv columns from toolkit.py's reader (the full upstream header is unverified).
+  traces.csv: the RE2-OB header and row shapes as downloaded from Zenodo 14590730
+  (2026-12-11): the entry service is `frontendservice` there, `frontend` in metrics.
 """
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -26,6 +28,9 @@ from typer.testing import CliRunner
 
 from rootcause.adapters.heuristic import HeuristicProvider
 from rootcause.adapters.rca_benchmarks import (
+    MAX_POINTS,
+    _roots_from_orphans,
+    _thin,
     load_openrca_case,
     load_rcaeval_case,
     openrca_cases,
@@ -36,13 +41,16 @@ from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog
 from rootcause.application.agent import RunResult
 from rootcause.application.diff import RunRecord
-from rootcause.application.evals import grade
+from rootcause.application.evals import SuiteReport, grade
 from rootcause.application.rca_benchmarks import openrca_score, rcaeval_service_hit
+from rootcause.application.stats import cluster_bootstrap
 from rootcause.composition import Benchmark, external_case_ids, investigate, run_cases
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, Category
+from rootcause.domain.telemetry import MetricPoint, Span
 from rootcause.interfaces.cli import app
 
+ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 OPENRCA = FIXTURES / "openrca"
 BANK = OPENRCA / "Bank"
@@ -191,6 +199,7 @@ def test_rcaeval_case_loads_and_hides_the_answer_bearing_path():
     assert [log.service for log in store.query_logs(level="error")] == ["checkoutservice"]
     root = store.search_traces("frontend")[0]
     assert root.duration_ms == 950.0 and root.status == "error"
+    assert root.service == "frontend"  # the trace file says frontendservice
     assert case.scenario.alert.service == "frontend"
     # Every case has a checkoutservice_cpu series; the directory name is what must not show.
     visible = [case.scenario.alert.render(), *store.evidence_ids()]
@@ -282,3 +291,91 @@ def test_cli_runs_a_benchmark_from_a_data_path(tmp_path: Path):
     listed = runner.invoke(app, ["eval-external", "openrca", str(OPENRCA), "--list",
                                  "--case", "openrca-telecom-000"])  # fmt: skip
     assert listed.exit_code == 0 and listed.output.split() == ["openrca-telecom-000"]
+
+
+def test_dense_metrics_are_thinned_to_a_bounded_series():
+    points = [
+        MetricPoint(ts=datetime(2024, 1, 16, tzinfo=UTC) + timedelta(seconds=i), value=i)
+        for i in range(1200)
+    ]  # RE2 samples once a second over the 20-minute window
+    thin = _thin(points)
+    assert len(thin) == MAX_POINTS
+    assert thin[0].ts == points[0].ts and thin[0].value == 4.5  # mean of 0..9
+
+
+def test_rescore_reports_partial_as_the_share_strictly_between_zero_and_one():
+    # Upstream's leaderboard: 58 of 335 archived RCA-Agent answers score in (0, 1) = 17.31%.
+    args = ["openrca-rescore", "-p", str(OPENRCA / "agent-Bank.csv"), "-q", str(BANK / "query.csv")]
+    out = CliRunner().invoke(app, args).output
+    assert "correct 1 (50.00%), partial 1 (50.00%), mean score 83.50%" in out
+
+
+def test_openrca_span_with_a_parent_outside_the_data_is_a_root():
+    # Bank (G4): the gateway span's parent_id is an id that is no span in the files.
+    spans = [
+        Span(
+            span_id="a",
+            trace_id="t",
+            parent_id="gw-outside@1",
+            service="x",
+            name="n",
+            start=datetime(2021, 3, 4, tzinfo=UTC),
+            duration_ms=1.0,
+            status="ok",
+        ),
+        Span(
+            span_id="b",
+            trace_id="t",
+            parent_id="a",
+            service="x",
+            name="n",
+            start=datetime(2021, 3, 4, tzinfo=UTC),
+            duration_ms=1.0,
+            status="ok",
+        ),
+    ]
+    assert [s.parent_id for s in _roots_from_orphans(spans)] == [None, "a"]
+
+
+def test_a_service_with_many_series_shares_a_point_budget():
+    # Bank (pilot): hundreds of series per service overran the context.
+    bank = load_openrca_case(BANK, 0).store
+    per_service: dict[str, int] = {}
+    for m in bank.metrics:
+        per_service[m.service] = per_service.get(m.service, 0) + len(m.points)
+    assert max(per_service.values()) <= 1500 + 12 * len(bank.metrics)
+    points = [
+        MetricPoint(ts=datetime(2021, 3, 4, tzinfo=UTC) + timedelta(seconds=i), value=i)
+        for i in range(600)
+    ]
+    assert len(_thin(points, 30)) == 30
+
+
+@pytest.mark.parametrize("arm", ["sonnet", "opus", "heuristic", "rules"])
+def test_the_re2tt_results_page_quotes_the_committed_rows(arm: str):
+    """docs/external-rca-results.md is written from results/external: a rate, interval, count
+    or cost there that the rows do not give fails here, as does a pass that is not AC@1."""
+    rows = ROOT / "results" / "external" / f"rcaeval-re2tt-{arm}"
+    grades = SuiteReport.model_validate_json(rows.with_suffix(".json").read_text()).grades
+    runs = [
+        RunRecord.model_validate_json(line)
+        for line in rows.with_suffix(".jsonl").read_text().splitlines()
+    ]
+    assert [(g.scenario_id, g.passed, g.cost_usd) for g in grades] == [
+        (r.case, r.passed, r.cost) for r in runs
+    ]
+    assert len({g.scenario_id for g in grades}) == 90
+    assert all(g.status == "scored" for g in grades)
+    assert all(g.passed == g.service_exact == (g.score == 1.0) for g in grades)
+
+    right = sum(g.passed for g in grades)
+    broke = sum(g.outcome is Outcome.BUDGET_EXCEEDED for g in grades)
+    cost = sum(g.cost_usd for g in grades)
+    lo, hi = cluster_bootstrap([[g.passed] for g in grades])
+    rate = f"{right / 90:.1%} ({lo:.1%} to {hi:.1%})"
+    solved = f"${cost / right:.2f}" if right else "n/a"
+    page = (ROOT / "docs" / "external-rca-results.md").read_text()
+    counts = f"{right} | {90 - right - broke} | {broke}"
+    assert f"| {rate} | {counts} | ${cost / 90:.2f} | {solved} |" in page
+    if arm == "sonnet":
+        assert hi < 0.66 and rate in (ROOT / "README.md").read_text()

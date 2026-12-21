@@ -1,0 +1,218 @@
+{
+  "provider": "claude-code-loop:claude-haiku-5-5:medium",
+  "mode": "single",
+  "grades": [
+    {
+      "scenario_id": "rcaeval-re2-ob-122a0425bf",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 12,
+      "cost_usd": 0.081588,
+      "wall_ms": 44931.4,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 7043,
+        "cache_read_tokens": 207679,
+        "cache_write_tokens": 379940
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "list_deploys",
+        "query_logs",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-32a6c2f0c4",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 6,
+      "tool_calls": 22,
+      "cost_usd": 0.20079,
+      "wall_ms": 66346.5,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 10634,
+        "cache_read_tokens": 19165,
+        "cache_write_tokens": 976400
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-3392e230ce",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 12,
+      "cost_usd": 0.040658,
+      "wall_ms": 38154.2,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 6095,
+        "cache_read_tokens": 44796,
+        "cache_write_tokens": 185808
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-56e226dcdd",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 10,
+      "cost_usd": 0.035446,
+      "wall_ms": 25245.9,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 4078,
+        "cache_read_tokens": 11597,
+        "cache_write_tokens": 166451
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "list_deploys",
+        "query_logs",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-c2e24f8e72",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 18,
+      "cost_usd": 0.125652,
+      "wall_ms": 50445.5,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 8124,
+        "cache_read_tokens": 47593,
+        "cache_write_tokens": 605563
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_metrics",
+        "query_logs",
+        "list_deploys",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    }
+  ],
+  "pass_rate": 0.8,
+  "errors": 0,
+  "total_cost_usd": 0.484134
+}

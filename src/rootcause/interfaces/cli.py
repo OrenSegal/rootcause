@@ -416,9 +416,11 @@ def openrca_rescore_cmd(
         raise typer.BadParameter("give one -q per -p")
     scores = [s for p, q in zip(predictions, queries, strict=True) for s in rescore_openrca(p, q)]
     correct = sum(s == 1.0 for s in scores)
+    partial = sum(0.0 < s < 1.0 for s in scores)
     typer.echo(
         f"{len(scores)} queries: correct {correct} ({correct / len(scores):.2%}), "
-        f"partial {sum(scores) / len(scores):.2%}"
+        f"partial {partial} ({partial / len(scores):.2%}), "
+        f"mean score {sum(scores) / len(scores):.2%}"
     )
 
 

@@ -12,7 +12,7 @@ Everything else is a research note, a pre-registration (committed before the run
 | Kind | Files |
 |---|---|
 | Pre-registrations | [conformal-prereg.md](conformal-prereg.md), [external-rca-prereg.md](external-rca-prereg.md), [monitor-live-prereg.md](monitor-live-prereg.md), [native-anthropic-prereg.md](native-anthropic-prereg.md), [rules-stop-rule-prereg.md](rules-stop-rule-prereg.md) |
-| Research notes | [conformal.md](conformal.md), [rule-audit.md](rule-audit.md), [rule-audit-tables.md](rule-audit-tables.md), [flaky-leads.md](flaky-leads.md), [related-work.md](related-work.md), [external-rca-benchmarks.md](external-rca-benchmarks.md), [ci-benchmark-scope.md](ci-benchmark-scope.md), [loop.md](loop.md) |
+| Research notes | [conformal.md](conformal.md), [rule-audit.md](rule-audit.md), [rule-audit-tables.md](rule-audit-tables.md), [flaky-leads.md](flaky-leads.md), [related-work.md](related-work.md), [external-rca-benchmarks.md](external-rca-benchmarks.md), [external-rca-results.md](external-rca-results.md), [ci-benchmark-scope.md](ci-benchmark-scope.md), [loop.md](loop.md) |
 | Live monitor | [monitor.md](monitor.md), [live-scale.md](live-scale.md), [live-sets.md](live-sets.md) |
 | Using it | [actions.md](actions.md), [examples/](examples/) |
 | Release | [release.md](release.md), [release-notes-0.5.0.md](release-notes-0.5.0.md) |

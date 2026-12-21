@@ -1,0 +1,3609 @@
+{
+  "provider": "heuristic",
+  "mode": "single",
+  "grades": [
+    {
+      "scenario_id": "rcaeval-re2-tt-004b2be4dd",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 305.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-0a7724955b",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 72.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-0dcf2fc818",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 87.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-1573e8cff3",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 83.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-17e0ef6fa1",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-1efb78c44a",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 60.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-20bf1e4e32",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 64.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-22f11cd0ba",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 66.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-247dd4796d",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 70.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-27f61a10a9",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 71.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-28d0fad878",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 74.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-2984f503b4",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-2b73a078cb",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-2be8489528",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 82.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-33db3f17ee",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 69.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-3483c6a001",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-35ad46cb0a",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 80.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-38482c7c6b",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 79.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-3bae23b52f",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 79.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-3d96b0d04f",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 74.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-3f68f32995",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-41df7a6d11",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 77.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-4263d67f3c",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 78.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-45351a4dd4",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 88.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-45aa1df055",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 51.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-46bafa5dd0",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 92.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-4dab1f7103",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 88.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-4e93f8909e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 79.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-4fafb85e32",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 149.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-529666f25e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 75.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-5db159d6cd",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 58.3,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-5e0671f1b6",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 71.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-613c870ac1",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 72.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-614607de00",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 61.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-63141eb9ef",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 70.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-644b559e1c",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 76.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-7060d8c97e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 89.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-760df71ae0",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 89.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-7d3adb8669",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 126.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-800bab0d76",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 129.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-80d74ff97c",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 126.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-845cb11442",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 88.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-85df892412",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 133.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-86045f9570",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 189.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-8da8635c59",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 111.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-9130f26331",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 74.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-915de5fbd0",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 103.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-918ad221e3",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 66.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-964ed8cf53",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 91.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-96f85f14fe",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 73.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-9d8010de79",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 57.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-a66d66702d",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 74.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-a6c19f58e4",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 85.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ac6c30c71e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 80.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ae84e043b5",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 60.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b1590508bd",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 115.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b1b6d3aae8",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 132.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b4fcba811b",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 63.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b5069d6dd4",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 78.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b7247b3e70",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 64.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b7fe692688",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 99.3,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-b9bd89f456",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 66.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-bbadf6ef05",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 127.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-bdea45d14e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 160.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-beebe6daf4",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 179.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-bf8fe8c80c",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 110.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c0a79ee85f",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 101.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c2dcf9b2fe",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 195.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c3a72b824e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 111.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c440df4a37",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 82.6,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c5090a852b",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 130.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-c8978bf750",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 75.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ca9b73018f",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 54.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-cebfa98013",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 35.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-d0478919b2",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 48.5,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-d39ff05abf",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 40.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-d6884ca5f9",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 60.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-d957254879",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 52.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-dbf99ef9df",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 85.0,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-dd841bff28",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 120.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-e1b3b2b9d7",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 95.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-e2d58dc30d",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 130.4,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-e33bef74f3",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 100.8,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-e45ee4391c",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 105.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ed7bba8374",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 90.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ef9c21792e",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 112.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-f4006c5310",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 45.2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-f462c1b710",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 60.1,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-f7072be629",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 42.9,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-tt-ff20b7c033",
+      "provider": "heuristic",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 3,
+      "cost_usd": 0.0,
+      "wall_ms": 45.7,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0
+      },
+      "models": [
+        "heuristic"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    }
+  ],
+  "pass_rate": 0.0,
+  "errors": 0,
+  "total_cost_usd": 0.0
+}

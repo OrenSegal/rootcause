@@ -1,6 +1,6 @@
 # External root-cause benchmarks: OpenRCA and RCAEval
 
-Two public benchmarks whose labels were written by other people, so the agent can be compared with published numbers. Checked on 2026-12-11. Each fact says **verified** (read from the named file or page that day) or **not verified**. No dataset file was downloaded.
+Two public benchmarks whose labels were written by other people, so the agent can be compared with published numbers. Checked on 2026-12-11. Each fact says **verified** (read from the named file or page that day) or **not verified**. No dataset file had been downloaded when this was written. Data was downloaded later that day for the pilots and runs, and deviations D3 and D5 in the [registration](external-rca-prereg.md#deviations) correct two facts below: RE2-OB has 91 cases, and the `record.csv` headers are now known. Results are in [external-rca-results.md](external-rca-results.md).
 
 ## OpenRCA
 
@@ -19,7 +19,7 @@ Two public benchmarks whose labels were written by other people, so the agent ca
 | Telemetry columns | Headers and one sample row per file, per system | Verified: `rca/baseline/rca_agent/prompt/basic_prompt_{Bank,Market,Telecom}.py` |
 | Time | All faults recorded in UTC+8. Metric timestamps in seconds (Bank, Market) or ms (Telecom); trace timestamps in ms | Verified: README FAQ and the prompt files. Span duration units: not documented |
 | Tasks | Seven task types: any non-empty mix of occurrence time, component and reason. Tasks 1 to 3 easy, 4 to 6 middle, 7 hard. The instruction is prose written by an LLM from a spec giving a 30-minute range and the number of failures | Verified: `main/task_specification.json`, `main/generate.py`, `main/prompt.py`, `main/evaluate.py` |
-| Scoring | `main/evaluate.py`: regex-reads a JSON-like answer, one entry per failure. Each asked-for field is a criterion: component and reason by exact string, time within 60 seconds. A different number of answers than failures scores 0. Failures are matched in the best order. Score = criteria met / criteria, rounded to 2 places. "Correct" = share of queries scoring 1.0; "partial" = mean score | Verified: `main/evaluate.py` |
+| Scoring | `main/evaluate.py`: regex-reads a JSON-like answer, one entry per failure. Each asked-for field is a criterion: component and reason by exact string, time within 60 seconds. A different number of answers than failures scores 0. Failures are matched in the best order. Score = criteria met / criteria, rounded to 2 places. "Correct" = share of queries scoring 1.0; "partial" = share of queries scoring strictly between 0 and 1 (not the mean score: the archive gives 17.31% only that way, verified 2026-12-11) | Verified: `main/evaluate.py` |
 | Agent rule | A submitted agent must not read `record.csv`; closed agents must describe their tools | Verified: README FAQ |
 | Baseline input | RCA-Agent got the system's schema and clarification text (`schema`) and the candidate components and reasons (`cand`), grouped by node, pod and service. The Balanced prompting baseline also got `cand` | Verified: `rca/baseline/rca_agent/controller.py`, `rca/run_sampling_balanced.py`, the three prompt files. The Oracle baseline's input: not verified |
 

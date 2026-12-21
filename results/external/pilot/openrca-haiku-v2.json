@@ -1,0 +1,292 @@
+{
+  "provider": "claude-code-loop:claude-haiku-5-5:medium",
+  "mode": "single",
+  "grades": [
+    {
+      "scenario_id": "openrca-bank-032",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 13,
+      "cost_usd": 0.120942,
+      "wall_ms": 50229.7,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 8374,
+        "cache_read_tokens": 11618,
+        "cache_write_tokens": 583189
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-bank-060",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 6,
+      "tool_calls": 23,
+      "cost_usd": 0.466448,
+      "wall_ms": 74582.5,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 9991,
+        "cache_read_tokens": 19208,
+        "cache_write_tokens": 2306294
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-bank-130",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 6,
+      "tool_calls": 24,
+      "cost_usd": 0.505512,
+      "wall_ms": 104570.4,
+      "usage": {
+        "input_tokens": 20,
+        "output_tokens": 17852,
+        "cache_read_tokens": 771268,
+        "cache_write_tokens": 2444356
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-1-058",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "no_answer",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": false,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 4,
+      "tool_calls": 7,
+      "cost_usd": 0.034812,
+      "wall_ms": 40645.4,
+      "usage": {
+        "input_tokens": 10,
+        "output_tokens": 6356,
+        "cache_read_tokens": 19340,
+        "cache_write_tokens": 157199
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-2-024",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 6,
+      "tool_calls": 21,
+      "cost_usd": 0.158097,
+      "wall_ms": 60325.4,
+      "usage": {
+        "input_tokens": 14,
+        "output_tokens": 10657,
+        "cache_read_tokens": 24246,
+        "cache_write_tokens": 762625
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "query_metrics",
+        "list_deploys",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-2-035",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 17,
+      "cost_usd": 0.124572,
+      "wall_ms": 54743.4,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 8241,
+        "cache_read_tokens": 21708,
+        "cache_write_tokens": 601164
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-telecom-049",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 22,
+      "cost_usd": 0.079293,
+      "wall_ms": 62505.8,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 8441,
+        "cache_read_tokens": 16803,
+        "cache_write_tokens": 374516
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "query_metrics",
+        "list_deploys"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    }
+  ],
+  "pass_rate": 0.0,
+  "errors": 0,
+  "total_cost_usd": 1.489676
+}

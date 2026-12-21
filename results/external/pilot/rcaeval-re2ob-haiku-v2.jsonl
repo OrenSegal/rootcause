@@ -1,0 +1,5 @@
+{"case":"rcaeval-re2-ob-122a0425bf","passed":true,"cost":0.081588,"error":false,"truth_class":null}
+{"case":"rcaeval-re2-ob-32a6c2f0c4","passed":false,"cost":0.20079,"error":false,"truth_class":null}
+{"case":"rcaeval-re2-ob-3392e230ce","passed":true,"cost":0.040658,"error":false,"truth_class":null}
+{"case":"rcaeval-re2-ob-56e226dcdd","passed":true,"cost":0.035446,"error":false,"truth_class":null}
+{"case":"rcaeval-re2-ob-c2e24f8e72","passed":true,"cost":0.125652,"error":false,"truth_class":null}

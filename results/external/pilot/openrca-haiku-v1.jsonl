@@ -1,0 +1,7 @@
+{"case":"openrca-bank-032","passed":false,"cost":0.118856,"error":false,"truth_class":null}
+{"case":"openrca-bank-060","passed":false,"cost":0.015188,"error":true,"truth_class":null}
+{"case":"openrca-bank-130","passed":false,"cost":0.005643,"error":true,"truth_class":null}
+{"case":"openrca-cloudbed-1-058","passed":false,"cost":0.037742,"error":false,"truth_class":null}
+{"case":"openrca-cloudbed-2-024","passed":false,"cost":0.229199,"error":false,"truth_class":null}
+{"case":"openrca-cloudbed-2-035","passed":false,"cost":0.290082,"error":false,"truth_class":null}
+{"case":"openrca-telecom-049","passed":false,"cost":0.148567,"error":false,"truth_class":null}
