@@ -20,7 +20,9 @@ flowchart LR
 
 ## 2. PyPI trusted publishing (one time)
 
-`release.yml` uses trusted publishing: the `publish` job has `id-token: write` and the environment `pypi`, and it stores no token. The project `rootcause-agent` does not exist on PyPI yet (checked on 2026-12-05: 404), so add a pending publisher.
+Done: `rootcause-agent` 0.5.0 was published this way on 2026-12-17. The steps stay here for a rebuild of the setup.
+
+`release.yml` uses trusted publishing: the `publish` job has `id-token: write` and the environment `pypi`, and it stores no token. Before the first release the project `rootcause-agent` did not exist on PyPI, so the first step was a pending publisher.
 
 Go to https://pypi.org/manage/account/publishing/ and, under "Add a new pending publisher", select GitHub. Type these values exactly:
 

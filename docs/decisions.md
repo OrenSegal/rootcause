@@ -143,9 +143,9 @@ All **Proposed**; none was written down when the decision was made.
 
 **Context.** The PyPI name `rootcause` belongs to another project.
 
-**Decision.** The distribution is `rootcause-agent`; the import package and command are `rootcause` (`[tool.uv.build-backend] module-name`). A GitHub release tagged `vX.Y.Z` triggers `release.yml`, which checks the tag against `pyproject.toml`'s version and publishes through PyPI trusted publishing from the `pypi` environment; no token is stored. Action refs in the docs pin that tag. As of 2026-12-17 the remote has tags up to `v0.4.0`, which was never published; `v0.5.0` and the PyPI project do not exist yet ([release.md](release.md)).
+**Decision.** The distribution is `rootcause-agent`; the import package and command are `rootcause` (`[tool.uv.build-backend] module-name`). A GitHub release tagged `vX.Y.Z` triggers `release.yml`, which checks the tag against `pyproject.toml`'s version and publishes through PyPI trusted publishing from the `pypi` environment; no token is stored. Action refs in the docs pin that tag. `v0.4.0` was tagged but never published; `v0.5.0`, on 2026-12-17, was the first release on PyPI ([release.md](release.md)).
 
-**Consequences.** A PyPI name and a published tag are effectively permanent, and docs advertise `@v0.5.0` before it resolves (README and `docs/actions.md` now say so).
+**Consequences.** A PyPI name and a published tag are effectively permanent.
 
 **Revisit.** Proposed: once 0.5.0 is out, change the docs only through a new release, not by moving the tag.
 
