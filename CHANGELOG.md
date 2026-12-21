@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `scripts/resample_gaps.py` prints the paired gaps `docs/results.md` draws across sweeps, and what a sign test with Holm correction over 21 pairs could have detected. Sentences there that read as equal accuracy now give the paired gap and the detectable gap, and the retrieval comparison states its size. No published pass rate, interval or cost changes.
 - `rootcause resume <run-id>`: finish a crashed single-agent run from its log. A call with an intent row and no result is reported to the model as outcome unknown, never repeated.
 - The MCP server's scenario lookup rejects `..`, which has the root as its parent and itself as its name, so `investigate_incident("..")` no longer loads scenarios from the directory above the root.
 - A Claude Code plugin manifest (`.claude-plugin/`), a `ci-ok` summary job with a main-branch ruleset file (`.github/rulesets/main.json`, inactive until applied), and `scripts/smoke_anthropic.py` for one live scenario through the native provider.
