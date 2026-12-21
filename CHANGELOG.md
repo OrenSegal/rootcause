@@ -13,7 +13,7 @@
 
 ## 0.5.0
 
-The first release meant for PyPI, as `rootcause-agent`. It is published once the GitHub release `v0.5.0` is; until then `uvx --from rootcause-agent` does not work. 0.4.0 and 0.3.0 were never published, so 0.5.0 carries their sections below too.
+The first release meant for PyPI, as `rootcause-agent`. Published on 2026-12-17. 0.4.0 and 0.3.0 were never published, so 0.5.0 carries their sections below too.
 
 - The free triage rules are held back: all four abstain, after the audit found none precise enough ([docs/rule-audit.md](docs/rule-audit.md)). At the `v0.4.0` tag they still answered.
 

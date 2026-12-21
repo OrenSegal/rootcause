@@ -193,7 +193,6 @@ The first exposes `list_scenarios`, `investigate_incident` and `run_evals`. The 
 In CI, as an eval gate:
 
 ```yaml
-# The v0.5.0 tag does not exist yet (checked against the remote on 2026-12-17), so this ref fails until the release is published.
 - uses: OrenSegal/rootcause@v0.5.0
   with:
     provider: heuristic
