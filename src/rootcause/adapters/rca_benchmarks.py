@@ -11,7 +11,7 @@ import csv
 import hashlib
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from functools import partial
@@ -107,9 +107,39 @@ def _metrics(paths: list[Path], window: Window, tz: tzinfo) -> list[MetricSeries
             for service, name, raw in pairs:
                 if (value := _float(raw)) is not None:
                     points[service, name].append(MetricPoint(ts=row["_ts"], value=value))
+    per_service = Counter(service for service, _ in points)
     return [
-        MetricSeries(id=f"metric:{s}:{n}", service=s, name=n, unit="", points=sorted(p, key=_at))
+        MetricSeries(
+            id=f"metric:{s}:{n}",
+            service=s,
+            name=n,
+            unit="",
+            points=_thin(
+                sorted(p, key=_at),
+                max(MIN_POINTS, min(MAX_POINTS, SERVICE_POINTS // per_service[s])),
+            ),
+        )
         for (s, n), p in sorted(points.items())
+    ]
+
+
+# RE2 metrics are one sample a second: unthinned, a few query_metrics calls overran the
+# model's context (pilot, 2026-12-11). Each bucket keeps the mean value at its first time.
+MAX_POINTS = 120
+# Bank has hundreds of series per service (pilot: 2 of 3 Bank Haiku runs overran the
+# context), so a service's series share SERVICE_POINTS points between them, at least
+# MIN_POINTS each. RCAEval services have a handful of series and keep MAX_POINTS.
+SERVICE_POINTS = 1500
+MIN_POINTS = 12
+
+
+def _thin(points: list[MetricPoint], cap: int = MAX_POINTS) -> list[MetricPoint]:
+    step = -(-len(points) // cap)
+    if step <= 1:
+        return points
+    return [
+        MetricPoint(ts=chunk[0].ts, value=sum(p.value for p in chunk) / len(chunk))
+        for chunk in (points[i : i + step] for i in range(0, len(points), step))
     ]
 
 
@@ -245,7 +275,8 @@ OPENRCA_ANSWER = (
     'order, keys in this order, with the fields the question asks for: {"1": {"root cause '
     'occurrence datetime": "YYYY-MM-DD HH:MM:SS", "root cause component": "<component>", '
     '"root cause reason": "<reason>"}}. Times are UTC+8. Use the component and reason '
-    "names exactly as listed."
+    "names exactly as listed. The summary must contain this JSON: an answer without it "
+    "scores 0."
 )
 
 
@@ -258,6 +289,17 @@ def _telemetry_files(system_dir: Path, window: Window, kind: str) -> list[Path]:
     last = window[1] - timedelta(seconds=1)
     days = sorted({f"{window[0]:%Y_%m_%d}", f"{last:%Y_%m_%d}"})
     return [p for d in days for p in sorted((system_dir / "telemetry" / d / kind).glob("*.csv"))]
+
+
+def _roots_from_orphans(spans: list[Span]) -> list[Span]:
+    """Bank's parent ids are never empty: a gateway span's parent is an id from outside the
+    data (G4, 2026-12-11), so `search_traces` found no root. A span whose parent is not
+    among the loaded spans counts as a root."""
+    known = {s.span_id for s in spans}
+    return [
+        s.model_copy(update={"parent_id": None}) if s.parent_id and s.parent_id not in known else s
+        for s in spans
+    ]
 
 
 def load_openrca_case(system_dir: Path, row: int) -> Case:
@@ -278,7 +320,9 @@ def load_openrca_case(system_dir: Path, row: int) -> Case:
     store = TelemetryStore(
         logs=_logs(_telemetry_files(system_dir, window, "log"), window, UTC8),
         metrics=_metrics(_telemetry_files(system_dir, window, "metric"), window, UTC8),
-        spans=_spans(_telemetry_files(system_dir, window, "trace"), window, UTC8, 1.0),
+        spans=_roots_from_orphans(
+            _spans(_telemetry_files(system_dir, window, "trace"), window, UTC8, 1.0)
+        ),
         deploys=[],
     )
     reasons, components = OPENRCA_CANDIDATES[openrca_family(system_dir)]
@@ -400,13 +444,16 @@ def load_rcaeval_case(case_dir: Path) -> Case:
     window = (injected - RCAEVAL_HALF_WINDOW, injected + RCAEVAL_HALF_WINDOW)
     optional = [case_dir / n for n in ("logs.csv", "traces.csv")]
     logs, traces = ([p] if p.exists() else [] for p in optional)
-    store = TelemetryStore(
-        logs=_logs(logs, window, UTC),
-        metrics=_metrics([_rcaeval_metrics_file(case_dir)], window, UTC),
-        spans=_spans(traces, window, UTC, 1 / 1000),
-        deploys=[],
-    )
-    candidates = sorted({m.service for m in store.metrics})
+    metrics = _metrics([_rcaeval_metrics_file(case_dir)], window, UTC)
+    candidates = sorted({m.service for m in metrics})
+    # RE2-OB traces name the entry service `frontendservice`; metrics and logs say `frontend`.
+    spans = [
+        s.model_copy(update={"service": s.service.removesuffix("service")})
+        if s.service not in candidates and s.service.removesuffix("service") in candidates
+        else s
+        for s in _spans(traces, window, UTC, 1 / 1000)
+    ]
+    store = TelemetryStore(logs=_logs(logs, window, UTC), metrics=metrics, spans=spans, deploys=[])
     summary = (
         f"A fault was injected into one service of the {system_name} system at "
         f"{injected:%Y-%m-%d %H:%M:%S} UTC (unix {inject}). Telemetry covers ten minutes "

@@ -1,0 +1,292 @@
+{
+  "provider": "claude-code-loop:claude-haiku-5-5:medium",
+  "mode": "single",
+  "grades": [
+    {
+      "scenario_id": "openrca-bank-032",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 4,
+      "tool_calls": 9,
+      "cost_usd": 0.118856,
+      "wall_ms": 48229.6,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 8655,
+        "cache_read_tokens": 52977,
+        "cache_write_tokens": 569988
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-bank-060",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "error",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": false,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 2,
+      "tool_calls": 15,
+      "cost_usd": 0.015188,
+      "wall_ms": 19083.1,
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 2532,
+        "cache_read_tokens": 9099,
+        "cache_write_tokens": 69152
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "model call failed: no structured reply: Prompt is too long · the request is ~1370068 tokens (limit 1000000) but this conversation is only ~562553 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "error",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-bank-130",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "error",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": false,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 2,
+      "tool_calls": 14,
+      "cost_usd": 0.005643,
+      "wall_ms": 16529.5,
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 2258,
+        "cache_read_tokens": 9118,
+        "cache_write_tokens": 22111
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics"
+      ],
+      "note": "model call failed: no structured reply: Prompt is too long · the request is ~1638859 tokens (limit 1000000) but this conversation is only ~673881 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "error",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-1-058",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": true,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 6,
+      "cost_usd": 0.037742,
+      "wall_ms": 26208.3,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 3699,
+        "cache_read_tokens": 16796,
+        "cache_write_tokens": 178620
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_metrics",
+        "query_logs",
+        "list_deploys"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-2-024",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 6,
+      "tool_calls": 11,
+      "cost_usd": 0.229199,
+      "wall_ms": 63672.3,
+      "usage": {
+        "input_tokens": 18,
+        "output_tokens": 11499,
+        "cache_read_tokens": 510098,
+        "cache_write_tokens": 1091732
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-cloudbed-2-035",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 17,
+      "cost_usd": 0.290082,
+      "wall_ms": 60993.9,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 9157,
+        "cache_read_tokens": 21686,
+        "cache_write_tokens": 1426429
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "openrca-telecom-049",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 7,
+      "tool_calls": 21,
+      "cost_usd": 0.148567,
+      "wall_ms": 54227.5,
+      "usage": {
+        "input_tokens": 16,
+        "output_tokens": 9421,
+        "cache_read_tokens": 21825,
+        "cache_write_tokens": 718182
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "search_traces",
+        "query_metrics"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    }
+  ],
+  "pass_rate": 0.0,
+  "errors": 2,
+  "total_cost_usd": 0.845277
+}

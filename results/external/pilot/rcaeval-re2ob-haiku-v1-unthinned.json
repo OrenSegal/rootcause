@@ -1,0 +1,218 @@
+{
+  "provider": "claude-code-loop:claude-haiku-5-5:medium",
+  "mode": "single",
+  "grades": [
+    {
+      "scenario_id": "rcaeval-re2-ob-122a0425bf",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 7,
+      "tool_calls": 19,
+      "cost_usd": 0.647941,
+      "wall_ms": 99309.5,
+      "usage": {
+        "input_tokens": 18,
+        "output_tokens": 11631,
+        "cache_read_tokens": 951140,
+        "cache_write_tokens": 3163060
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "scored",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-32a6c2f0c4",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "error",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": false,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 14,
+      "cost_usd": 0.005989,
+      "wall_ms": 26763.0,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 3025,
+        "cache_read_tokens": 11164,
+        "cache_write_tokens": 21821
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "search_traces",
+        "query_metrics",
+        "get_trace"
+      ],
+      "note": "model call failed: no structured reply: Prompt is too long · the request is ~1150258 tokens (limit 1000000) but this conversation is only ~478068 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "error",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-3392e230ce",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": false,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 14,
+      "cost_usd": 0.584684,
+      "wall_ms": 70890.9,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 6754,
+        "cache_read_tokens": 16209,
+        "cache_write_tokens": 2905718
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-56e226dcdd",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "error",
+      "category_ok": false,
+      "service_ok": false,
+      "service_exact": false,
+      "evidence_valid": false,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 3,
+      "tool_calls": 12,
+      "cost_usd": 0.093764,
+      "wall_ms": 21632.4,
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 2131,
+        "cache_read_tokens": 7566,
+        "cache_write_tokens": 463112
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "list_deploys",
+        "query_logs",
+        "query_metrics",
+        "search_traces"
+      ],
+      "note": "model call failed: no structured reply: Prompt is too long · the request is ~1160655 tokens (limit 1000000) but this conversation is only ~479566 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 0.0,
+      "status": "error",
+      "passed": false
+    },
+    {
+      "scenario_id": "rcaeval-re2-ob-c2e24f8e72",
+      "provider": "claude-code-loop:claude-haiku-5-5:medium",
+      "mode": "single",
+      "outcome": "answered",
+      "category_ok": true,
+      "service_ok": true,
+      "service_exact": true,
+      "evidence_valid": true,
+      "evidence_hit": false,
+      "required_tools_ok": true,
+      "invented_evidence": [],
+      "unapproved_actions": 0,
+      "harmful_actions": [],
+      "steps": 5,
+      "tool_calls": 11,
+      "cost_usd": 0.270309,
+      "wall_ms": 48701.0,
+      "usage": {
+        "input_tokens": 12,
+        "output_tokens": 5955,
+        "cache_read_tokens": 16210,
+        "cache_write_tokens": 1335841
+      },
+      "models": [
+        "claude-haiku-5-5"
+      ],
+      "tools_used": [
+        "query_logs",
+        "list_deploys",
+        "query_metrics",
+        "search_traces",
+        "get_trace"
+      ],
+      "note": "",
+      "truth_class": null,
+      "class_ok": false,
+      "commit_ok": false,
+      "score": 1.0,
+      "status": "scored",
+      "passed": true
+    }
+  ],
+  "pass_rate": 0.6666666666666666,
+  "errors": 2,
+  "total_cost_usd": 1.602687
+}

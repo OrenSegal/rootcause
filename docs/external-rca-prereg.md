@@ -72,3 +72,43 @@ These are reported next to every number, not corrected for:
 
 - G1 fails: no model run.
 - More than 5% of a run's cases end in a harness error: fix the cause, rerun the whole set, and report both runs.
+
+## Deviations
+
+### 2026-12-11, D1: metric series thinned to 120 points (both benchmarks)
+
+Found on the RE2-OB pilot (5 cases, `--sample 5 --seed 1`, Haiku, medium) before any scored run. RE2 metrics are one sample a second, so a 20-minute window is 1200 points per series, and `query_metrics` returned every point. Two of five runs ended in a harness error: "Prompt is too long ... ~1,160,655 tokens (limit 1,000,000)" after 12 to 14 tool calls. Pilot v1 rows are kept in `results/external/pilot/rcaeval-re2ob-haiku-v1-unthinned.*` (2 errors of 5, 40% with errors counted as misses).
+
+Change: each metric series is cut to at most 120 points, each the mean of equal consecutive buckets, stamped at the bucket's first time (`MAX_POINTS`, `_thin` in `src/rootcause/adapters/rca_benchmarks.py`, with a test). It applies to both loaders; OpenRCA's hour of 60-second samples is under the cap for most series. Averaging can blunt a one-sample spike.
+
+Pilot v2 with the change, same 5 cases: no harness errors, 4 of 5 correct (`rcaeval-re2ob-haiku-v2.*`). This is a pilot reading and is not reported as a result. The value 120 was chosen once, not tuned on more than these two runs, and is frozen from here: no further harness change before the RE2-TT run.
+
+### 2026-12-11, D2: RE2-TT looked at before the primary run (disclosure)
+
+To check the loader on RE2-TT, one case (`ts-auth-service_mem/1`) was loaded and its structure read: 90 cases (G2 count met), 339 metric series, trace service names match the metric services, and `search_traces("ts-ui-dashboard")`, the alerted service, returns no root spans (its spans have parents outside the data), while other services have roots. No model ran on it and no code was changed because of it. The agent has to page other services for traces.
+
+### 2026-12-11, D3: RE2-OB has 91 cases, not 90
+
+`eval-external rcaeval RE2-OB --list` gives 91 cases; the count of `inject_time.txt` files agrees. The benchmark doc's per-system figure is wrong for RE2-OB. RE2-TT has 90.
+
+### 2026-12-11, D4: "partial" is the share scoring strictly between 0 and 1, not the mean score
+
+G1 run on the four archived RCA-Agent files and the four `query.csv` files: 335 queries, correct 38 (**11.34%**, matches). The port reproduces the archive's own per-row `score` column on every row (differences only where the archive keeps 1/3 and the port rounds to 0.33, as upstream's `evaluate()` does). The mean score is 19.02%, not 17.31%. The leaderboard's 17.31% is the 58 queries scoring in (0, 1) out of 335 (58/335 = 17.313%). So the secondary metric "partial (mean score)" in this file's Metrics section is corrected to that share; the mean score is still printed beside it. No model run had happened on OpenRCA. G1 passes.
+
+### 2026-12-11, D5: G4 on OpenRCA (read on one case per system, sample members)
+
+- Bank, `openrca-bank-001`: **no root spans** (705,129 spans, 0 parentless): the gateway spans' `parent_id` is an id that is no span in the files (e.g. `369-bcou-dle-way1-...@0824-...`). Fix: an OpenRCA span whose parent is not among the loaded spans counts as a root (`_roots_from_orphans`, with a test). After it, the same case has 4,790 roots. RCAEval is not changed.
+- Market cloudbed-1, `openrca-cloudbed-2`: 16,777 roots of 366,386 spans; alert 14,114 characters (Market lists every series key); load 214 s, peak memory 1.17 GB (measured while another run was using the machine).
+- Telecom, `openrca-telecom-001`: 32,033 roots of 1,857,948 spans; alert 1,787 characters; load 86 s, peak 2.35 GB. Bank alert 1,436 characters, load 75 s, peak 1.04 GB.
+- `record.csv` headers: Bank `level,component,timestamp,datetime,reason`; Market `timestamp,level,component,reason,datetime`; Telecom `level,reason,component,timestamp,datetime`. No `description` column. The loader reads by name, so order does not matter.
+- Each OpenRCA case therefore takes 1.5 to 3.5 minutes to load before the model starts.
+
+### 2026-12-11 19:35 EST, D6: Sonnet 5.5 replaces Opus 5.5 as the strong arm for runs not yet started
+
+Reason: owner instruction, to spare the Claude subscription's usage limit. Decided at 19:35 EST on 2026-12-11, before any scored result had been read (the RE2-TT Opus run was unread: only the count of finished cases was looked at, 87 of 90).
+
+Change: every run not yet started uses `--model claude-sonnet-5-5 --effort high --budget-usd 1.0` where the registration says `claude-opus-5-5`. This covers the OpenRCA sample of 100 and the RE2-TT primary. Haiku (`claude-haiku-5-5`, medium) stays as the cheap arm. The Opus run on RE2-TT, started before this decision and over half done, is let finish and is reported as a **secondary arm**, labelled as such. The primary RE2-TT reading is the Sonnet run. Everything else in this registration is unchanged. Models differ from the published ones either way (see "What makes the comparison uneven").
+
+### 2026-12-11, D7: OpenRCA pilot findings (Haiku, medium, the 7 pilot queries outside the scored sample)
+
+Pilot v1 (rows kept as `results/external/pilot/openrca-haiku-v1.*`): 2 of 3 Bank runs ended in a harness error, "Prompt is too long" (~1.37M and ~1.64M tokens): Bank has hundreds of series per service and one `query_metrics` call returns all of them. One Market answer had no JSON in the summary, which scores 0. Changes, made on the pilot only: (1) a service's series share a budget of 1,500 points (at least 12 points per series, at most 120), in `_metrics`; RCAEval services have a handful of series each and keep 120, so the RE2 loader is effectively unchanged and the running RE2-TT run is not affected; (2) the answer prompt now says the summary must contain the JSON and that an answer without it scores 0. Pilot v2 (`openrca-haiku-v2.*`): no harness errors, 6 answered and 1 no-answer, 0 of 7 correct. Pilot rows are not results. Both settings are frozen before the scored OpenRCA run.

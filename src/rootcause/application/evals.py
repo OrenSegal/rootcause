@@ -241,10 +241,13 @@ def benchmark_line(grades: list[Grade]) -> str:
     passes = [[g.passed] for g in grades]
     lo, hi = cluster_bootstrap(passes)
     correct = sum(g.passed for g in grades) / len(grades)
-    partial = sum(g.score or 0.0 for g in grades) / len(grades)
+    mean = sum(g.score or 0.0 for g in grades) / len(grades)
+    # the leaderboard's "partial": the share scoring strictly between 0 and 1
+    partial = sum(0.0 < (g.score or 0.0) < 1.0 for g in grades) / len(grades)
     return (
         f"Benchmark score over all {len(grades)} case(s), harness errors as misses: "
-        f"correct **{correct:.2%}** (95% CI {lo:.2%} to {hi:.2%}), mean score {partial:.2%}."
+        f"correct **{correct:.2%}** (95% CI {lo:.2%} to {hi:.2%}), "
+        f"partial {partial:.2%}, mean score {mean:.2%}."
     )
 
 
