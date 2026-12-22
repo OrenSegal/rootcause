@@ -550,7 +550,7 @@ python-multipart==0.0.34
     # via
     #   fastapi
     #   mcp
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   accelerate
     #   datasets
