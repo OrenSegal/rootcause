@@ -101,10 +101,13 @@ jobs:
       - run: uv export --locked --all-extras --no-emit-project --format requirements-txt -o /tmp/req.txt
       # orjson 3.13.0 (via langsmith, the langgraph extra) has four open advisories and no fixed
       # release yet. rootcause never passes untrusted data to orjson. Drop these when one ships.
+      # pillow 13.0.0 (via fastembed) has one open advisory in ImageMath and no fixed release yet.
+      # Neither rootcause nor fastembed calls ImageMath. Drop this when one ships.
       - run: |
           uvx pip-audit --no-deps --disable-pip -r /tmp/req.txt \
             --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
-            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
+            --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940
 
   # One stable name for the main-branch ruleset to require (.github/rulesets/main.json).
   # This job passes only when every job above passed or was skipped.
