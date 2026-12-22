@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ci-triage --provider openai-compat` and the triage Action (`api-key`, `base-url`, `model`) give a model's verdict with your own key on any OpenAI-compatible API: the model's sentence and the log lines it cites, kept only when the prompt showed them. A missing URL or model is named before any request, a failed call shows its error in the verdict, and a no-key run that abstains says how to add a key. Not measured on hosted models (`docs/actions.md`).
 - `scripts/resample_gaps.py` prints the paired gaps `docs/results.md` draws across sweeps, and what a sign test with Holm correction over 21 pairs could have detected. Sentences there that read as equal accuracy now give the paired gap and the detectable gap, and the retrieval comparison states its size. No published pass rate, interval or cost changes.
 - `rootcause resume <run-id>`: finish a crashed single-agent run from its log. A call with an intent row and no result is reported to the model as outcome unknown, never repeated.
 - The MCP server's scenario lookup rejects `..`, which has the root as its parent and itself as its name, so `investigate_incident("..")` no longer loads scenarios from the directory above the root.

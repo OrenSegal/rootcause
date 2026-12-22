@@ -211,3 +211,84 @@ async def test_agent_server_does_not_investigate_the_directory_above_its_root(
     async with Client(server) as client:
         run = await client.call_tool("investigate_incident", {"scenario_id": ".."})
     assert run.is_error
+
+
+# --- ci-triage with a key for any OpenAI-compatible API -----------------------------------
+
+
+def _hosted(
+    tmp_path, monkeypatch, reply, *extra: str, base_url: str | None = "https://llm.test/v1"
+):
+    """ci-triage on the recorded 023 run through openai-compat, with the HTTP call faked.
+    `reply` is the model's text, or an exception the server raises."""
+    import io
+
+    from rootcause.adapters import openai_compat
+
+    seen: list = []
+
+    def urlopen(req, timeout):
+        seen.append(req)
+        if isinstance(reply, Exception):
+            raise reply
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": reply}}]}).encode())
+
+    monkeypatch.setattr(openai_compat.urllib.request, "urlopen", urlopen)
+    monkeypatch.setenv(openai_compat.API_KEY_ENV, "k-test")
+    if base_url:
+        monkeypatch.setenv(openai_compat.BASE_URL_ENV, base_url)
+    else:
+        monkeypatch.delenv(openai_compat.BASE_URL_ENV, raising=False)
+    comment = tmp_path / "comment.md"
+    out = runner.invoke(
+        app,
+        [
+            "ci-triage", "--raw", str(SCENARIOS / "023-sous-readme-table" / "raw"),
+            "--provider", "openai-compat", "--comment-md", str(comment),
+            "--runlog", str(tmp_path / "r.sqlite"), *extra,
+        ],
+    )  # fmt: skip
+    return out, comment.read_text() if comment.exists() else "", seen
+
+
+def test_ci_triage_with_any_api_cites_the_lines_the_model_chose(tmp_path, monkeypatch):
+    from rootcause.application.ci_prompt import shown_lines
+    from rootcause.composition import load_ci_raw
+
+    case = load_ci_raw(SCENARIOS / "023-sous-readme-table" / "raw")
+    line = shown_lines(case)[-1]
+    extra = {"lines": [line.id, "log-9999"], "why": "the linter download timed out"}
+    reply = json.dumps({"class": "not_change", "commit": None, **extra})
+    out, text, seen = _hosted(tmp_path, monkeypatch, reply, "--model", "any-model")
+    assert out.exit_code == 0, out.output
+    assert seen[0].full_url == "https://llm.test/v1/chat/completions"
+    assert seen[0].get_header("Authorization") == "Bearer k-test"
+    assert json.loads(seen[0].data)["model"] == "any-model"
+    assert "likely did not cause it. The linter download timed out." in text
+    # Only the cited line that exists is shown; the invented id is dropped.
+    assert text.count("\n", text.index("```text"), text.rindex("```")) == 2
+    assert line.message[:40].replace("`", "'") in text
+
+
+def test_ci_triage_with_any_api_says_what_to_set(tmp_path, monkeypatch):
+    out, _, seen = _hosted(tmp_path, monkeypatch, "{}", "--model", "m", base_url=None)
+    assert out.exit_code == 1 and not seen
+    assert "ROOTCAUSE_OPENAI_BASE_URL" in out.output and "ROOTCAUSE_OPENAI_API_KEY" in out.output
+    # The CLI's default model is a Claude id: never send it to someone else's endpoint.
+    out, _, seen = _hosted(tmp_path, monkeypatch, "{}")
+    assert out.exit_code == 1 and not seen and "--model" in out.output
+
+
+def test_ci_triage_with_any_api_shows_why_the_call_failed(tmp_path, monkeypatch):
+    import urllib.error
+    from email.message import Message
+
+    err = urllib.error.HTTPError("https://llm.test", 401, "Unauthorized", Message(), None)
+    out, text, _ = _hosted(tmp_path, monkeypatch, err, "--model", "m")
+    assert out.exit_code == 1
+    assert "401" in text and "k-test" not in text
+
+
+def test_ci_triage_without_a_key_says_how_to_add_one(tmp_path):
+    out, _ = _triage(SCENARIOS / "008-sous-shellcheck" / "raw", tmp_path)
+    assert out.exit_code == 2 and "--provider openai-compat" in out.output

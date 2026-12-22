@@ -6,6 +6,12 @@ no tools: the prompt is `application/ci_prompt.render`, the exact text the model
 fine-tuned on. Local inference has no list price, so cost is recorded as 0 and the wall
 time is kept instead.
 
+The same engine serves a person's own key on any hosted OpenAI-compatible API
+(`rootcause ci-triage --provider openai-compat`). There it also asks for the lines and a
+sentence (`EXPLAIN`).
+shortcut: cost stays 0 and --budget-usd is not applied for a hosted API; the bound is one
+request with a capped prompt and max_tokens. Record usage when a second request is added.
+
 Like the rules engine, it logs the store reads the prompt was built from as tool calls,
 so the grader sees a run that looked before it answered.
 """
@@ -22,7 +28,14 @@ from collections.abc import Callable
 from typing import Any
 
 from rootcause.application.agent import RunResult
-from rootcause.application.ci_prompt import SYSTEM, parse, render, to_diagnosis
+from rootcause.application.ci_prompt import (
+    JSON_OBJECT,
+    SYSTEM,
+    parse,
+    render,
+    shown_lines,
+    to_diagnosis,
+)
 from rootcause.application.executor import ToolCall
 from rootcause.application.ports import EventLog
 from rootcause.application.transcript import OUTCOME, START, TOOL_CALL
@@ -36,6 +49,54 @@ API_KEY_ENV = "ROOTCAUSE_OPENAI_API_KEY"
 MAX_TOKENS_ENV = "ROOTCAUSE_OPENAI_MAX_TOKENS"
 DEFAULT_BASE_URL = "http://localhost:8000/v1"
 TIMEOUT_S = 120.0
+MAX_CITED = 5
+MAX_WHY_CHARS = 300
+
+# Added to SYSTEM only for a person's own triage (`explain`). Evals and the fine-tune send
+# SYSTEM alone, the text those results were measured on.
+EXPLAIN = (
+    ' Add two more keys: "lines", up to five ids of the log lines that show the cause, '
+    'copied from the square brackets, and "why", one sentence.'
+)
+
+
+def setup_error(model_given: bool) -> str | None:
+    """Why a call to someone's hosted API cannot work yet, in words that say what to set."""
+    if not os.environ.get(BASE_URL_ENV):
+        return (
+            f"openai-compat needs {BASE_URL_ENV} (your provider's OpenAI-compatible URL, "
+            f"ending in /v1) and {API_KEY_ENV} (your key; leave unset for a local server)."
+        )
+    if not model_given:
+        return "openai-compat needs --model: the model's name as your provider lists it."
+    return None
+
+
+def explained(case: Case, answer: Diagnosis, reply: str) -> Diagnosis:
+    """The model's own sentence and the lines it cited, kept only when each id is a line the
+    prompt showed. Anything else leaves the answer as `to_diagnosis` built it."""
+    for match in JSON_OBJECT.finditer(reply):
+        try:
+            data = json.loads(match[0])
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(data, dict) or "class" not in data:
+            continue
+        shown = {x.id for x in shown_lines(case)}
+        raw = data.get("lines")
+        lines = (
+            [i for i in raw if isinstance(i, str) and i in shown] if isinstance(raw, list) else []
+        )
+        update: dict[str, Any] = {}
+        if lines:
+            commits = [e for e in answer.evidence if e not in shown]
+            update["evidence"] = [*commits, *dict.fromkeys(lines)][: MAX_CITED + len(commits)]
+        why = data.get("why")
+        if isinstance(why, str) and why.strip():
+            update["summary"] = " ".join(why.split())[:MAX_WHY_CHARS]
+        return answer.model_copy(update=update)
+    return answer
+
 
 # (url, body, headers) -> parsed JSON response. Swapped for a fake in tests.
 Transport = Callable[[str, dict[str, Any], dict[str, str]], dict[str, Any]]
@@ -88,13 +149,17 @@ class OpenAICompatEngine:
         api_key: str | None = None,
         transport: Transport = http_post,
         max_tokens: int | None = None,
+        explain: bool = False,
     ) -> None:
         self.model = model
         self.name = f"{AGENT}:{model}"
         self.base_url = (base_url or os.environ.get(BASE_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
         self.api_key = api_key if api_key is not None else os.environ.get(API_KEY_ENV, "")
         self.transport = transport
-        self.max_tokens = max_tokens or int(os.environ.get(MAX_TOKENS_ENV) or 64)
+        self.explain = explain
+        # A sentence and a reasoning model's scratch text do not fit in the classifier's 64.
+        default = 1024 if explain else 64
+        self.max_tokens = max_tokens or int(os.environ.get(MAX_TOKENS_ENV) or default)
 
     def _request(self, prompt: str) -> str:
         headers = {"Content-Type": "application/json"}
@@ -103,7 +168,7 @@ class OpenAICompatEngine:
         body = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": SYSTEM},
+                {"role": "system", "content": SYSTEM + EXPLAIN if self.explain else SYSTEM},
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0,
@@ -142,6 +207,8 @@ class OpenAICompatEngine:
             parsed = parse(strip_reasoning(reply))
             if parsed is not None:
                 answer = to_diagnosis(case, *parsed)
+                if answer is not None and self.explain:
+                    answer = explained(case, answer, strip_reasoning(reply))
             if answer is not None:
                 outcome = Outcome.ANSWERED
             else:

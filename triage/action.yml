@@ -16,14 +16,26 @@ inputs:
     description: owner/name of the repository the run belongs to.
     default: ${{ github.repository }}
   provider:
-    description: rules (no API key, deterministic, abstains when no rule fires) or anthropic.
+    description: >-
+      rules (no API key, deterministic, abstains when no rule fires), openai-compat (your
+      key on any OpenAI-compatible API; needs api-key, base-url and model) or anthropic.
     default: rules
   model:
-    description: Model id for the anthropic provider.
-    default: claude-opus-5-5
+    description: >-
+      Model id. Required for openai-compat, as your provider lists it; for anthropic the
+      default is claude-opus-5-5.
+    default: ""
   budget-usd:
-    description: Spending cap for one triage with the anthropic provider.
+    description: >-
+      Spending cap for one triage with the anthropic provider. openai-compat does not use
+      it: it sends one request with a capped prompt.
     default: "0.50"
+  api-key:
+    description: Key for openai-compat. Pass it from a secret.
+    required: false
+  base-url:
+    description: OpenAI-compatible URL for openai-compat, ending in /v1.
+    required: false
   anthropic-api-key:
     description: Required when provider is anthropic.
     required: false
@@ -56,6 +68,8 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        ROOTCAUSE_OPENAI_API_KEY: ${{ inputs.api-key }}
+        ROOTCAUSE_OPENAI_BASE_URL: ${{ inputs.base-url }}
         RUN_ID: ${{ inputs.run-id }}
         REPOSITORY: ${{ inputs.repository }}
         PROVIDER: ${{ inputs.provider }}
@@ -66,12 +80,14 @@ runs:
         echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
         # Inputs arrive through env so they stay data; the CLI validates their values.
         # The project is this action's own checkout, pinned to the ref the caller chose.
+        model=()
+        if [ -n "$MODEL" ]; then model=(--model "$MODEL"); fi
         status=0
         uv run --locked --project "$GITHUB_ACTION_PATH/.." rootcause ci-triage \
           --repo "$REPOSITORY" \
           --run "$RUN_ID" \
           --provider "$PROVIDER" \
-          --model "$MODEL" \
+          "${model[@]}" \
           --budget-usd "$BUDGET_USD" \
           --runlog "$RUNNER_TEMP/rootcause-triage.sqlite" \
           --comment-md "$verdict" || status=$?

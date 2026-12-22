@@ -62,6 +62,7 @@ from rootcause.composition import (
     monitor_pass,
     monitor_report,
     open_events,
+    openai_setup_error,
     plan_sweep,
     provider_factory,
     read_results,
@@ -134,7 +135,10 @@ Provider = Annotated[
     ProviderName,
     typer.Option(help="heuristic needs no API key; claude-code uses the Claude Code sign-in."),
 ]
-Model = Annotated[str, typer.Option(help="Model id for anthropic and claude-code.")]
+Model = Annotated[
+    str,
+    typer.Option(help="Model id for anthropic and claude-code; for openai-compat, required."),
+]
 Effort = Annotated[
     EffortLevel, typer.Option(help="Reasoning effort for anthropic and claude-code.")
 ]
@@ -602,8 +606,17 @@ def calibrate_cmd(
         typer.echo("#### As the code runs today (triage.STATES)\n\n" + run.as_set.markdown())
 
 
+NO_KEY = {ProviderName.RULES, ProviderName.HEURISTIC}
+ADD_A_MODEL = (
+    "For a model's verdict with your own key, on any OpenAI-compatible API: set "
+    "ROOTCAUSE_OPENAI_BASE_URL and ROOTCAUSE_OPENAI_API_KEY, then add "
+    "--provider openai-compat --model NAME."
+)
+
+
 @app.command("ci-triage")
 def ci_triage_cmd(
+    ctx: typer.Context,
     repo: Annotated[str | None, typer.Option(help="owner/name, with --run.")] = None,
     run: Annotated[int | None, typer.Option(help="GitHub Actions run id.")] = None,
     raw: Annotated[Path | None, typer.Option(help="A recorded raw/ directory, offline.")] = None,
@@ -629,7 +642,15 @@ def ci_triage_cmd(
     except ValueError as e:
         typer.echo(f"Cannot triage this run: {e}", err=True)
         raise typer.Exit(1) from e
-    llm = provider_factory(provider, model, effort)()
+    if provider is ProviderName.OPENAI_COMPAT:
+        # The default model is a Claude id; it must not go to someone else's endpoint.
+        # By name: typer vendors click, so click's own enum is a different class.
+        source = ctx.get_parameter_source("model")
+        given = source is not None and source.name != "DEFAULT"
+        if problem := openai_setup_error(given):
+            typer.echo(problem, err=True)
+            raise typer.Exit(1)
+    llm = provider_factory(provider, model, effort, explain=True)()
     result = asyncio.run(
         triage_ci(case, llm, events=open_events(runlog), budget_usd=budget_usd, mode=mode)
     )
@@ -639,6 +660,8 @@ def ci_triage_cmd(
     typer.echo(body)
     if comment_md:
         comment_md.write_text(body)
+    if result.answer is None and provider in NO_KEY:
+        typer.echo(ADD_A_MODEL, err=True)
     raise typer.Exit(EXIT_CODES[result.outcome])
 
 
@@ -690,6 +713,10 @@ def ci_comment(
     lines = [CI_HEADING, ""]
     if d is None:
         why = NO_RULE_FIRED if provider == "rules" else f"No diagnosis ({outcome})."
+        if provider != "rules" and note and not held:
+            # A wrong key or URL, or a reply that could not be used, must show in the job
+            # summary, not only in a run log.
+            why += f" {_plain(note)[:MAX_LINE_CHARS]}"
         if held:
             why = RULE_HELD.format(rule=held)
         lines.append(f"{_what_failed(case)} {why}")
