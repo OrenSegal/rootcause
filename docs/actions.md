@@ -44,10 +44,12 @@ The triage runs in a separate workflow, triggered when CI completes. That workfl
 
 | input | default | meaning |
 |---|---|---|
-| `provider` | `rules` | `rules` (no key, abstains when no rule fires) or `anthropic` |
+| `provider` | `rules` | `rules` (no key, abstains when no rule fires), `openai-compat` (your key, any OpenAI-compatible API) or `anthropic` |
+| `api-key` | | key for `openai-compat`; pass it from a secret |
+| `base-url` | | OpenAI-compatible URL for `openai-compat`, ending in `/v1` |
 | `anthropic-api-key` | | required for `anthropic`; pass it from a secret |
-| `model` | `claude-opus-5-5` | model id for `anthropic` |
-| `budget-usd` | `0.50` | spending cap for one triage with `anthropic` |
+| `model` | | model id; required for `openai-compat`, `claude-opus-5-5` when empty for `anthropic` |
+| `budget-usd` | `0.50` | spending cap for one triage with `anthropic`; not used by `openai-compat` |
 | `comment` | `false` | `true` also posts the verdict as a pull-request comment |
 | `pr-number` | the run's pull request | the pull request to comment on |
 | `run-id` | the run that triggered the workflow | the failed run to triage |
@@ -55,6 +57,34 @@ The triage runs in a separate workflow, triggered when CI completes. That workfl
 | `github-token` | `github.token` | token for the `gh` calls |
 
 The output `verdict` is the path to the verdict markdown.
+
+### A model's verdict with your own key
+
+Every rule is held back today, so `rules` says what failed and abstains on the cause. For a verdict, add one secret and three inputs. Any provider with an OpenAI-compatible chat endpoint works, and so does a local server. These inputs came after 0.5.0, so pin `@main` or a commit sha until the next release:
+
+```yaml
+      - uses: OrenSegal/rootcause/triage@main
+        with:
+          provider: openai-compat
+          base-url: https://YOUR-PROVIDER/v1
+          model: YOUR-MODEL
+          api-key: ${{ secrets.LLM_API_KEY }}
+```
+
+From a terminal it is two variables and two flags:
+
+```bash
+export ROOTCAUSE_OPENAI_BASE_URL=https://YOUR-PROVIDER/v1
+export ROOTCAUSE_OPENAI_API_KEY=YOUR-KEY
+rootcause ci-triage --repo OWNER/NAME --run RUN_ID --provider openai-compat --model YOUR-MODEL
+```
+
+What this path is and is not:
+
+- **One request, no tools.** The model sees the failed jobs, the commits under test and up to 40 failing log lines, and replies with the class, the commit, the lines it cites and one sentence. A cited line is shown only if it is one the prompt showed.
+- **Not measured on hosted models.** The benchmark figures in the README come from Claude models running the tool loop. The only graded runs of this one-request path are a 0.5B open model ([finetune/RESULTS.md](../finetune/RESULTS.md)). Treat its verdict as a lead.
+- **No spend cap of its own.** `budget-usd` is not applied and no cost is recorded. The bound is one request of at most 1,024 output tokens (`ROOTCAUSE_OPENAI_MAX_TOKENS`).
+- **A wrong key or URL shows in the verdict**, as the provider's error, and the step fails.
 
 ### Permissions
 

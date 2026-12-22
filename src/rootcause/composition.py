@@ -50,7 +50,7 @@ from rootcause.adapters.fixtures import (
 from rootcause.adapters.github_actions import GhCli, RawRun, case_from_raw
 from rootcause.adapters.langgraph_engine import LangGraphEngine
 from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_tools
-from rootcause.adapters.openai_compat import OpenAICompatEngine
+from rootcause.adapters.openai_compat import OpenAICompatEngine, setup_error
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
 from rootcause.application import conformal
@@ -203,6 +203,8 @@ def _engine_model(engine: object) -> str:
     return str(getattr(engine, "model", getattr(engine, "name", "?")))
 
 
+openai_setup_error = setup_error  # for the CLI, which reaches adapters only through here
+
 Engine = (
     LLMProvider
     | ClaudeCodeHarness
@@ -215,10 +217,15 @@ ProviderFactory = Callable[[], Engine]
 
 
 def provider_factory(
-    name: ProviderName, model: str, effort: EffortLevel, cheap_model: str = "claude-haiku-5-5"
+    name: ProviderName,
+    model: str,
+    effort: EffortLevel,
+    cheap_model: str = "claude-haiku-5-5",
+    explain: bool = False,
 ) -> ProviderFactory:
     """`model` is the model; for the ladder it is the strong rung and `cheap_model` the
-    cheap one."""
+    cheap one. `explain` asks openai-compat for cited lines and a sentence: for a person's
+    own triage, never for a graded run."""
 
     def make() -> Engine:
         if name is ProviderName.LADDER:
@@ -231,7 +238,7 @@ def provider_factory(
         if name is ProviderName.RULES:
             return RulesEngine()
         if name is ProviderName.OPENAI_COMPAT:
-            return OpenAICompatEngine(model)
+            return OpenAICompatEngine(model, explain=explain)
         if name is ProviderName.LANGGRAPH:
             return LangGraphEngine(ClaudeCodeCompletion(model=model, effort=effort.value))
         if name is ProviderName.CLAUDE_CODE_LOOP:

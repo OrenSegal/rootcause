@@ -110,6 +110,7 @@ To put a model in the loop:
 | `claude-code-loop` | the hand-written loop | one structured completion per turn through headless Claude Code |
 | `langgraph` | the same investigation as a LangGraph graph | as `claude-code-loop` |
 | `claude-code` | Claude Code's own loop, given the telemetry tools over MCP | Claude Code |
+| `openai-compat` | no loop: one request per CI run, no tools | your key on any OpenAI-compatible API, or a local server; not measured on hosted models ([how](docs/actions.md#a-models-verdict-with-your-own-key)) |
 
 ```bash
 uv run rootcause eval --provider claude-code --min-pass-rate 0
