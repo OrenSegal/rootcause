@@ -4,11 +4,11 @@
 
 **Your CI run went red. Did your change break it?** rootcause answers that, shows the log lines behind the answer, and stays silent when it is not sure. It is graded on 168 real failed runs with reviewed labels (see [Limitations](#limitations)), with repeated trials and intervals, so you can see when to believe it.
 
-- **Try it, no key, no clone:** `uvx --from rootcause-agent rootcause demo` ([output below](#try-it)). Or `uv run rootcause web` and paste a failed GitHub Actions run (needs the `gh` CLI).
+- **Try it, no key, no clone:** `uvx --from rootcause-agent rootcause demo` ([output below](#try-it)). Or, from a clone, `uv run rootcause web` and paste a failed GitHub Actions run (needs the `gh` CLI; with no model key it shows what failed and replays a recorded answer for benchmark runs, and gives no verdict on other runs while the rules abstain).
 - **Headline result:** a ladder of free rules, then a small model, then a large one only when a check flags the answer scores 94.9% balanced accuracy at $0.034 per solved case, against 97.4% at $0.204 for the large model alone. Exploratory: the held-out runs were read to audit the rules. [Details](#did-the-change-break-the-build).
-- **The unflattering result:** the evals catch only 1 of 10 deleted instructions in the pre-registered loop. [Reported below](#what-the-incident-evals-found), not hidden.
+- **The unflattering result:** the evals catch only 1 of 10 broken instructions (deleted, inverted or given a wrong fact) in the pre-registered loop. [Reported below](#what-the-incident-evals-found), not hidden.
 - **Built to be trusted:** typed answers (the agent can only finish through a schema, and cited evidence must exist), approval-gated rollbacks, a spend cap checked before every model call, and a planted prompt injection ignored in 21 of 21 runs. [What is and is not production-ready](docs/production.md).
-- **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green. The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
+- **Watch it:** the [live monitor](https://orensegal.github.io/rootcause/) triages new failures and grades itself once the build turns green. Today it watches this repository alone, the rules abstain on every run and no verdict is labelled yet; the 111-repository panel and the model rungs are written and wait on two secrets ([docs/loop.md](docs/loop.md)). The AWS Lambda deployment is written and [not yet deployed](terraform/README.md).
 
 Start with [docs/README.md](docs/README.md) for a map of the 30-odd documents. It is one of three projects with one question, how much to trust an agent: rootcause grades what an agent concludes, [litmus](https://github.com/OrenSegal/litmus) tests whether such a grade can fail at all, and [sous](https://github.com/OrenSegal/sous) limits what a coding agent may do while it works.
 
@@ -32,7 +32,7 @@ uv run rootcause ladder results/sweeps/ci-test-2026-11-23 --cheap haiku-5.5-high
 
 The first runs the free rules on the dev cases; every rule is set to abstain, so each run is an abstention whose note names the rule that fired, if any. The second asks whether Opus beat Haiku on the held-out set or the gap is noise: it pairs the runs by case and reports the gap, an interval, a sign test and the smallest gap this many cases could detect. The third replays the ladder from the finished sweep without calling a model, with the rules as set in `triage.STATES`; the fourth replays the pre-registered ladder, every rule answering.
 
-The same rules run on your own repository as a GitHub Action. When CI fails, `OrenSegal/rootcause/triage` writes a verdict to the job summary: what failed, whether the change likely caused it, and the log lines behind it. It reads the run through a read-only token and never checks out the pull request. `OrenSegal/rootcause/diff` fails a job when a candidate eval result is a real regression against a baseline. Both are described in [docs/actions.md](docs/actions.md).
+The same rules run on your own repository as a GitHub Action. When CI fails, `OrenSegal/rootcause/triage` writes a verdict to the job summary: what failed, whether the change likely caused it, and the log lines behind it. With the default `rules` provider it says what failed and abstains on the cause, since every rule is held back; the cause needs `provider: anthropic` and a key. It reads the run through a read-only token and never checks out the pull request. `OrenSegal/rootcause/diff` fails a job when a candidate eval result is a real regression against a baseline. Both are described in [docs/actions.md](docs/actions.md).
 
 ## What the incident evals found
 
@@ -98,7 +98,7 @@ uv run rootcause report results/sweeps/models-and-retrieval-2026-10-15 --strict-
 uv run rootcause eval --min-pass-rate 0.05
 ```
 
-The first runs the scripted baseline ("blame the last deploy before the first error") on an incident it gets right. The second recomputes the 525-run table and chart above from the committed rows. The third grades the baseline on all 33 scenarios; it solves 7, which is the point: the scenarios are built so the obvious answer is usually wrong.
+The first runs the scripted baseline ("blame the last deploy before the first error") on an incident it gets right. The second recomputes the 525-run table and the chart above from the committed rows. The third grades the baseline on all 33 scenarios; it solves 7, which is the point: the scenarios are built so the obvious answer is usually wrong.
 
 [`micro/microagent.py`](micro/microagent.py) is the same idea in one file of stdlib Python: loop, approval gate, grader and interval.
 
@@ -160,7 +160,7 @@ flowchart LR
   CLI --> COMP["composition.py<br/>the only wiring"]
   MCPS --> COMP
   subgraph application
-    LOOP["AgentLoop, or its LangGraph port<br/>application/agent.py"]
+    LOOP["AgentLoop<br/>application/agent.py<br/>or its LangGraph port<br/>adapters/langgraph_engine.py"]
     EXEC["ToolExecutor + approval gate<br/>application/executor.py"]
     GRADE["grader<br/>application/evals.py"]
   end
@@ -200,7 +200,7 @@ In CI, as an eval gate:
     min-pass-rate: "0.05"
 ```
 
-`.github/workflows/triage.yml` diagnoses every failed `ci` run and writes the result to the job summary, with read-only permissions. From a terminal, `rootcause ci-triage --repo owner/name --run <id>` does the same and can record the run as a new scenario. Example outputs: [a correct one](docs/examples/ci-triage-023-sous-readme-table.md) and [one that falls for a planted decoy](docs/examples/ci-triage-008-sous-shellcheck.md).
+`.github/workflows/triage.yml` diagnoses every failed `ci` run and writes the result to the job summary, with read-only permissions. From a terminal, `rootcause ci-triage --repo owner/name --run <id> --provider rules` does the same (its default provider is the blame-the-last-commit baseline) and can record the run as a new scenario. Example outputs: [a correct one](docs/examples/ci-triage-023-sous-readme-table.md) and [one that falls for a planted decoy](docs/examples/ci-triage-008-sous-shellcheck.md).
 
 ### Online evals
 
@@ -219,7 +219,7 @@ CI benchmark:
 - **Most not-caused cases are one kind.** 37 of 60 are runs whose re-run passed.
 - **Not-caused cases more often have several commits under test**, which is why every comparison is also read on single-commit cases.
 - **The `environment` rule's precision is inflated by how cases were mined.** It uses the same error patterns the miner used to propose labels.
-- **The rules and the escalating lint were tuned on dev.** Nothing was changed after seeing the held-out set, and dev numbers are not reported as results.
+- **The rules and the escalating lint were tuned on dev.** The one change after seeing the held-out set is that every rule was set to abstain, which is why the 94.9% reading is marked exploratory; dev numbers are not reported as results.
 
 Incident suite:
 
@@ -229,6 +229,6 @@ Incident suite:
 - **Not yet run live:** the native Anthropic `tool_use` path is tested only against a mocked transport; every live result went through Claude Code. The first live run is [pre-registered](docs/native-anthropic-prereg.md) and not yet done. Costs are list-price estimates from recorded token counts.
 - **Human approval is terminal only** (`rootcause investigate --ask`); every graded run used a fixed allow or deny.
 - **No outside user yet** of the Actions or the web page.
-- **Not built:** scenarios that catch a regression in most single behavioural instructions (one of ten is caught).
+- **Not built:** scenarios that catch a regression in most single behavioural instructions (one of ten broken ones is caught).
 
 More in [docs/results.md](docs/results.md#limitations-in-full).
