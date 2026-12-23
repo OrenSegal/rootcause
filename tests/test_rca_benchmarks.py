@@ -380,3 +380,37 @@ def test_the_re2tt_results_page_quotes_the_committed_rows(arm: str):
     assert f"| {rate} | {counts} | ${cost / 90:.2f} | {solved} |" in page
     if arm == "sonnet":
         assert hi < 0.66 and rate in (ROOT / "README.md").read_text()
+
+
+@pytest.mark.parametrize("arm", ["sonnet", "haiku", "fable", "heuristic", "rules"])
+def test_the_openrca_results_page_quotes_the_committed_rows(arm: str):
+    external = ROOT / "results" / "external"
+    rows = external / f"openrca-{arm}"
+    grades = SuiteReport.model_validate_json(rows.with_suffix(".json").read_text()).grades
+    runs = [
+        RunRecord.model_validate_json(line)
+        for line in rows.with_suffix(".jsonl").read_text().splitlines()
+    ]
+    assert [(g.scenario_id, g.passed, g.cost_usd) for g in grades] == [
+        (r.case, r.passed, r.cost) for r in runs
+    ]
+    ids = [g.scenario_id for g in grades]
+    sample = (external / "openrca-sample.txt").read_text().split()
+    assert len(set(ids)) == len(ids) == 335 if arm in ("heuristic", "rules") else ids == sample
+    assert not any(g.status == "error" for g in grades)
+
+    n = len(grades)
+    scores = [g.score or 0.0 for g in grades]
+    right = sum(g.passed for g in grades)
+    partial = sum(0.0 < s < 1.0 for s in scores)
+    broke = sum(g.outcome is Outcome.BUDGET_EXCEEDED for g in grades)
+    cost = sum(g.cost_usd for g in grades)
+    lo, hi = cluster_bootstrap([[g.passed] for g in grades])
+    rate = f"{right / n:.1%} ({lo:.1%} to {hi:.1%})"
+    solved = f"${cost / right:.2f}" if right else "n/a"
+    counts = f"{right} | {partial} | {n - right - partial - broke} | {broke}"
+    page = (ROOT / "docs" / "external-rca-results.md").read_text()
+    row = f"| {rate} | {counts} | {sum(scores) / n:.1%} | ${cost / n:.2f} | {solved} |"
+    assert row in page
+    if arm == "sonnet":
+        assert lo < 0.1134 < hi and rate in (ROOT / "README.md").read_text()
