@@ -10,7 +10,7 @@ RE2-TT is 90 injected faults in the Train Ticket system, labelled by the benchma
 
 ## Result: below the best published method
 
-The registered primary arm, Sonnet 5.5 at high effort, named the faulty service in 42 of 90 cases: **46.7%, 95% interval 36.7% to 57.8%**. The whole interval is under 69%, so by the registered rule the agent is **below** multi-source BARO. It is also below the other two registered references, metric BARO (0.67) and TraceRCA (0.66).
+The primary arm, Sonnet 5.5 at high effort, named the faulty service in 42 of 90 cases: **46.7%, 95% interval 36.7% to 57.8%**. The whole interval is under 69%, so by the registered rule the agent is **below** multi-source BARO. It is also below the other two registered references, metric BARO (0.67) and TraceRCA (0.66).
 
 | arm | role | AC@1 (95% CI) | right | wrong | out of budget | harness error | cost per case | cost per solved |
 |---|---|---|---|---|---|---|---|---|
@@ -21,6 +21,7 @@ The registered primary arm, Sonnet 5.5 at high effort, named the faulty service 
 | `heuristic` | floor | 0.0% (0.0% to 4.1%) | 0 | 90 | 0 | 0 | $0.00 | n/a |
 | `rules` | floor | 0.0% (0.0% to 4.1%) | 0 | 90 | 0 | 0 | $0.00 | n/a |
 
+- **Sonnet replaced Opus as the primary arm** (D6) when the Opus run had finished 87 of 90 cases, before any result was read. The answer is "below" with either.
 - **Opus and Haiku read the same way.** Both are also below all three references.
 - **These three arms do not differ detectably.** Sonnet minus Opus is -5.6 points (-17.8 to +6.7), sign test p = 0.487. Haiku minus Sonnet is +1.1 (-10.0 to +12.2), p = 1.000, and Haiku minus Opus is -4.4 (-17.8 to +8.9), p = 0.618. With 90 cases the design detects a gap of about 16 to 19 points.
 - **Many misses are runs that hit the $1 budget before answering**: 32 of Sonnet's 48 misses and 40 of Opus's 43. The budget was registered, so they count as misses. They are not harness errors: these arms had none, and the 5% stop rule did not apply. What a larger budget would score for these two models was not measured. Haiku never ran out: it answered every case and got 47 wrong. A rate over the answered runs only was not registered and cannot be set beside Table 6.
@@ -28,16 +29,16 @@ The registered primary arm, Sonnet 5.5 at high effort, named the faulty service 
 
 ### Fable 5.2, exploratory
 
-Fable named the faulty service in 72 of 90 cases, and its interval starts above 69%. That does not change the registered answer. The arm was added after the Sonnet and Opus results were public, with a $4 budget where the others had $1 (D9), so it is a lead to test and not a confirmed win over BARO.
+Fable named the faulty service in 72 of 90 cases, and its interval starts above 69%. That does not change the registered answer. The arm was added after the Sonnet and Opus results were public, with a $4 budget where the others had $1 (D9), and like every model here it may have seen this public benchmark in training. It is a lead to test, not a confirmed win over BARO.
 
 - **It is ahead of the other three arms on the same cases**: +33.3 points on Sonnet (+22.2 to +44.4), +27.8 on Opus (+15.6 to +40.0) and +32.2 on Haiku (+21.1 to +43.3), all p < 0.001.
-- **The budget is part of the gap.** All 72 of its answers were right, and 17 of its 18 misses ran out of budget. Opus shows the same pattern at $1: 47 of its 50 answers were right. This run cannot say how much of the gap is the model and how much is the room to finish.
+- **The budget may explain part of the gap.** All 72 of its answers were right, and 17 of its 18 misses ran out of budget. Opus shows the same pattern at $1: 47 of its 50 answers were right. This run cannot say how much of the gap is the model and how much is the room to finish.
 - **It costs the most.** $4.73 per case is about 4.6 times Sonnet and 24 times Haiku.
 - **One run is a harness error, counted as a miss.** Its telemetry requests overran the model's one-million-token context. It was not retried (D10). A second case stopped at a usage limit before any answer and was run again.
 
 The interval resamples cases, as registered, with one run per case. RE2 repeats each pairing of fault and service three times, so the 90 cases are not fully independent and the true interval may be wider.
 
-Costs are list-price estimates from recorded token counts, not billed spend. The budget is checked before each model call, so a run can pass its cap by one turn. That is why the mean is above the cap for Sonnet, Opus and Fable. The four model arms cost $659.37 in all.
+Costs are list-price estimates from recorded token counts, not billed spend. The budget is checked between model turns, and one turn can cost several dollars when it reads a lot of telemetry. A run can therefore answer after passing its cap: 47 of Fable's 72 answers cost more than $4. That is why the mean is above the cap for Sonnet, Opus and Fable. The four model arms cost $659.37 in all.
 
 ## The pass rate is AC@1
 
@@ -48,7 +49,7 @@ Costs are list-price estimates from recorded token counts, not billed spend. The
 
 ## What makes the comparison uneven
 
-These were registered before the runs. They are reported, not corrected for.
+All but the last were registered before the runs. They are reported, not corrected for.
 
 - The agent reads the case through fixed tools that cap their output, and its metric series are thinned (D1). The time window is the same as upstream's default, twenty minutes.
 - Log level is not in the dataset. It is inferred from the message text.
@@ -93,7 +94,8 @@ for path in sys.argv[1:]:
 uv run rootcause diff results/external/rcaeval-re2tt-opus.jsonl results/external/rcaeval-re2tt-sonnet.jsonl
 # diff leaves harness errors out, so Fable's one is turned into the miss it counts as here
 sed 's/"error":true/"error":false/' results/external/rcaeval-re2tt-fable.jsonl > /tmp/fable.jsonl
-uv run rootcause diff results/external/rcaeval-re2tt-sonnet.jsonl /tmp/fable.jsonl
+for arm in sonnet opus haiku; do uv run rootcause diff results/external/rcaeval-re2tt-$arm.jsonl /tmp/fable.jsonl; done
+for arm in sonnet opus; do uv run rootcause diff results/external/rcaeval-re2tt-$arm.jsonl results/external/rcaeval-re2tt-haiku.jsonl; done
 ```
 
 ## Data and licence
