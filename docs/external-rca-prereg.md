@@ -132,3 +132,11 @@ Fable budget, set 2026-12-22 after the pilot and before any scored Fable run: `-
 Written when the Fable arm on RE2-TT had stopped at 42 finished cases of 90, with no pass or fail read. One case had failed with "Prompt is too long" (about 1.08M tokens against a limit of 1M) and one with "You've hit your weekly limit".
 
 D8 says a run continues from the case that failed. That holds only for a usage limit, where the model gave no answer. Any other harness error, the context overrun included, is kept as the case's result and counts as a miss, as the registration's metrics say. It is not retried and the harness is not changed for it, because the loaders are frozen (D1, D7) and a retry would give that case a second chance the others did not get. More than 5% of such errors in an arm still triggers the registered stop rule. This applies to every arm still running or not yet started. The Haiku arm on RE2-TT had no harness error.
+
+### 2026-12-22, D11: OpenRCA is read from one-hour cuts, and 15 cases have no telemetry in our copy
+
+Written with both OpenRCA floors at 153 of 335 cases, before any scored model call on OpenRCA and with no score read.
+
+- **Cuts.** The loader reads a whole day of files to keep one hour (200 seconds a case at the median). The rows of each case's hour were copied once, byte for byte and in order, under the same folder and file names, and the unchanged loader reads those. On 11 cases across the four systems, the alert, logs, metrics and spans loaded from the cut equal those loaded from the full files (SHA-256 over every record). For all 335 cases the same files exist with the same header. The remaining floor cases and every OpenRCA model run use the cuts.
+- **Missing days.** Our copy has no Telecom folder for 2020-05-23, 24, 25 or 29, so 15 Telecom cases (010 to 021 and 039 to 041) load with no telemetry. The archived RCA-Agent answers some of them correctly, so upstream has those days. None of the 15 is in the scored sample of 100. The floors are reported over all 335 cases and over the 320 with telemetry.
+- **Order.** Haiku and Sonnet run on each case from one load, then Fable. The budgets, efforts and sample are unchanged.
