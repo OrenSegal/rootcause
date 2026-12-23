@@ -2,7 +2,7 @@
 #    uv pip compile requirements.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 -o requirements.txt
 accelerate==1.16.0
     # via
-    #   -r finetune/requirements.in
+    #   -r requirements.in
     #   peft
     #   trl
 agent-detector==2.0.0
@@ -74,7 +74,7 @@ cloudpickle==3.1.3
     # via
     #   tilelang
     #   vllm
-compressed-tensors==0.17.0
+compressed-tensors==0.20.1
     # via vllm
 cryptography==51.0.1
     # via pyjwt
@@ -104,10 +104,12 @@ cuda-python==13.5.0
 cuda-tile==1.8.1
     # via flashinfer-python
 cuda-toolkit==13.0.3.0
-    # via torch
+    # via
+    #   humming-kernels
+    #   torch
 datasets==5.2.0
     # via
-    #   -r finetune/requirements.in
+    #   -r requirements.in
     #   trl
 depyf==0.20.0
     # via vllm
@@ -148,10 +150,11 @@ fastsafetensors==0.5.0
 filelock==4.3.0
     # via
     #   datasets
+    #   flashinfer-python
     #   huggingface-hub
     #   torch
     #   vllm
-flashinfer-python==0.7.3
+flashinfer-python==0.7.6.post1
     # via vllm
 frozenlist==1.8.0
     # via
@@ -196,12 +199,13 @@ huggingface-hub==2.6.0
     # via
     #   accelerate
     #   datasets
+    #   kernels
     #   peft
     #   tokenizers
     #   transformers
     #   trl
     #   vllm
-humming-kernels==0.1.19
+humming-kernels==0.1.20
     # via vllm
 idna==3.21
     # via
@@ -215,8 +219,6 @@ ijson==3.6.0
     # via vllm
 instanttensor==0.2.3
     # via vllm
-interegular==0.3.3
-    # via lm-format-enforcer
 jinja2==3.1.6
     # via
     #   fastapi
@@ -236,14 +238,14 @@ jsonschema==4.26.0
     #   vllm
 jsonschema-specifications==2025.9.1
     # via jsonschema
+kernels==0.19.3
+    # via transformers
 lark==1.2.2
     # via vllm
 llguidance==1.7.6
     # via vllm
 llvmlite==0.47.0
     # via numba
-lm-format-enforcer==0.11.3
-    # via vllm
 loguru==0.8.0
     # via compressed-tensors
 markdown-it-py==4.3.0
@@ -313,23 +315,23 @@ nvidia-cublas==13.1.1.3
     #   cuda-toolkit
     #   nvidia-cudnn-cu13
     #   nvidia-cusolver
-nvidia-cuda-cccl==13.3.5.0.6
-    # via humming-kernels
-nvidia-cuda-crt==13.5.37
-    # via nvidia-cuda-nvcc
+nvidia-cuda-cccl==13.0.85
+    # via cuda-toolkit
+nvidia-cuda-crt==13.0.88
+    # via
+    #   cuda-toolkit
+    #   nvidia-cuda-nvcc
 nvidia-cuda-cupti==13.0.85
     # via cuda-toolkit
-nvidia-cuda-nvcc==13.5.37
-    # via humming-kernels
+nvidia-cuda-nvcc==13.0.88
+    # via cuda-toolkit
 nvidia-cuda-nvrtc==13.0.88
     # via
     #   cuda-toolkit
-    #   humming-kernels
     #   nvidia-cublas
 nvidia-cuda-runtime==13.0.96
     # via
     #   cuda-toolkit
-    #   humming-kernels
     #   nvidia-cuda-nvcc
 nvidia-cudnn-cu13==9.24.0.43
     # via torch
@@ -383,8 +385,10 @@ nvidia-nvshmem-cu13==3.4.5
     # via torch
 nvidia-nvtx==13.0.85
     # via cuda-toolkit
-nvidia-nvvm==13.5.37
-    # via nvidia-cuda-nvcc
+nvidia-nvvm==13.0.88
+    # via
+    #   cuda-toolkit
+    #   nvidia-cuda-nvcc
 nvtx==0.2.15
     # via vllm
 openai==3.63.0
@@ -449,7 +453,7 @@ packaging==26.4
     #   datasets
     #   flashinfer-python
     #   huggingface-hub
-    #   lm-format-enforcer
+    #   kernels
     #   nccl-extensions
     #   nccl4py
     #   peft
@@ -462,12 +466,14 @@ pandas==3.1.2
 partial-json-parser==0.2.1.1.post7
     # via vllm
 peft==0.22.0
-    # via -r finetune/requirements.in
+    # via -r requirements.in
 pillow==13.0.0
     # via
     #   mistral-common
     #   torchvision
     #   vllm
+portalocker==4.5.0
+    # via flashinfer-python
 prometheus-client==0.26.0
     # via
     #   prometheus-fastapi-instrumentator
@@ -490,6 +496,7 @@ protobuf==7.36.2
 psutil==7.2.2
     # via
     #   accelerate
+    #   compressed-tensors
     #   peft
     #   tilelang
     #   trl
@@ -512,7 +519,6 @@ pydantic==2.14.4
     #   compressed-tensors
     #   fastapi
     #   fastapi-cloud-cli
-    #   lm-format-enforcer
     #   mcp
     #   mcp-types
     #   mistral-common
@@ -536,7 +542,7 @@ pygments==2.21.0
     # via rich
 pyjwt==2.15.1
     # via mcp
-pynvvideocodec==2.0.4
+pynvvideocodec==3.0.0
     # via vllm
 python-dateutil==4.0.0
     # via pandas
@@ -555,7 +561,7 @@ pyyaml==6.0.5
     #   accelerate
     #   datasets
     #   huggingface-hub
-    #   lm-format-enforcer
+    #   kernels
     #   peft
     #   transformers
     #   trl
@@ -654,9 +660,11 @@ tokenspeed-mla==2.0.3
     # via vllm
 tokenspeed-triton==3.9.10.post20261028
     # via tokenspeed-mla
+tomlkit==0.15.3
+    # via kernels
 torch==2.14.0
     # via
-    #   -r finetune/requirements.in
+    #   -r requirements.in
     #   accelerate
     #   compressed-tensors
     #   flashinfer-python
@@ -667,6 +675,7 @@ torch==2.14.0
     #   tilelang
     #   tokenspeed-mla
     #   torch-c-dlpack-ext
+    #   torchaudio
     #   torchvision
     #   trl
     #   vllm
@@ -675,11 +684,11 @@ torch-c-dlpack-ext==0.1.5
     # via
     #   quack-kernels
     #   tilelang
-torchaudio==2.11.0
+torchaudio==2.11.1
     # via vllm
 torchcodec==1.0.0
     # via vllm
-torchvision==0.29.0
+torchvision==0.29.2
     # via vllm
 tqdm==4.70.1
     # via
@@ -691,9 +700,9 @@ tqdm==4.70.1
     #   tilelang
     #   transformers
     #   vllm
-transformers==5.22.2
+transformers==5.25.1
     # via
-    #   -r finetune/requirements.in
+    #   -r requirements.in
     #   compressed-tensors
     #   peft
     #   trl
@@ -705,7 +714,7 @@ triton==3.8.0
     #   torch
     #   xgrammar
 trl==1.19.0
-    # via -r finetune/requirements.in
+    # via -r requirements.in
 truststore==0.10.5
     # via
     #   httpcore2
@@ -772,15 +781,15 @@ uvicorn==0.55.0
     #   mcp
 uvloop==0.23.0
     # via uvicorn
-vllm==0.34.0
-    # via -r finetune/requirements.in
+vllm==0.35.0
+    # via -r requirements.in
 watchfiles==1.3.0
     # via
     #   uvicorn
     #   vllm
 websockets==17.4
     # via uvicorn
-xgrammar==0.2.8
+xgrammar==0.2.9
     # via vllm
 xxhash==4.1.0
     # via datasets

@@ -164,3 +164,11 @@ The decision rules in "Decision rules" apply unchanged, to the 168 answers in pl
 ### D6. Holm correction on the secondary readings (2026-12-05, before any adapter was graded)
 
 D4 names one primary reading and eight secondary readings. The primary reading stays as registered, with no correction. The eight secondary readings are now corrected together with the Holm method at alpha 0.05, on exact sign-test p-values (`finetune/analyze_cv.py`). This makes the secondary readings stricter. It does not change the primary reading or any decision rule. Reason: the held-out Claude sweep read 21 comparisons with no correction, and one headline result did not survive Holm. No fold had been graded when this change was committed: training of fold 1 was in progress.
+
+### D7. Newer vLLM and transformers pins (2026-12-22, after the CPU study)
+
+`finetune/requirements.in` moves from vLLM 0.34.0 to 0.35.0 and from transformers 5.22.2 to 5.25.1. Reason: advisory GHSA-p9cj-vqc4-6qf6 (CVE-2026-145808, model-pin bypass in `transformers serve`) is fixed in transformers 5.25.0, and vLLM 0.34.0 requires a version below 5.23.0. The transitive pins in `finetune/requirements.txt` change with them.
+
+The "server" row under "Fixed settings" still reads vLLM 0.34.0, as registered. A GPU run would now serve on 0.35.0.
+
+The reported results do not change. They come from the CPU run (D2), which did not use vLLM. It ran on the old version: `finetune/cv/fold*/lora/run.json` records transformers 5.22.2. The CPU reproduction steps in `finetune/RESULTS.md` install from the same lockfile, so a new run gets transformers 5.25.1. The new pins were not exercised: the GPU path (`finetune/run_gpu.sh`, `finetune/train_lora.py`) has never been run, and the CPU study was not run again.
