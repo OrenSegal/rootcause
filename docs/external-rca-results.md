@@ -9,6 +9,8 @@ Registration: [external-rca-prereg.md](external-rca-prereg.md). Dataset, scoring
 | RCAEval RE2-TT, 90 cases | 46.7% (36.7% to 57.8%) | 69%, multi-source BARO, the best in the benchmark's paper | **below** |
 | OpenRCA, 100 of 335 queries | 11.0% (5.0% to 18.0%) | 11.34%, RCA-Agent on Claude 3.5 Sonnet, the best on the benchmark's leaderboard | **no detectable difference** |
 
+Sonnet ran out of its $1 budget on 32 of the 90 cases and 45 of the 100 questions, and those count as misses. Fable 5.2, an exploratory arm with a $4 budget, scored 80.0% and 5.0%.
+
 [RCAEval](#rcaeval-re2-tt) comes first, then [OpenRCA](#openrca). Both references date from the benchmarks' own publications. We did not search for later results by others, which may be higher. The deviations and the commands to recompute both are at the end.
 
 ## RCAEval RE2-TT
@@ -70,7 +72,7 @@ All but the last were registered before the runs. They are reported, not correct
 
 Is the agent's correct rate above, below or level with RCA-Agent on Claude 3.5 Sonnet at 11.34%? That is the top row of the benchmark's own leaderboard, whose file was last changed in March 2025.
 
-[OpenRCA](https://github.com/microsoft/OpenRCA) asks 335 questions about recorded failures in three systems: a bank, a telecom system and an online market. A question asks for the time, the component or the reason of a failure, or a combination. An answer is correct only if every part asked for is right, and partial if some are. The models ran on 100 questions drawn with a registered seed before any run, and the floors on all 335.
+[OpenRCA](https://github.com/microsoft/OpenRCA) asks 335 questions about recorded failures in three systems: a bank, a telecom system and an online market. A question asks for the time, the component or the reason of a failure, or a combination. An answer is correct only if every part asked for is right, and partial if some are. The mean score averages every question's score, from 0 to 1. The models ran on 100 questions drawn with a registered seed before any run, and the floors on all 335.
 
 ### Result: no detectable difference from RCA-Agent
 
@@ -134,6 +136,8 @@ All eleven are written out in the [registration](external-rca-prereg.md#deviatio
 - Repeats were out of scope, so nothing here says how much a second run would move.
 
 ## Recompute
+
+These commands need no API key and spend nothing. They recount the committed grades. They cannot regrade the answers, which are not in the rows.
 
 ```bash
 uv run python -c "
