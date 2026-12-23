@@ -351,7 +351,7 @@ def test_a_service_with_many_series_shares_a_point_budget():
     assert len(_thin(points, 30)) == 30
 
 
-@pytest.mark.parametrize("arm", ["sonnet", "opus", "heuristic", "rules"])
+@pytest.mark.parametrize("arm", ["sonnet", "opus", "haiku", "fable", "heuristic", "rules"])
 def test_the_re2tt_results_page_quotes_the_committed_rows(arm: str):
     """docs/external-rca-results.md is written from results/external: a rate, interval, count
     or cost there that the rows do not give fails here, as does a pass that is not AC@1."""
@@ -365,7 +365,8 @@ def test_the_re2tt_results_page_quotes_the_committed_rows(arm: str):
         (r.case, r.passed, r.cost) for r in runs
     ]
     assert len({g.scenario_id for g in grades}) == 90
-    assert all(g.status == "scored" for g in grades)
+    errors = sum(g.status == "error" for g in grades)
+    assert errors == (1 if arm == "fable" else 0)
     assert all(g.passed == g.service_exact == (g.score == 1.0) for g in grades)
 
     right = sum(g.passed for g in grades)
@@ -375,7 +376,7 @@ def test_the_re2tt_results_page_quotes_the_committed_rows(arm: str):
     rate = f"{right / 90:.1%} ({lo:.1%} to {hi:.1%})"
     solved = f"${cost / right:.2f}" if right else "n/a"
     page = (ROOT / "docs" / "external-rca-results.md").read_text()
-    counts = f"{right} | {90 - right - broke} | {broke}"
+    counts = f"{right} | {90 - right - broke - errors} | {broke} | {errors}"
     assert f"| {rate} | {counts} | ${cost / 90:.2f} | {solved} |" in page
     if arm == "sonnet":
         assert hi < 0.66 and rate in (ROOT / "README.md").read_text()

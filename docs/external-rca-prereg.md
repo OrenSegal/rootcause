@@ -112,3 +112,23 @@ Change: every run not yet started uses `--model claude-sonnet-5-5 --effort high 
 ### 2026-12-11, D7: OpenRCA pilot findings (Haiku, medium, the 7 pilot queries outside the scored sample)
 
 Pilot v1 (rows kept as `results/external/pilot/openrca-haiku-v1.*`): 2 of 3 Bank runs ended in a harness error, "Prompt is too long" (~1.37M and ~1.64M tokens): Bank has hundreds of series per service and one `query_metrics` call returns all of them. One Market answer had no JSON in the summary, which scores 0. Changes, made on the pilot only: (1) a service's series share a budget of 1,500 points (at least 12 points per series, at most 120), in `_metrics`; RCAEval services have a handful of series each and keep 120, so the RE2 loader is effectively unchanged and the running RE2-TT run is not affected; (2) the answer prompt now says the summary must contain the JSON and that an answer without it scores 0. Pilot v2 (`openrca-haiku-v2.*`): no harness errors, 6 answered and 1 no-answer, 0 of 7 correct. Pilot rows are not results. Both settings are frozen before the scored OpenRCA run.
+
+### 2026-12-22, D8: how the remaining runs are executed
+
+Written before any scored model call on OpenRCA and before the Haiku run on RE2-TT. What is left of the registration: the OpenRCA floors, the OpenRCA sample of 100 with Sonnet 5.5 (high, per D6) and Haiku 5.5 (medium), and Haiku on RE2-TT.
+
+- `eval-external` writes its rows only after the last case and grades a failed model call as a harness error, so a usage limit in the middle of a run would become a string of misses. These runs therefore go one case at a time through the same `run_cases`, with the same loader, provider and budget, save each case as it finishes, and stop at the first harness error. The cause is fixed and the run continues from the case that failed. Every harness error is counted and reported, and the 5% stop rule is applied to that count.
+- Until an arm finishes, only its case count, error count, served model and cost are looked at.
+- The code is `main` at 954db97. The runs of 2026-12-11 used 0231def. Between them the RCA loaders, the prompts and the Claude Code provider are unchanged; the differences in the agent's path are comments. The Claude Code CLI is 2.1.354.
+
+### 2026-12-22, D9: Fable 5.2 added as an exploratory arm
+
+The registration allows no other model. The owner asked for Fable on 2026-12-22, after the Sonnet and Opus readings on RE2-TT were published, so this arm is **exploratory** and answers neither registered question. It runs `claude-fable-5-2` at high effort on the same RE2-TT cases and the same OpenRCA sample. Its price was added to the harness, which the budget check needs. Its budget is set from the cost of pilot cases only (RE2-OB, `--sample 5 --seed 1`), before any scored Fable run, and is written below.
+
+Fable budget, set 2026-12-22 after the pilot and before any scored Fable run: `--budget-usd 4.0`. The five pilot cases cost $2.57 to $3.06 each, so at the registered $1 every one would have stopped before answering. Fable 5.2's list prices for input, output and cache writes are four times Sonnet 5.5's, so $4 gives it about the tokens $1 gives Sonnet. Its rate is therefore not a comparison at equal cost, and is reported with its cost per case. Pilot rows are not results.
+
+### 2026-12-22, D10: which harness errors are retried (narrows D8)
+
+Written when the Fable arm on RE2-TT had stopped at 42 finished cases of 90, with no pass or fail read. One case had failed with "Prompt is too long" (about 1.08M tokens against a limit of 1M) and one with "You've hit your weekly limit".
+
+D8 says a run continues from the case that failed. That holds only for a usage limit, where the model gave no answer. Any other harness error, the context overrun included, is kept as the case's result and counts as a miss, as the registration's metrics say. It is not retried and the harness is not changed for it, because the loaders are frozen (D1, D7) and a retry would give that case a second chance the others did not get. More than 5% of such errors in an arm still triggers the registered stop rule. This applies to every arm still running or not yet started. The Haiku arm on RE2-TT had no harness error.
