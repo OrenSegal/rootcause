@@ -209,6 +209,12 @@ In CI, as an eval gate:
 
 The triage can change itself only through a gate: each month the labelled live breaks are frozen into a set nobody has read, a rule's state changes only when its live precision passes the stop rule, and the change is judged once on that set's test part. Today it reports no change, for lack of labelled breaks: [docs/loop.md](docs/loop.md).
 
+### Changing the brief overnight
+
+`rootcause loop brief` edits one line of the agent's brief, runs it against the current one, keeps it only if it is shown to be better, and repeats. At the end it reads a set of held-back cases once. The usual rule, keep a change when the pass rate goes up, would have kept 16 of 63 briefs that earlier runs here altered on purpose. In a simulation on 51 cases it keeps an edit that does nothing 43% of the time. This loop's rule keeps one 0.8% of the time and still keeps the one line known to help, at the price of missing most gains of 12.5 points on the first try. It also puts back edits that game the grader, such as "cite every commit". It is tested with a fake agent and has not been run with a model yet: [docs/brief-loop.md](docs/brief-loop.md).
+
+`rootcause loop failures SWEEP_DIR:CONFIG` is the free first step. It groups a finished sweep's failed runs by the check they failed and shows what the agent said and the steps it took.
+
 The `Dockerfile` serves every scenario's telemetry over streamable HTTP (`rootcause telemetry-http`), one MCP endpoint per scenario. `terraform/` deploys the paste-a-run page to AWS Lambda with a rate limit and a daily model cap ([how](terraform/README.md)).
 
 ## Limitations
