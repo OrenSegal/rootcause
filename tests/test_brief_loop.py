@@ -383,7 +383,8 @@ def test_the_shipped_loop_starts_from_the_brief_the_known_line_is_missing_from(m
 
 def test_the_free_commands(monkeypatch):
     monkeypatch.chdir(ROOT)
-    run = CliRunner().invoke
+    # Typer reads GITHUB_ACTIONS once, on first use: left set, later tests get coloured help.
+    run = CliRunner(env={"NO_COLOR": "1", "FORCE_COLOR": None, "GITHUB_ACTIONS": None}).invoke
     plan = run(app, ["loop", "brief", str(SHIPPED), "--dry-run", "--out", "results/loops/none"])
     assert plan.exit_code == 0 and "20 rounds of 102 runs on 51 tuning cases" in plan.output
     failed = run(app, ["loop", "failures", f"{SWEEPS}/ci-dev-pilot-2026-11-23:haiku-5.5-high"])
