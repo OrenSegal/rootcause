@@ -11,7 +11,7 @@ import os
 import random
 import subprocess
 import time
-from collections.abc import AsyncGenerator, Callable, Iterable, Mapping
+from collections.abc import AsyncGenerator, Callable, Iterable, Mapping, Sequence
 from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -35,17 +35,21 @@ from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters import rules as rules_engine
 from rootcause.adapters.aws import DynamoQuota, MemoryQuota, load_secrets
 from rootcause.adapters.claude_code import ClaudeCodeHarness
-from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion
+from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion, CompletionError
 from rootcause.adapters.corpus import load_corpus, load_qrels
 from rootcause.adapters.fixtures import (
     SCENARIO_FILE,
+    deploy_ids,
     discover,
     load_case,
     load_scenario,
     write_case,
 )
 from rootcause.adapters.fixtures import (
-    load_sweep_spec as load_sweep_spec,  # re-exported: the CLI may not import adapters
+    load_brief_loop as load_brief_loop,  # re-exported: the CLI may not import adapters
+)
+from rootcause.adapters.fixtures import (
+    load_sweep_spec as load_sweep_spec,
 )
 from rootcause.adapters.github_actions import GhCli, RawRun, case_from_raw
 from rootcause.adapters.langgraph_engine import LangGraphEngine
@@ -53,11 +57,33 @@ from rootcause.adapters.mcp_telemetry import build_telemetry_server, telemetry_t
 from rootcause.adapters.openai_compat import OpenAICompatEngine, setup_error
 from rootcause.adapters.rules import RulesEngine
 from rootcause.adapters.sqlite_events import SqliteEventLog, read_outcomes
-from rootcause.application import conformal
+from rootcause.application import brief_loop as brief_loop_rules
+from rootcause.application import conformal, evals
 from rootcause.application import ladder as ladder_rules
 from rootcause.application import triage as triage_rules
 from rootcause.application.agent import AgentLoop, RunResult, TokenUsage
 from rootcause.application.approval import PromptApproval, StaticApproval
+from rootcause.application.brief_loop import (
+    BriefLoopSpec,
+    Failure,
+    LoopResult,
+    Propose,
+    Round,
+    apply_edit,
+    ask_for_edit,
+    blind_pairs,
+    decide,
+    failed_check,
+    final_verdict,
+    leaked,
+    pairs_markdown,
+    proposal_prompt,
+    propose_prune,
+    step,
+)
+from rootcause.application.brief_loop import Edit as BriefEdit
+from rootcause.application.brief_loop import Side as BriefSide
+from rootcause.application.brief_loop import replay as replay_edits
 from rootcause.application.budget import Budget
 from rootcause.application.canary import CanaryRow
 from rootcause.application.canary import check as canary_check
@@ -1911,3 +1937,249 @@ def loop_gate(
     with log_path.open("a") as f:
         f.write(reading.model_dump_json() + "\n")
     return reading
+
+
+# --- The brief loop (application/brief_loop.py, docs/brief-loop.md) ----------------------------
+
+CURRENT, EDITED = "current", "edited"
+ROUNDS, FINAL = "rounds.jsonl", "final"
+LOOKS = "final-looks.jsonl"  # beside the loops' directories: which final cases were read
+
+
+class LoopIncompleteError(RuntimeError):
+    """Some runs still end in harness errors. Nothing was judged; the same command resumes."""
+
+
+class FinalLook(BaseModel):
+    """Final cases a loop has read. Written before the read, so a crash cannot hide one."""
+
+    loop: str
+    mode: str
+    at: datetime
+    cases: list[str]
+
+
+class SweepAnswers(BaseModel):
+    """One configuration of a sweep directory: graded runs joined to what the agent said."""
+
+    side: BriefSide
+    runs: list[Failure]  # every scored run; `check` is empty for a pass
+
+    @property
+    def failures(self) -> list[Failure]:
+        return [r for r in self.runs if r.check]
+
+
+def sweep_answers(sweep_dir: Path, name: str) -> SweepAnswers:
+    """Reads a finished sweep; runs nothing. Raises ValueError for an unknown configuration."""
+    records = read_results(f"{sweep_dir}:{name}")
+    spec = SweepSpec.model_validate_json((sweep_dir / SPEC).read_text())
+    config = next(c for c in spec.configs if c.name == name)
+    rows = [r for r in read_sweep(sweep_dir)[0] if r.config == name and not is_error(config, r)]
+    logged = join_runs(rows, read_outcomes(sweep_dir / "runs.sqlite"))
+    root = Path(spec.scenarios)
+    alerts = {s.id: s.alert.render() for s in list_scenarios(root)}
+    deploys = {sid: deploy_ids(root / sid) for sid in alerts}
+    runs, cited, hedged = [], [], []
+    for i, row in enumerate(rows):
+        sid, said = row.scenario_id, logged[i].get("answer")
+        answer = Diagnosis.model_validate(said) if said else None
+        if answer:
+            ids = set(answer.evidence)
+            cited.append(len(ids))
+            hedged.append(len(ids & deploys[sid]) > 1)
+        steps = [step(c["name"], c["args"]) for c in logged[i]["tool_calls"]]
+        check = failed_check(row.grade)
+        runs.append(Failure(case=sid, alert=alerts[sid], check=check, answer=answer, steps=steps))
+    n = len(cited) or 1
+    side = BriefSide(runs=records, cited=sum(cited) / n, hedged=sum(hedged) / n)
+    return SweepAnswers(side=side, runs=runs)
+
+
+def model_proposer(provider: LLMProvider) -> Propose:
+    async def propose(
+        brief: str, failures: Sequence[Failure], rounds: Sequence[Round]
+    ) -> tuple[BriefEdit | None, float]:
+        prompt = proposal_prompt(brief, failures, rounds)
+        try:
+            edit, model, usage = await ask_for_edit(provider, prompt)
+        except (ValueError, CompletionError) as e:
+            raise LoopIncompleteError(f"no proposal: {e}. The same command resumes.") from e
+        return edit, Budget(limit_usd=0, prices=PRICES).record(model, usage)
+
+    return propose
+
+
+def _loop_lock(spec: BriefLoopSpec) -> str:
+    """One hash over what a loop is judged by: the spec, the starting brief, every file of
+    every case, and the grader. A resumed loop with another hash is another experiment."""
+    files = [Path(str(spec.config.brief)), Path(evals.__file__), Path(brief_loop_rules.__file__)]
+    for root in (spec.tune, spec.final):
+        files += sorted(p for p in Path(root).rglob("*") if p.is_file())
+    parts = [spec.model_dump_json(), *(f"{p.parent.name}/{p.name} {_sha256(p)}" for p in files)]
+    return _sha("\n".join(parts).encode())
+
+
+def _looks(path: Path) -> list[FinalLook]:
+    if not path.exists():
+        return []
+    return [FinalLook.model_validate_json(x) for x in path.read_text().splitlines() if x.strip()]
+
+
+def check_brief_loop(spec: BriefLoopSpec, out: Path) -> tuple[list[Scenario], list[str]]:
+    """The tuning cases and the final case ids. Raises ValueError, before anything is spent,
+    when the two overlap, when a loop of this mode other than the one in `out` already read a
+    final case, or when `out` holds a loop with another spec, brief, case or grader."""
+    tuning = list_scenarios(Path(spec.tune))
+    final = [s.id for s in list_scenarios(Path(spec.final))]
+    if len(tuning) < 2 or len(final) < 2:
+        raise ValueError(f"need at least 2 cases in {spec.tune} and in {spec.final}")
+    if both := {s.id for s in tuning} & set(final):
+        raise ValueError(f"in the tuning and the final cases: {', '.join(sorted(both))}")
+    for look in _looks(out.parent / LOOKS):
+        resumed = look.loop == spec.name and (out / FINAL).exists()
+        if not resumed and look.mode == spec.mode and set(look.cases) & set(final):
+            raise ValueError(
+                f"{spec.final} was already read by loop {look.loop} on {look.at:%Y-%m-%d}: a "
+                "second look at the same cases is not held out. Use cases no loop has read."
+            )
+    lock = out / "lock.txt"
+    if lock.exists() and lock.read_text().strip() != _loop_lock(spec):
+        raise ValueError(f"{out} holds a loop with another spec, brief, case set or grader")
+    return tuning, final
+
+
+def _open_loop(spec: BriefLoopSpec, out: Path) -> tuple[str, list[Round]]:
+    """Locks the loop's directory. Returns the starting brief and the rounds already done."""
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "lock.txt").write_text(_loop_lock(spec) + "\n")
+    log = out / ROUNDS
+    logged = log.read_text().splitlines() if log.exists() else []
+    return Path(str(spec.config.brief)).read_text(), [Round.model_validate_json(x) for x in logged]
+
+
+def _loop_sweep(
+    spec: BriefLoopSpec, folder: Path, briefs: dict[str, str], scenarios: str, repeats: int
+) -> SweepSpec:
+    """Writes the briefs into the folder and returns the sweep that runs each on each case."""
+    folder.mkdir(parents=True, exist_ok=True)
+    configs = []
+    for name, text in briefs.items():
+        path = folder / f"{name}.md"
+        path.write_text(text)
+        configs.append(spec.config.model_copy(update={"name": name, "brief": str(path)}))
+    name = f"{spec.name}-{folder.name}"
+    return SweepSpec(name=name, repeats=repeats, scenarios=scenarios, configs=configs)
+
+
+async def brief_loop(
+    spec: BriefLoopSpec,
+    out: Path,
+    *,
+    propose: Propose | None = None,
+    make_engine: EngineFactory = sweep_engine,
+    concurrency: int = 1,
+    say: Callable[[str], None] = lambda _: None,
+) -> LoopResult:
+    """Runs or resumes a loop. Everything it writes is under `out`, plus one line in the looks
+    file beside it; the starting brief is only read. The log holds one line per round, and a
+    round's proposal is on disk before its runs start, so a stopped loop picks up where it was."""
+    tuning, final = check_brief_loop(spec, out)
+    start, rounds = _open_loop(spec, out)
+    brief = replay_edits(start, rounds)
+    if propose is None:
+        proposer = ClaudeCodeCompletion(model=spec.proposer_model)
+        propose = propose_prune if spec.mode == "prune" else model_proposer(proposer)
+
+    async def run(folder: Path, briefs: dict[str, str], scenarios: str, repeats: int) -> float:
+        """Each brief on each case, interleaved. Returns the spend on the scored runs; what a
+        run that ended in a harness error spent is not in it."""
+        sweep = _loop_sweep(spec, folder, briefs, scenarios, repeats)
+        errors: list[Row] = []
+        for _ in range(3):  # a round with missing runs is not judged, so retry them first
+            await run_sweep(sweep, folder, make_engine=make_engine, concurrency=concurrency)
+            rows, errors = read_sweep(folder)
+            if not errors:
+                write_sweep_report(folder)
+                return sum(r.grade.cost_usd for r in rows)
+        raise LoopIncompleteError(
+            f"{len(errors)} runs in {folder} still end in harness errors, the first with: "
+            f"{errors[0].grade.note}. Run the same command again to resume."
+        )
+
+    first = await run(out / "round-00", {CURRENT: start}, spec.tune, spec.repeats)
+    spent = first + sum(r.cost_usd for r in rounds)
+    round_cost = 2 * first
+    final_cost = 2 * first * len(final) * spec.final_repeats / (len(tuning) * spec.repeats)
+    while True:
+        judged = next((r for r in reversed(rounds) if r.report), None)
+        latest = sweep_answers(
+            out / f"round-{judged.n if judged else 0:02}",
+            EDITED if judged and judged.kept else CURRENT,
+        )
+        rate = 1 - len(latest.failures) / len(latest.runs)
+        if spec.mode == "improve" and rate >= spec.target:
+            stopped = f"the tuning pass rate reached {spec.target:.0%}"
+            break
+        if len(rounds) >= spec.max_rounds:
+            stopped = f"{spec.max_rounds} rounds done"
+            break
+        if spent + round_cost + final_cost > spec.max_usd:
+            stopped = f"another round and the final read would pass ${spec.max_usd:.2f}"
+            break
+        n = len(rounds) + 1
+        folder = out / f"round-{n:02}"
+        saved = folder / "edit.json"
+        asked = 0.0
+        if saved.exists():
+            edit = BriefEdit.model_validate_json(saved.read_text())
+        else:
+            proposal, asked = await propose(brief, latest.failures, rounds)
+            if proposal is None:
+                stopped = "nothing left to try"
+                break
+            edit = proposal
+            folder.mkdir(parents=True, exist_ok=True)
+            saved.write_text(edit.model_dump_json(indent=2) + "\n")
+        done = Round(n=n, edit=edit, kept=False, reason="", cost_usd=asked)
+        try:
+            edited = apply_edit(brief, edit)
+            if names := leaked(edit, brief, tuning):
+                raise ValueError(f"names a tuning case's own {', '.join(names)}")
+        except ValueError as e:
+            done.reason = f"refused: {e}"
+        else:
+            done.cost_usd += await run(
+                folder, {CURRENT: brief, EDITED: edited}, spec.tune, spec.repeats
+            )
+            sides = [sweep_answers(folder, name).side for name in (CURRENT, EDITED)]
+            done.kept, done.reason, done.report = decide(edit.op, *sides)
+            brief = edited if done.kept else brief
+        spent += done.cost_usd
+        rounds.append(done)
+        _append(out / ROUNDS, done.model_dump_json())
+        say(done.line())
+
+    result = LoopResult(
+        name=spec.name, mode=spec.mode, stopped=stopped, rounds=rounds, tuning_rate=rate,
+        spent_usd=spent, brief=brief, verdict="unchanged",
+    )  # fmt: skip
+    if brief != start:
+        folder = out / FINAL
+        if not folder.exists():
+            folder.mkdir()
+            look = FinalLook(loop=spec.name, mode=spec.mode, at=datetime.now(UTC), cases=final)
+            _append(out.parent / LOOKS, look.model_dump_json())
+        say(f"reading the {len(final)} final cases, once")
+        result.spent_usd += await run(
+            folder, {CURRENT: start, EDITED: brief}, spec.final, spec.final_repeats
+        )
+        before, after = (sweep_answers(folder, name) for name in (CURRENT, EDITED))
+        result.verdict, result.why, result.final = final_verdict(before.side, after.side)
+        result.pairs = blind_pairs(before.runs, after.runs, spec.name)
+        (out / "pairs.md").write_text(pairs_markdown(result.pairs))
+        key = {p.case: p.edited for p in result.pairs}
+        (out / "pairs-key.json").write_text(json.dumps(key, indent=2) + "\n")
+    (out / "brief.md").write_text(brief)
+    (out / "report.md").write_text(result.markdown())
+    return result

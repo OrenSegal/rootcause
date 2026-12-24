@@ -14,9 +14,9 @@ Two steps, both free (docs/loop.md):
    where it abstains. Outcomes: better, regression, insufficient. A test part is read once
    per kind of change.
 
-A model-backed proposer (a brief edit, a new rule) would implement `Proposer`. None is built:
-the owner's rule is zero spend, and such a proposer costs a model call per proposal plus
-whatever the change needs to be judged (docs/loop.md, "The seam").
+Changes to the brief have their own loop, since judging one means running the agent again:
+application/brief_loop.py and docs/brief-loop.md. A brief it produces still needs a frozen
+set's test part before it ships.
 """
 
 import re
@@ -103,9 +103,8 @@ class Proposal(BaseModel):
 
 
 class Proposer(Protocol):
-    """The seam for a proposer. `RuleLifecycle` is the only one built; a model-backed one
-    would read the dev parts and the ledger the same way and return a `Proposal` of its own
-    kind, judged by the same gate."""
+    """The seam for a proposer that works from the ledger. `RuleLifecycle` is the only one
+    built. Brief edits are proposed and judged in application/brief_loop.py."""
 
     def propose(self, verdicts: Sequence[LiveVerdict], labels: Sequence[LiveLabel]) -> Proposal: ...
 

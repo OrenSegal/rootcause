@@ -52,9 +52,11 @@ To run it live, the owner sets:
 
 On the ledger of 2026-12-09 (8 breaks, all in this repository, none with a class label), `rootcause loop propose` reports no change: every rule has n = 0. No set is frozen, so the gate has nothing to read and would report `insufficient`. That is the right answer. [live-sets.md](live-sets.md) estimates the n a month can bring and the gap it can detect: too few for months.
 
-## The seam for a model-backed proposer
+## Changes to the brief
 
-`application/loop.Proposer` is the interface a proposer implements: it reads the ledger (and could read the dev parts) and returns a `Proposal` of its own kind, such as `brief`. The gate judges it the same way, once per test part and kind. Only `RuleLifecycle`, which is free, is built. A model-backed proposer, one that drafts a brief edit or a rule from the dev parts' failures, is not: the owner's rule is zero spend. It would cost one model call per proposal, and judging a brief change would also need the candidate brief run on every test case, about $0.03 per case per run with the ladder's models ($11.41 for 351 runs in the committed sweep), since recorded answers exist only for the brief that ran.
+This loop changes rule states only, from answers already recorded, so it is free. A change to the brief has no recorded answers: the agent must run again with the new brief. That is a separate loop with a model-backed proposer, [brief-loop.md](brief-loop.md), started by hand and never by a workflow. It is built and not yet run.
+
+A brief that loop produces is a candidate, not a release. The cases it reads at the end are either spent for design (`benchmarks/ci/test`) or a frozen live set's test part, and only the second supports shipping it. No set is frozen yet. `application/loop.Proposer` stays the interface for proposers that work from the ledger, and `RuleLifecycle` is the only one built.
 
 ## What a flip pull request must update
 

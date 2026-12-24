@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, TypeAdapter
 
+from rootcause.application.brief_loop import BriefLoopSpec
 from rootcause.application.sweep import SweepSpec
 from rootcause.domain.scenario import Case, Scenario
 from rootcause.domain.store import TelemetryStore
@@ -74,5 +75,14 @@ def write_case(case: Case, out: Path, *, scenario_file: bool = True, note: str =
     return out
 
 
+def deploy_ids(path: Path) -> set[str]:
+    """A scenario's deploys without its logs, which can be large."""
+    return {d.id for d in _deploys.validate_json((path / DEPLOYS).read_text())}
+
+
 def load_sweep_spec(path: Path) -> SweepSpec:
     return SweepSpec.model_validate(yaml.safe_load(path.read_text()))
+
+
+def load_brief_loop(path: Path) -> BriefLoopSpec:
+    return BriefLoopSpec.model_validate(yaml.safe_load(path.read_text()))

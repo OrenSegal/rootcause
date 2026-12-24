@@ -12,6 +12,7 @@ from typing import Annotated
 import typer
 
 from rootcause.application.agent import RunResult
+from rootcause.application.brief_loop import failures_markdown
 from rootcause.application.conformal import calibration_markdown, reading_markdown
 from rootcause.application.diff import RunRecord, diff_markdown, restrict
 from rootcause.application.diff import compare as compare_results
@@ -34,6 +35,7 @@ from rootcause.composition import (
     Benchmark,
     EffortLevel,
     Investigation,
+    LoopIncompleteError,
     Mode,
     ProviderName,
     QueryKind,
@@ -41,7 +43,9 @@ from rootcause.composition import (
     TraceExporter,
     apply_proposal,
     benchmark_runs,
+    brief_loop,
     canary_pass,
+    check_brief_loop,
     compare,
     configure_tracing,
     conformal_run,
@@ -54,6 +58,7 @@ from rootcause.composition import (
     live_canaries,
     live_rows,
     live_summaries,
+    load_brief_loop,
     load_case,
     load_ci_raw,
     load_sweep_spec,
@@ -73,6 +78,7 @@ from rootcause.composition import (
     run_cases,
     run_suite,
     run_sweep,
+    sweep_answers,
     telemetry_http_app,
     telemetry_server,
     triage_ci,
@@ -91,11 +97,13 @@ app.add_typer(monitor_app, name="monitor")
 MONITOR_ALERT = 1
 loop_app = typer.Typer(
     no_args_is_help=True,
-    help="The gated loop: propose a rule state change from live evidence, then judge it on "
-    "the newest frozen test part (docs/loop.md). Free: no model is called.",
+    help="Loops that change the agent and may only keep what a test supports. propose, gate and "
+    "apply: a rule state from live evidence (docs/loop.md), free. failures: what a finished "
+    "sweep got wrong, free. brief: one-line edits to the brief (docs/brief-loop.md), calls "
+    "models.",
 )
 app.add_typer(loop_app, name="loop")
-GATE_EXIT = {"better": 0, "regression": 1, "insufficient": 2}
+GATE_EXIT = {"better": 0, "holds": 0, "regression": 1, "insufficient": 2, "unchanged": 3}
 
 
 @app.callback()
@@ -1087,3 +1095,53 @@ def loop_gate_cmd(
     if md:
         md.write_text(body + "\n")
     raise typer.Exit(GATE_EXIT[reading.outcome] if reading else 5)
+
+
+@loop_app.command("failures")
+def loop_failures_cmd(
+    source: Annotated[str, typer.Argument(metavar="SWEEP_DIR:CONFIG")],
+) -> None:
+    """Every failed run of one configuration, grouped by the check it failed, with what the
+    agent said. Read this before writing a test or changing the brief. Calls no model."""
+    folder, _, name = source.rpartition(":")
+    try:
+        answers = sweep_answers(Path(folder), name)
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(failures_markdown(name, len(answers.runs), answers.failures))
+
+
+@loop_app.command("brief")
+def loop_brief_cmd(
+    spec_path: Annotated[Path, typer.Argument(metavar="SPEC", help="Loop file (YAML).")],
+    out: Annotated[
+        Path | None, typer.Option(help="Loop directory. Default: results/loops/<name>.")
+    ] = None,
+    concurrency: Annotated[int, typer.Option(help="Investigations in flight at once.")] = 1,
+    dry_run: Annotated[bool, typer.Option(help="Check the loop file and stop.")] = False,
+) -> None:
+    """Change one line of the brief, run it against the current one, keep it only if it is
+    shown to be better, repeat; then read the final cases once. Calls models, within the
+    file's max_usd. Resumable. Exit 0 better or holds, 1 regression, 2 insufficient, 3 no
+    edit kept, 4 refused, 5 stopped on harness errors."""
+    spec = load_brief_loop(spec_path)
+    target = out or Path("results/loops") / spec.name
+    try:
+        tuning, final = check_brief_loop(spec, target)
+        per_round, last = 2 * len(tuning) * spec.repeats, 2 * len(final) * spec.final_repeats
+        typer.echo(
+            f"{spec.name} ({spec.mode}): up to {spec.max_rounds} rounds of {per_round} runs on "
+            f"{len(tuning)} tuning cases, then {last} runs on {len(final)} final cases, once. "
+            f"Stops before ${spec.max_usd:.2f} at list price."
+        )
+        if dry_run:
+            return
+        result = asyncio.run(brief_loop(spec, target, concurrency=concurrency, say=typer.echo))
+    except LoopIncompleteError as e:
+        typer.echo(f"stopped: {e}", err=True)
+        raise typer.Exit(5) from e
+    except ValueError as e:
+        typer.echo(f"refused: {e}", err=True)
+        raise typer.Exit(4) from e
+    typer.echo(result.markdown())
+    raise typer.Exit(GATE_EXIT[result.verdict])
