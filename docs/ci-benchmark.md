@@ -99,7 +99,7 @@ The cause: on a single-commit change case, the head commit is the guilty commit,
 ### Provenance and multiple readings
 
 - **Registration.** `sweeps/ci-test.yaml` was committed in b9ce6bc on 2026-11-23. The first model run started on 2026-12-04 at 23:45 UTC (`runs.sqlite`, table `runs`). Between the two commits, `labels.csv` changed only in the licence column, and two notes in `verdicts.csv` were made more accurate. No truth, split, rule, lint or brief changed.
-- **Multiple readings.** The registration has 21 readings. `readings/holm.py` recomputes each exact sign-test p-value and applies the Holm correction to the family. `readings/holm.md` gives the table. 16 readings survive. The ladder against Opus alone (p = 0.013, Holm p = 0.078) does not survive.
+- **Multiple readings.** The registration has 21 readings. `readings/holm.py` recomputes each exact sign-test p-value and applies the Holm correction to the family. `readings/holm.md` gives the table. 15 readings survive. The ladder against Opus alone (p = 0.013, Holm p = 0.078) does not survive.
 - **When the two tests disagree.** `rootcause diff` says "better" only when the resampled interval excludes zero and the sign test is significant. On single-commit cases, the head commit is better than Haiku without the cite line on 53 cases and worse on 20 (Holm p = 0.0014). The interval (-20.8 to +3.1 points) includes zero, so the verdict stays "no detectable difference".
 
 ### What this does not show
