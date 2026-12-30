@@ -98,6 +98,7 @@ def test_ci_triage_from_recorded_raw_writes_a_pr_comment(tmp_path):
         [
             "ci-triage",
             "--raw", str(raw),
+            "--provider", "heuristic",
             "--comment-md", str(comment),
             "--runlog", str(tmp_path / "r.sqlite"),
         ],
@@ -106,6 +107,14 @@ def test_ci_triage_from_recorded_raw_writes_a_pr_comment(tmp_path):
     text = comment.read_text()
     assert text.startswith("### CI failure triage")
     assert "4870121d6d" in text and "heuristic provider" in text
+
+
+def test_ci_triage_by_default_does_not_blame_the_last_commit(tmp_path):
+    raw = SCENARIOS / "008-sous-shellcheck" / "raw"
+    out = runner.invoke(app, ["ci-triage", "--raw", str(raw), "--runlog", str(tmp_path / "r.db")])
+    assert out.exit_code == 2, out.output
+    assert "rules provider" in out.output and "--provider claude-code" in out.output
+    assert "caused it" not in out.output
 
 
 def _triage(raw, tmp_path, *extra: str):
