@@ -39,6 +39,36 @@ were read by the model that wrote this page. At least one cannot be caught from 
 "about 16 minutes before the run" became 30, and no record shown gives a time. Such a plant counts
 as missed all the same.
 
+## Follow-up: wrong numbers in two other authors' answers
+
+Read on 2026-12-30 under [judge-numbers-prereg.md](judge-numbers-prereg.md), which was committed
+before any model call for it. It is exploratory: the same spent test cases, chosen after the
+inconclusive result above, with answers from other authors. It is reported on its own and is
+**not pooled with the 25 of 31**, which stays inconclusive.
+
+One planted number in each Sonnet 5.5 and Opus 5.5 answer that has a number to plant: 117 plants
+in 70 cases. Same judge (Sonnet 5.6), same brief, same 70% rule. The interval allows for two
+answers sharing a case.
+
+| answers by | caught | caught, net | 95% interval | by the registered rule |
+|---|---|---|---|---|
+| both authors | 115 of 117 | 114 of 117, 97.4% | 92.7% to 100.0% | **useful** |
+| Sonnet 5.5 | 51 of 52 | 51 of 52, 98.1% | 89.9% to 100.0% | not read |
+| Opus 5.5 | 64 of 65 | 63 of 65, 96.9% | 89.5% to 100.0% | not read |
+
+- **What it settles.** On these authors' answers the judge finds a planted wrong number often
+  enough to clear the bar.
+- **What it does not settle.** Whether it does so on Haiku's answers, where the figure is still 25
+  of 31. The rate here is higher, and this run cannot say why: the authors, the planted numbers and
+  part of the cases all differ, and no comparison was registered.
+- The limits above hold here too. Planted errors are not natural ones, and the string check scores
+  zero on these plants by construction.
+- All 234 items got a verdict on the first pass, no finding was dropped as ungrounded, and the run
+  cost $3.67 at list price.
+
+Rows and report: `results/judge/numbers-2026-12-30/`. Rows carry a key in place of the case id. The
+person labelling the cards below should not open them before the sheet is scored.
+
 ## What is next
 
 One person labels the 40 cards in `audit/judge/page.html` without seeing `draw.csv` or any verdict:
