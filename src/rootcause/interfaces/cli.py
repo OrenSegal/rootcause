@@ -313,7 +313,8 @@ def demo_cmd() -> None:
         "The rules abstain until they pass a stop rule (docs/rules-stop-rule-prereg.md), so "
         f"the ladder's recorded answer (repeat 0 of {DEMO_SWEEP}) is graded instead, pass or "
         "fail. On all 117 held-out cases that ladder scores 94.9% balanced accuracy.\n"
-        "Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI)."
+        "Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI). "
+        "Add --provider claude-code for a verdict on the cause."
     )
 
 
@@ -616,7 +617,8 @@ def calibrate_cmd(
 
 NO_KEY = {ProviderName.RULES, ProviderName.HEURISTIC}
 ADD_A_MODEL = (
-    "For a model's verdict with your own key, on any OpenAI-compatible API: set "
+    "For a model's verdict, add --provider claude-code (uses your Claude Code sign-in). "
+    "Or use your own key on any OpenAI-compatible API: set "
     "ROOTCAUSE_OPENAI_BASE_URL and ROOTCAUSE_OPENAI_API_KEY, then add "
     "--provider openai-compat --model NAME."
 )
@@ -629,7 +631,7 @@ def ci_triage_cmd(
     run: Annotated[int | None, typer.Option(help="GitHub Actions run id.")] = None,
     raw: Annotated[Path | None, typer.Option(help="A recorded raw/ directory, offline.")] = None,
     record: Annotated[Path | None, typer.Option(help="Save the run as a scenario here.")] = None,
-    provider: Provider = ProviderName.HEURISTIC,
+    provider: Provider = ProviderName.RULES,
     mode: ModeOpt = Mode.SINGLE,
     model: Model = "claude-opus-5-5",
     effort: Effort = EffortLevel.HIGH,

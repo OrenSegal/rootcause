@@ -86,7 +86,7 @@ ci-ipykernel-40696432425: a real CI failure in ipython/ipykernel
   grade against the known answer: pass
 
 4 of 4 graded pass. They show the paths, not the accuracy: dask and beets were picked in an earlier version so the rules passed, and ipykernel was drawn from the 117 held-out cases with seed 20261209 before its answer was read. The rules abstain until they pass a stop rule (docs/rules-stop-rule-prereg.md), so the ladder's recorded answer (repeat 0 of results/sweeps/ci-test-2026-11-23) is graded instead, pass or fail. On all 117 held-out cases that ladder scores 94.9% balanced accuracy.
-Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI).
+Next: rootcause ci-triage --repo OWNER/NAME --run RUN_ID (needs the gh CLI). Add --provider claude-code for a verdict on the cause.
 ```
 
 The four cases are copies of committed cases, bundled in the package with the recorded model answers they replay. The output says how each was picked; they show the paths, not the accuracy. From a clone, more commands need no key:
@@ -201,7 +201,7 @@ In CI, as an eval gate:
     min-pass-rate: "0.05"
 ```
 
-`.github/workflows/triage.yml` diagnoses every failed `ci` run and writes the result to the job summary, with read-only permissions. From a terminal, `rootcause ci-triage --repo owner/name --run <id> --provider rules` does the same (its default provider is the blame-the-last-commit baseline) and can record the run as a new scenario. Example outputs: [a correct one](docs/examples/ci-triage-023-sous-readme-table.md) and [one that falls for a planted decoy](docs/examples/ci-triage-008-sous-shellcheck.md).
+`.github/workflows/triage.yml` diagnoses every failed `ci` run and writes the result to the job summary, with read-only permissions. From a terminal, `rootcause ci-triage --repo owner/name --run <id>` does the same with the free rules (add `--provider claude-code` for a model's verdict on the cause) and can record the run as a new scenario. Example outputs: [a correct one](docs/examples/ci-triage-023-sous-readme-table.md) and [one that falls for a planted decoy](docs/examples/ci-triage-008-sous-shellcheck.md).
 
 ### Online evals
 
