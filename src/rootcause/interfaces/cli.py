@@ -500,9 +500,7 @@ def report_cmd(
 
 @app.command("diff")
 def diff_cmd(
-    a: Annotated[
-        str, typer.Argument(metavar="A", help="Baseline: a JSONL file, or SWEEP_DIR:CONFIG.")
-    ],
+    a: Annotated[str, typer.Argument(metavar="A", help="Baseline: a results file or directory.")],
     b: Annotated[str, typer.Argument(metavar="B", help="Candidate, in either form.")],
     intersect: Annotated[
         bool, typer.Option("--intersect", help="Drop cases present on one side only.")
@@ -523,13 +521,21 @@ def diff_cmd(
         Path | None,
         typer.Option(help="Only the case ids listed in this file, one per line."),
     ] = None,
+    pass_at: Annotated[
+        float | None,
+        typer.Option(help="Score that counts as a pass, for results graded in fractions."),
+    ] = None,
     json_out: Annotated[bool, typer.Option("--json", help="Print the result as JSON.")] = False,
 ) -> None:
     """Did B beat A, or is the gap noise? Pairs the two result sets by case. A JSONL file
     has one run per line: {"case": str, "passed": bool, "cost": float, "error": bool},
-    cost and error optional. Runs marked as errors count toward cost, not the pass rate."""
+    cost and error optional. Runs marked as errors count toward cost, not the pass rate.
+    Also reads SWEEP_DIR:CONFIG, an Inspect AI log (.eval or .json), a Harbor job directory
+    and an Every Eval Ever samples file; add :NAME when the results hold several scores."""
     try:
-        sides = [(s, read_results(s, strict_service=strict_service)) for s in (a, b)]
+        sides = [
+            (s, read_results(s, strict_service=strict_service, pass_at=pass_at)) for s in (a, b)
+        ]
         ids = cases.read_text().split() if cases else None
         sides = restrict(sides, truth_class=class_, cases=ids)
         report = compare_results(sides[0], sides[1], intersect=intersect)

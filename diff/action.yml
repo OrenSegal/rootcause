@@ -6,17 +6,21 @@ branding:
 inputs:
   baseline:
     description: >-
-      JSONL results of the baseline, one run per line:
-      {"case": "...", "passed": true, "cost": 0.01}. cost is optional.
+      Results of the baseline. JSONL, one run per line:
+      {"case": "...", "passed": true, "cost": 0.01}, cost optional; or an Inspect AI log,
+      a Harbor job directory or an Every Eval Ever samples file. Add :NAME to pick a score.
     required: true
   candidate:
-    description: JSONL results of the candidate, in the same form.
+    description: Results of the candidate, in any of the same forms.
     required: true
   intersect:
     description: Drop cases present on one side only ("true" or "false").
     default: "false"
   cases:
     description: Optional file listing the case ids to compare, one per line.
+    default: ""
+  pass-at:
+    description: Score that counts as a pass, for results graded in fractions.
     default: ""
   fail-on-regression:
     description: Fail the job when the baseline is better than the candidate ("true" or "false").
@@ -39,6 +43,7 @@ runs:
         CANDIDATE: ${{ inputs.candidate }}
         INTERSECT: ${{ inputs.intersect }}
         CASES: ${{ inputs.cases }}
+        PASS_AT: ${{ inputs.pass-at }}
         FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
       run: |
         out="$RUNNER_TEMP/rootcause-diff.md"
@@ -49,6 +54,7 @@ runs:
         [ "$INTERSECT" = "true" ] && args+=(--intersect)
         [ "$FAIL_ON_REGRESSION" = "true" ] && args+=(--fail-on-regression)
         [ -n "$CASES" ] && args+=(--cases "$CASES")
+        [ -n "$PASS_AT" ] && args+=(--pass-at "$PASS_AT")
         status=0
         uv run --locked --project "$GITHUB_ACTION_PATH/.." rootcause diff \
           "${args[@]}" -- "$BASELINE" "$CANDIDATE" > "$out" || status=$?

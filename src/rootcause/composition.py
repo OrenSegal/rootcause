@@ -38,6 +38,7 @@ from rootcause.adapters.ci_history import fetch_history
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion, CompletionError
 from rootcause.adapters.corpus import load_corpus, load_qrels
+from rootcause.adapters.eval_logs import read_eval_log
 from rootcause.adapters.fixtures import (
     SCENARIO_FILE,
     deploy_ids,
@@ -963,16 +964,22 @@ def read_sweep(out: Path) -> tuple[list[Row], list[Row]]:
     return rows, [e for e in load(ERRORS) if (e.config, e.scenario_id, e.rep) not in done]
 
 
-def read_results(source: str, *, strict_service: bool = False) -> list[RunRecord]:
-    """A JSONL file with one run per line (case, passed, optional cost and error), or
+def read_results(
+    source: str, *, strict_service: bool = False, pass_at: float | None = None
+) -> list[RunRecord]:
+    """A JSONL file with one run per line (case, passed, optional cost and error),
+    another harness's results (adapters/eval_logs.py) with an optional :SCORE, or
     SWEEP_DIR:CONFIG for one configuration of a sweep results directory."""
     path = Path(source)
-    if path.is_file():
-        lines = path.read_text().splitlines()
-        return [RunRecord.model_validate_json(line) for line in lines if line.strip()]
+    if path.exists():
+        return read_eval_log(path, pass_at=pass_at)
     folder, _, name = source.rpartition(":")
-    if not folder or not (Path(folder) / SPEC).is_file():
-        raise ValueError(f"{source}: not a JSONL file, and not SWEEP_DIR:CONFIG")
+    if not folder or not Path(folder).exists():
+        raise ValueError(f"{source}: not a results file or directory, and not SWEEP_DIR:CONFIG")
+    if not (Path(folder) / SPEC).is_file():
+        return read_eval_log(Path(folder), name, pass_at)
+    if pass_at is not None:
+        raise ValueError(f"{source}: a sweep is graded pass or fail, so --pass-at has no use")
     spec = SweepSpec.model_validate_json((Path(folder) / SPEC).read_text())
     config = next((c for c in spec.configs if c.name == name), None)
     if config is None:

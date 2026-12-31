@@ -1,0 +1,2766 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "KeCZwApXQWMs3dRLEfzyLA",
+    "run_id": "oBHXnv2vGjjeyCeu7skqWR",
+    "created": "2026-12-31T06:39:01+00:00",
+    "task": "sums",
+    "task_id": "QXRaBCSCt49sxMbEW6v22q",
+    "task_version": 0,
+    "task_display_name": "sums",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 3,
+      "sample_ids": [
+        "add",
+        "mul",
+        3
+      ],
+      "shuffled": false
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {
+      "custom_outputs": [
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "iKfyx7GkbRxks29myFYXtm",
+                "content": "2",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "2"
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "Bv33c72R22nM8DNPf3ieXV",
+                "content": "6",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "6"
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "kDZtn6ff96ZNZ3X6akuTGU",
+                "content": "5",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "5"
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "aafJAwbyrzFxWFS3asw7Bh",
+                "content": "2",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "2"
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+                "content": "6",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "6"
+        },
+        {
+          "model": "mockllm/model",
+          "choices": [
+            {
+              "message": {
+                "id": "WwwernWAveU9TpbZJE9ieB",
+                "content": "5",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              },
+              "stop_reason": "stop"
+            }
+          ],
+          "completion": "5"
+        }
+      ]
+    },
+    "config": {
+      "epochs": 2,
+      "fail_on_error": true,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "max_samples": 1,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "packages": {
+      "inspect_ai": "0.3.299"
+    },
+    "scorers": [
+      {
+        "name": "match",
+        "options": {},
+        "metrics": [
+          {
+            "name": "inspect_ai/accuracy",
+            "options": {}
+          },
+          {
+            "name": "inspect_ai/stderr",
+            "options": {}
+          }
+        ],
+        "metadata": {}
+      },
+      {
+        "name": "includes",
+        "options": {},
+        "metrics": [
+          {
+            "name": "inspect_ai/accuracy",
+            "options": {}
+          },
+          {
+            "name": "inspect_ai/stderr",
+            "options": {}
+          }
+        ],
+        "metadata": {}
+      }
+    ]
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "generate",
+        "params": {
+          "tool_calls": "loop"
+        },
+        "params_passed": {}
+      }
+    ],
+    "config": {
+      "max_connections": 1
+    }
+  },
+  "results": {
+    "total_samples": 6,
+    "completed_samples": 6,
+    "scores": [
+      {
+        "name": "match",
+        "scorer": "match",
+        "scored_samples": 3,
+        "unscored_samples": 0,
+        "params": {},
+        "metrics": {
+          "accuracy": {
+            "name": "accuracy",
+            "value": 1.0,
+            "params": {}
+          },
+          "stderr": {
+            "name": "stderr",
+            "value": 0.0,
+            "params": {}
+          }
+        }
+      },
+      {
+        "name": "includes",
+        "scorer": "includes",
+        "scored_samples": 3,
+        "unscored_samples": 0,
+        "params": {},
+        "metrics": {
+          "accuracy": {
+            "name": "accuracy",
+            "value": 1.0,
+            "params": {}
+          },
+          "stderr": {
+            "name": "stderr",
+            "value": 0.0,
+            "params": {}
+          }
+        }
+      }
+    ],
+    "headline": {
+      "scorer": "match",
+      "score": "match",
+      "metric": "accuracy"
+    }
+  },
+  "stats": {
+    "started_at": "2026-12-31T06:39:01+00:00",
+    "completed_at": "2026-12-31T06:39:01+00:00",
+    "model_usage": {
+      "mockllm/model": {
+        "input_tokens": 12,
+        "output_tokens": 6,
+        "total_tokens": 18
+      }
+    },
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 6,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": 3,
+      "epoch": 1,
+      "input": "9-4?",
+      "target": "5",
+      "messages": [
+        {
+          "id": "PLTgUqkYDs24UNaULLWqJM",
+          "content": "9-4?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "kDZtn6ff96ZNZ3X6akuTGU",
+          "content": "5",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "kDZtn6ff96ZNZ3X6akuTGU",
+              "content": "5",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "5",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.00010994100000516482
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "5",
+          "explanation": "5",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "5",
+          "explanation": "5",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "RvWg9C4kboY9Pas3dB26WW",
+          "span_id": "PRmstd8xGfut4dcW2Rew4P",
+          "timestamp": "2026-12-31T06:39:01.602389+00:00",
+          "working_start": 185.288159321,
+          "event": "span_begin",
+          "id": "PRmstd8xGfut4dcW2Rew4P",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "2BVVUqH2SLZxTtoip74qMo",
+          "span_id": "PRmstd8xGfut4dcW2Rew4P",
+          "timestamp": "2026-12-31T06:39:01.602875+00:00",
+          "working_start": 185.288646834,
+          "event": "sample_init",
+          "sample": {
+            "input": "9-4?",
+            "target": "5",
+            "id": 3
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "PLTgUqkYDs24UNaULLWqJM",
+                "content": "9-4?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "Yi9UvPVfWTNFMicjzAzE3n",
+          "span_id": "PRmstd8xGfut4dcW2Rew4P",
+          "timestamp": "2026-12-31T06:39:01.603145+00:00",
+          "working_start": 185.288916325,
+          "event": "span_end",
+          "id": "PRmstd8xGfut4dcW2Rew4P"
+        },
+        {
+          "uuid": "YUhoHm8oeN4gtBXHd9QeCs",
+          "span_id": "8dpEUDnYEzsf2bW86PQA4K",
+          "timestamp": "2026-12-31T06:39:01.603886+00:00",
+          "working_start": 0.0005731260000061411,
+          "event": "span_begin",
+          "id": "8dpEUDnYEzsf2bW86PQA4K",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "3GfDYYFV7gT38ZmXNHrQFx",
+          "span_id": "YR9BU4MxUZcgp2PrwZRHfa",
+          "timestamp": "2026-12-31T06:39:01.604161+00:00",
+          "working_start": 0.0008465890000195486,
+          "event": "span_begin",
+          "id": "YR9BU4MxUZcgp2PrwZRHfa",
+          "parent_id": "8dpEUDnYEzsf2bW86PQA4K",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "mBzkGMqpVi5osuWKExgS8C",
+          "span_id": "YR9BU4MxUZcgp2PrwZRHfa",
+          "timestamp": "2026-12-31T06:39:01.604537+00:00",
+          "working_start": 0.0012221850000173617,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "kDZtn6ff96ZNZ3X6akuTGU",
+                  "content": "5",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "5",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.00010994100000516482
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "5"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.606615+00:00",
+          "working_time": 0.00010994100000516482
+        },
+        {
+          "uuid": "M9NE2cawtYiQsHCToMXaN9",
+          "span_id": "YR9BU4MxUZcgp2PrwZRHfa",
+          "timestamp": "2026-12-31T06:39:01.607137+00:00",
+          "working_start": 0.0037612280000018927,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "kDZtn6ff96ZNZ3X6akuTGU",
+                "content": "5",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00010994100000516482
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "kDZtn6ff96ZNZ3X6akuTGU",
+                  "content": "5",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "5",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "V7JYa2Pr4TYY89KUEGyLv9",
+          "span_id": "YR9BU4MxUZcgp2PrwZRHfa",
+          "timestamp": "2026-12-31T06:39:01.607336+00:00",
+          "working_start": 0.003958026000020709,
+          "event": "span_end",
+          "id": "YR9BU4MxUZcgp2PrwZRHfa"
+        },
+        {
+          "uuid": "KknERnqmaqqk7Auk5wBh3Y",
+          "span_id": "8dpEUDnYEzsf2bW86PQA4K",
+          "timestamp": "2026-12-31T06:39:01.607530+00:00",
+          "working_start": 0.004151970000009442,
+          "event": "span_end",
+          "id": "8dpEUDnYEzsf2bW86PQA4K"
+        },
+        {
+          "uuid": "JSqnVBVbtrT6EroQ8oDoYg",
+          "span_id": "ZKhAWpWcJjqoJTavH6UFtB",
+          "timestamp": "2026-12-31T06:39:01.608023+00:00",
+          "working_start": 0.004645395000011376,
+          "event": "span_begin",
+          "id": "ZKhAWpWcJjqoJTavH6UFtB",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "GhkG6QxXBXW3QBkhGpT4jE",
+          "span_id": "W4zTnZr5iSVhq9bPsBQn3F",
+          "timestamp": "2026-12-31T06:39:01.608185+00:00",
+          "working_start": 0.004807364000015468,
+          "event": "span_begin",
+          "id": "W4zTnZr5iSVhq9bPsBQn3F",
+          "parent_id": "ZKhAWpWcJjqoJTavH6UFtB",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "jq7ahdSUPrH9oxLNnw8fum",
+          "span_id": "W4zTnZr5iSVhq9bPsBQn3F",
+          "timestamp": "2026-12-31T06:39:01.608377+00:00",
+          "working_start": 0.004998528000015767,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "5",
+            "explanation": "5",
+            "history": []
+          },
+          "target": "5",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "RLRwX6rbiNti3EroCsErk4",
+          "span_id": "W4zTnZr5iSVhq9bPsBQn3F",
+          "timestamp": "2026-12-31T06:39:01.608551+00:00",
+          "working_start": 0.005172396999995499,
+          "event": "span_end",
+          "id": "W4zTnZr5iSVhq9bPsBQn3F"
+        },
+        {
+          "uuid": "TSFowBvqDsmc7iTtEf2X9m",
+          "span_id": "TLVojeUtFLdA6eaHNDaUSy",
+          "timestamp": "2026-12-31T06:39:01.608734+00:00",
+          "working_start": 0.0053555420000179765,
+          "event": "span_begin",
+          "id": "TLVojeUtFLdA6eaHNDaUSy",
+          "parent_id": "ZKhAWpWcJjqoJTavH6UFtB",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "jCkK5tEmtnDuSTjhCFJncy",
+          "span_id": "TLVojeUtFLdA6eaHNDaUSy",
+          "timestamp": "2026-12-31T06:39:01.608924+00:00",
+          "working_start": 0.005546355000006997,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "5",
+            "explanation": "5",
+            "history": []
+          },
+          "target": "5",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "ApV4XJbxRwJi9cHc5BEGPv",
+          "span_id": "TLVojeUtFLdA6eaHNDaUSy",
+          "timestamp": "2026-12-31T06:39:01.609095+00:00",
+          "working_start": 0.005716629000005469,
+          "event": "span_end",
+          "id": "TLVojeUtFLdA6eaHNDaUSy"
+        },
+        {
+          "uuid": "aXFeYEDYjJgimgy7wAGfvN",
+          "span_id": "ZKhAWpWcJjqoJTavH6UFtB",
+          "timestamp": "2026-12-31T06:39:01.609202+00:00",
+          "working_start": 0.005823141999997006,
+          "event": "span_end",
+          "id": "ZKhAWpWcJjqoJTavH6UFtB"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.603317+00:00",
+      "completed_at": "2026-12-31T06:39:01.609476+00:00",
+      "total_time": 0.006,
+      "working_time": 0.006,
+      "uuid": "Vyrdg6wqs33k6wgLd57j2d",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "PLTgUqkYDs24UNaULLWqJM",
+            "content": "9-4?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "PLTgUqkYDs24UNaULLWqJM",
+            "content": "9-4?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    },
+    {
+      "id": "add",
+      "epoch": 1,
+      "input": "1+1?",
+      "target": "2",
+      "messages": [
+        {
+          "id": "EKSTavzZMxVmhuKHuE2wbm",
+          "content": "1+1?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "iKfyx7GkbRxks29myFYXtm",
+          "content": "2",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "iKfyx7GkbRxks29myFYXtm",
+              "content": "2",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "2",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.00012037499999451029
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "2",
+          "explanation": "2",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "2",
+          "explanation": "2",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "8vPfspnbZndXZNLQZwyoB8",
+          "span_id": "J4fewVDe8MnrRib7ANVxqm",
+          "timestamp": "2026-12-31T06:39:01.585070+00:00",
+          "working_start": 185.270840635,
+          "event": "span_begin",
+          "id": "J4fewVDe8MnrRib7ANVxqm",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "83ad586nkoyXNJYcq4Vq6f",
+          "span_id": "J4fewVDe8MnrRib7ANVxqm",
+          "timestamp": "2026-12-31T06:39:01.585577+00:00",
+          "working_start": 185.271347333,
+          "event": "sample_init",
+          "sample": {
+            "input": "1+1?",
+            "target": "2",
+            "id": "add"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "EKSTavzZMxVmhuKHuE2wbm",
+                "content": "1+1?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "bkMAxndmRiBVHm2R8WkQtp",
+          "span_id": "J4fewVDe8MnrRib7ANVxqm",
+          "timestamp": "2026-12-31T06:39:01.585861+00:00",
+          "working_start": 185.27163172,
+          "event": "span_end",
+          "id": "J4fewVDe8MnrRib7ANVxqm"
+        },
+        {
+          "uuid": "W6VJ69qKbfVTyx8KR7xFqA",
+          "span_id": "UKyszMiVjgmD26xi2V3sFP",
+          "timestamp": "2026-12-31T06:39:01.586476+00:00",
+          "working_start": 0.0004786209999849689,
+          "event": "span_begin",
+          "id": "UKyszMiVjgmD26xi2V3sFP",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "6x773SWUMojsgBny9Ts25N",
+          "span_id": "JWg5Ex7nQrU8N58Cf3sJe2",
+          "timestamp": "2026-12-31T06:39:01.586780+00:00",
+          "working_start": 0.0007829340000000684,
+          "event": "span_begin",
+          "id": "JWg5Ex7nQrU8N58Cf3sJe2",
+          "parent_id": "UKyszMiVjgmD26xi2V3sFP",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "MxRP8hk6RvTyZxVKCa3Pim",
+          "span_id": "JWg5Ex7nQrU8N58Cf3sJe2",
+          "timestamp": "2026-12-31T06:39:01.587133+00:00",
+          "working_start": 0.001135434999980589,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "iKfyx7GkbRxks29myFYXtm",
+                  "content": "2",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "2",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.00012037499999451029
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "2"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.589300+00:00",
+          "working_time": 0.00012037499999451029
+        },
+        {
+          "uuid": "fMNEYAzUqaNTwMNeHUAd63",
+          "span_id": "JWg5Ex7nQrU8N58Cf3sJe2",
+          "timestamp": "2026-12-31T06:39:01.589736+00:00",
+          "working_start": 0.003673469999966983,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "iKfyx7GkbRxks29myFYXtm",
+                "content": "2",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00012037499999451029
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "iKfyx7GkbRxks29myFYXtm",
+                  "content": "2",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "2",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "MB3j4xWiJSHpNHbkyqfC6C",
+          "span_id": "JWg5Ex7nQrU8N58Cf3sJe2",
+          "timestamp": "2026-12-31T06:39:01.589947+00:00",
+          "working_start": 0.0038833669999860376,
+          "event": "span_end",
+          "id": "JWg5Ex7nQrU8N58Cf3sJe2"
+        },
+        {
+          "uuid": "6Va4zskzMTadRiDGbXQrBz",
+          "span_id": "UKyszMiVjgmD26xi2V3sFP",
+          "timestamp": "2026-12-31T06:39:01.590101+00:00",
+          "working_start": 0.004036833999975897,
+          "event": "span_end",
+          "id": "UKyszMiVjgmD26xi2V3sFP"
+        },
+        {
+          "uuid": "fDfCaSYXht2aqfW6BEswzV",
+          "span_id": "8cAGFAiDGtJQmsKHpMwd9A",
+          "timestamp": "2026-12-31T06:39:01.590544+00:00",
+          "working_start": 0.0044812019999653785,
+          "event": "span_begin",
+          "id": "8cAGFAiDGtJQmsKHpMwd9A",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "PAU9nVe92ykSHywfRrj7fi",
+          "span_id": "EjBNTHkQQCBnRqfiPNkZRh",
+          "timestamp": "2026-12-31T06:39:01.590815+00:00",
+          "working_start": 0.00475236799996992,
+          "event": "span_begin",
+          "id": "EjBNTHkQQCBnRqfiPNkZRh",
+          "parent_id": "8cAGFAiDGtJQmsKHpMwd9A",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "SMNVigzH3nf9LVmy8fAiwL",
+          "span_id": "EjBNTHkQQCBnRqfiPNkZRh",
+          "timestamp": "2026-12-31T06:39:01.590987+00:00",
+          "working_start": 0.004922751999970387,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "2",
+            "explanation": "2",
+            "history": []
+          },
+          "target": "2",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "8UhuxHpuEdZNj4E4dgoCQZ",
+          "span_id": "EjBNTHkQQCBnRqfiPNkZRh",
+          "timestamp": "2026-12-31T06:39:01.591130+00:00",
+          "working_start": 0.0050663409999742726,
+          "event": "span_end",
+          "id": "EjBNTHkQQCBnRqfiPNkZRh"
+        },
+        {
+          "uuid": "iLH97g8SkGVwgukkKMdKGN",
+          "span_id": "4ApAoJijKzoAtZp8i5eJsC",
+          "timestamp": "2026-12-31T06:39:01.591244+00:00",
+          "working_start": 0.005179451999964613,
+          "event": "span_begin",
+          "id": "4ApAoJijKzoAtZp8i5eJsC",
+          "parent_id": "8cAGFAiDGtJQmsKHpMwd9A",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "Yww9jbB5pdzVrEyrJP53fN",
+          "span_id": "4ApAoJijKzoAtZp8i5eJsC",
+          "timestamp": "2026-12-31T06:39:01.591358+00:00",
+          "working_start": 0.005293931999972301,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "2",
+            "explanation": "2",
+            "history": []
+          },
+          "target": "2",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "9bTAGfWBiH2YbcJS4fribQ",
+          "span_id": "4ApAoJijKzoAtZp8i5eJsC",
+          "timestamp": "2026-12-31T06:39:01.591460+00:00",
+          "working_start": 0.005395819999961304,
+          "event": "span_end",
+          "id": "4ApAoJijKzoAtZp8i5eJsC"
+        },
+        {
+          "uuid": "5eDGcopAxE2vZDdQNfrh2P",
+          "span_id": "8cAGFAiDGtJQmsKHpMwd9A",
+          "timestamp": "2026-12-31T06:39:01.591552+00:00",
+          "working_start": 0.00548821499998553,
+          "event": "span_end",
+          "id": "8cAGFAiDGtJQmsKHpMwd9A"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.586000+00:00",
+      "completed_at": "2026-12-31T06:39:01.591870+00:00",
+      "total_time": 0.006,
+      "working_time": 0.006,
+      "uuid": "iuatKisy7wr9XinprDwYVE",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "EKSTavzZMxVmhuKHuE2wbm",
+            "content": "1+1?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "EKSTavzZMxVmhuKHuE2wbm",
+            "content": "1+1?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    },
+    {
+      "id": "mul",
+      "epoch": 1,
+      "input": "2*3?",
+      "target": "6",
+      "messages": [
+        {
+          "id": "f9uvXh8x7KZzA64PteMeRL",
+          "content": "2*3?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "Bv33c72R22nM8DNPf3ieXV",
+          "content": "6",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "Bv33c72R22nM8DNPf3ieXV",
+              "content": "6",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "6",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.00011670300000332645
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "6",
+          "explanation": "6",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "6",
+          "explanation": "6",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "D7Z6bQ6ZV7JcZn2BDb6g54",
+          "span_id": "iSTNWxkUx2EkDGdJYuR7dp",
+          "timestamp": "2026-12-31T06:39:01.593776+00:00",
+          "working_start": 185.279546407,
+          "event": "span_begin",
+          "id": "iSTNWxkUx2EkDGdJYuR7dp",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "nYw2FTMgw7kHRfCGKKyMkZ",
+          "span_id": "iSTNWxkUx2EkDGdJYuR7dp",
+          "timestamp": "2026-12-31T06:39:01.594194+00:00",
+          "working_start": 185.27996516,
+          "event": "sample_init",
+          "sample": {
+            "input": "2*3?",
+            "target": "6",
+            "id": "mul"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "f9uvXh8x7KZzA64PteMeRL",
+                "content": "2*3?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "MSCUHXWy8VoTCK2FptpiXd",
+          "span_id": "iSTNWxkUx2EkDGdJYuR7dp",
+          "timestamp": "2026-12-31T06:39:01.594472+00:00",
+          "working_start": 185.28024263,
+          "event": "span_end",
+          "id": "iSTNWxkUx2EkDGdJYuR7dp"
+        },
+        {
+          "uuid": "k7grMxmJHTCXtg3FsbA9Fh",
+          "span_id": "WPnEjA2At4LVyQudD7vKXK",
+          "timestamp": "2026-12-31T06:39:01.595160+00:00",
+          "working_start": 0.0005664429999967524,
+          "event": "span_begin",
+          "id": "WPnEjA2At4LVyQudD7vKXK",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "9xnRawg5rWTFdtFjVs5k6R",
+          "span_id": "kWc5LwgLAiFa9TnaQmtnaK",
+          "timestamp": "2026-12-31T06:39:01.595357+00:00",
+          "working_start": 0.0007632639999997082,
+          "event": "span_begin",
+          "id": "kWc5LwgLAiFa9TnaQmtnaK",
+          "parent_id": "WPnEjA2At4LVyQudD7vKXK",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "fJFBRAXi57TSoTRJg3C5d2",
+          "span_id": "kWc5LwgLAiFa9TnaQmtnaK",
+          "timestamp": "2026-12-31T06:39:01.595748+00:00",
+          "working_start": 0.0011553789999823039,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "Bv33c72R22nM8DNPf3ieXV",
+                  "content": "6",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "6",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.00011670300000332645
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "6"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.597556+00:00",
+          "working_time": 0.00011670300000332645
+        },
+        {
+          "uuid": "RFAbxeedhyHC73vuAE9v89",
+          "span_id": "kWc5LwgLAiFa9TnaQmtnaK",
+          "timestamp": "2026-12-31T06:39:01.597959+00:00",
+          "working_start": 0.00330732099999409,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "Bv33c72R22nM8DNPf3ieXV",
+                "content": "6",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00011670300000332645
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "Bv33c72R22nM8DNPf3ieXV",
+                  "content": "6",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "6",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "YLzd5GVDyGo5YNRnbEfbFy",
+          "span_id": "kWc5LwgLAiFa9TnaQmtnaK",
+          "timestamp": "2026-12-31T06:39:01.598209+00:00",
+          "working_start": 0.003556196999994654,
+          "event": "span_end",
+          "id": "kWc5LwgLAiFa9TnaQmtnaK"
+        },
+        {
+          "uuid": "8KCJkrAnBHZVtzMM8EMq5Y",
+          "span_id": "WPnEjA2At4LVyQudD7vKXK",
+          "timestamp": "2026-12-31T06:39:01.598508+00:00",
+          "working_start": 0.0038556009999979324,
+          "event": "span_end",
+          "id": "WPnEjA2At4LVyQudD7vKXK"
+        },
+        {
+          "uuid": "DW2v9b2wkmb7xZsGjjDEDz",
+          "span_id": "gFuJoScvoxNaMiNGTE6hJG",
+          "timestamp": "2026-12-31T06:39:01.598942+00:00",
+          "working_start": 0.004289722999999412,
+          "event": "span_begin",
+          "id": "gFuJoScvoxNaMiNGTE6hJG",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "m9FoRPjrqQSKiSzoHGmpXz",
+          "span_id": "VjBPCTP5ZgHMrQNdadQSNz",
+          "timestamp": "2026-12-31T06:39:01.599179+00:00",
+          "working_start": 0.004525822000005064,
+          "event": "span_begin",
+          "id": "VjBPCTP5ZgHMrQNdadQSNz",
+          "parent_id": "gFuJoScvoxNaMiNGTE6hJG",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "8tRkocdfX57SMirvpASYWL",
+          "span_id": "VjBPCTP5ZgHMrQNdadQSNz",
+          "timestamp": "2026-12-31T06:39:01.599395+00:00",
+          "working_start": 0.004741648999981862,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "6",
+            "explanation": "6",
+            "history": []
+          },
+          "target": "6",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "XE94WNttP3M9eLRnoHHqur",
+          "span_id": "VjBPCTP5ZgHMrQNdadQSNz",
+          "timestamp": "2026-12-31T06:39:01.599530+00:00",
+          "working_start": 0.004876822999989372,
+          "event": "span_end",
+          "id": "VjBPCTP5ZgHMrQNdadQSNz"
+        },
+        {
+          "uuid": "Yfop3MRD4CCNGJaT4X46oB",
+          "span_id": "L39PGZMA9cMXZUe9w7Xxaq",
+          "timestamp": "2026-12-31T06:39:01.599760+00:00",
+          "working_start": 0.0051071240000055695,
+          "event": "span_begin",
+          "id": "L39PGZMA9cMXZUe9w7Xxaq",
+          "parent_id": "gFuJoScvoxNaMiNGTE6hJG",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "BhAfonDBXaUeXspBHGV5bK",
+          "span_id": "L39PGZMA9cMXZUe9w7Xxaq",
+          "timestamp": "2026-12-31T06:39:01.599949+00:00",
+          "working_start": 0.005296268999984477,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "6",
+            "explanation": "6",
+            "history": []
+          },
+          "target": "6",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "mRE6csqrap8SSSRWn2FZGc",
+          "span_id": "L39PGZMA9cMXZUe9w7Xxaq",
+          "timestamp": "2026-12-31T06:39:01.600076+00:00",
+          "working_start": 0.005422925999994277,
+          "event": "span_end",
+          "id": "L39PGZMA9cMXZUe9w7Xxaq"
+        },
+        {
+          "uuid": "SRFPJ6Hnhwmrx5N2ikCnh5",
+          "span_id": "gFuJoScvoxNaMiNGTE6hJG",
+          "timestamp": "2026-12-31T06:39:01.600221+00:00",
+          "working_start": 0.005567482000003565,
+          "event": "span_end",
+          "id": "gFuJoScvoxNaMiNGTE6hJG"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.594596+00:00",
+      "completed_at": "2026-12-31T06:39:01.600507+00:00",
+      "total_time": 0.006,
+      "working_time": 0.006,
+      "uuid": "2t4vztmBvfCLBXiDRoMVUZ",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "f9uvXh8x7KZzA64PteMeRL",
+            "content": "2*3?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "f9uvXh8x7KZzA64PteMeRL",
+            "content": "2*3?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    },
+    {
+      "id": 3,
+      "epoch": 2,
+      "input": "9-4?",
+      "target": "5",
+      "messages": [
+        {
+          "id": "niW9ozK9ZFZPAJLRqAQ3dK",
+          "content": "9-4?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "WwwernWAveU9TpbZJE9ieB",
+          "content": "5",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "WwwernWAveU9TpbZJE9ieB",
+              "content": "5",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "5",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.00011222300000213181
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "5",
+          "explanation": "5",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "5",
+          "explanation": "5",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "Q2tTQcWrKZCvwx253TdLWY",
+          "span_id": "V88JrRUSwACJWbKBg9HTCV",
+          "timestamp": "2026-12-31T06:39:01.631043+00:00",
+          "working_start": 185.316813926,
+          "event": "span_begin",
+          "id": "V88JrRUSwACJWbKBg9HTCV",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "4AZuntXs6BGi2qJ7J9Hsif",
+          "span_id": "V88JrRUSwACJWbKBg9HTCV",
+          "timestamp": "2026-12-31T06:39:01.631550+00:00",
+          "working_start": 185.317321336,
+          "event": "sample_init",
+          "sample": {
+            "input": "9-4?",
+            "target": "5",
+            "id": 3
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "niW9ozK9ZFZPAJLRqAQ3dK",
+                "content": "9-4?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "P6CDg7tYYJaGes4v6mE3Af",
+          "span_id": "V88JrRUSwACJWbKBg9HTCV",
+          "timestamp": "2026-12-31T06:39:01.631919+00:00",
+          "working_start": 185.317690262,
+          "event": "span_end",
+          "id": "V88JrRUSwACJWbKBg9HTCV"
+        },
+        {
+          "uuid": "4nGLs8MSsH2rrR5ciDLVUE",
+          "span_id": "VRrN62Q9EyhX7QGv82FjFr",
+          "timestamp": "2026-12-31T06:39:01.632442+00:00",
+          "working_start": 0.00037095700000122633,
+          "event": "span_begin",
+          "id": "VRrN62Q9EyhX7QGv82FjFr",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "XN2BzGBV4WbMnyAhXwDMxn",
+          "span_id": "Bo6AKthWLs82AQVXKKFXGH",
+          "timestamp": "2026-12-31T06:39:01.632754+00:00",
+          "working_start": 0.0006837749999988318,
+          "event": "span_begin",
+          "id": "Bo6AKthWLs82AQVXKKFXGH",
+          "parent_id": "VRrN62Q9EyhX7QGv82FjFr",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "ERTAnFgvyC9MjwfaQ96SKK",
+          "span_id": "Bo6AKthWLs82AQVXKKFXGH",
+          "timestamp": "2026-12-31T06:39:01.633084+00:00",
+          "working_start": 0.0010130649999950947,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "WwwernWAveU9TpbZJE9ieB",
+                  "content": "5",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "5",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.00011222300000213181
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "5"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.635331+00:00",
+          "working_time": 0.00011222300000213181
+        },
+        {
+          "uuid": "2t7otedxhcBK5mizTiwiFe",
+          "span_id": "Bo6AKthWLs82AQVXKKFXGH",
+          "timestamp": "2026-12-31T06:39:01.635851+00:00",
+          "working_start": 0.003715819000007059,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "WwwernWAveU9TpbZJE9ieB",
+                "content": "5",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00011222300000213181
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "WwwernWAveU9TpbZJE9ieB",
+                  "content": "5",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "5",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "2HYLqUk8UgPhoszvrTLe9i",
+          "span_id": "Bo6AKthWLs82AQVXKKFXGH",
+          "timestamp": "2026-12-31T06:39:01.636137+00:00",
+          "working_start": 0.004001715000015338,
+          "event": "span_end",
+          "id": "Bo6AKthWLs82AQVXKKFXGH"
+        },
+        {
+          "uuid": "BMJmy68pVRDykCqa6MFcGT",
+          "span_id": "VRrN62Q9EyhX7QGv82FjFr",
+          "timestamp": "2026-12-31T06:39:01.636309+00:00",
+          "working_start": 0.004172551999999996,
+          "event": "span_end",
+          "id": "VRrN62Q9EyhX7QGv82FjFr"
+        },
+        {
+          "uuid": "ctuXZdpsBFTxfcDnfYsdPo",
+          "span_id": "UbbhCVMyzNPEx3iC4upuun",
+          "timestamp": "2026-12-31T06:39:01.636793+00:00",
+          "working_start": 0.004657312000006186,
+          "event": "span_begin",
+          "id": "UbbhCVMyzNPEx3iC4upuun",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "G7nq8wV6p5mqaNqfyD6YZA",
+          "span_id": "D4aKuj4LkA8daqMBLzTCTT",
+          "timestamp": "2026-12-31T06:39:01.636998+00:00",
+          "working_start": 0.004862311000010777,
+          "event": "span_begin",
+          "id": "D4aKuj4LkA8daqMBLzTCTT",
+          "parent_id": "UbbhCVMyzNPEx3iC4upuun",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "XBiRC6Hv3nsVeZFSiYEvcX",
+          "span_id": "D4aKuj4LkA8daqMBLzTCTT",
+          "timestamp": "2026-12-31T06:39:01.637199+00:00",
+          "working_start": 0.005062492999996948,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "5",
+            "explanation": "5",
+            "history": []
+          },
+          "target": "5",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "gzw9HTHTWj6ifrZzaBb9Ri",
+          "span_id": "D4aKuj4LkA8daqMBLzTCTT",
+          "timestamp": "2026-12-31T06:39:01.637343+00:00",
+          "working_start": 0.00520657200002006,
+          "event": "span_end",
+          "id": "D4aKuj4LkA8daqMBLzTCTT"
+        },
+        {
+          "uuid": "jDL9ars8n98FpPTCAEdfZr",
+          "span_id": "ZxD2NaLREEazbZJ8KNCYc6",
+          "timestamp": "2026-12-31T06:39:01.637460+00:00",
+          "working_start": 0.005323419999996304,
+          "event": "span_begin",
+          "id": "ZxD2NaLREEazbZJ8KNCYc6",
+          "parent_id": "UbbhCVMyzNPEx3iC4upuun",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "LbD8KteCQjzfJJsbCfFVCL",
+          "span_id": "ZxD2NaLREEazbZJ8KNCYc6",
+          "timestamp": "2026-12-31T06:39:01.637577+00:00",
+          "working_start": 0.005440646000010929,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "5",
+            "explanation": "5",
+            "history": []
+          },
+          "target": "5",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "2UAfqvZbeFrQd3WLnQXHvm",
+          "span_id": "ZxD2NaLREEazbZJ8KNCYc6",
+          "timestamp": "2026-12-31T06:39:01.637750+00:00",
+          "working_start": 0.005613973000009764,
+          "event": "span_end",
+          "id": "ZxD2NaLREEazbZJ8KNCYc6"
+        },
+        {
+          "uuid": "iaK5tBhoigkTf6n3RgzRmy",
+          "span_id": "UbbhCVMyzNPEx3iC4upuun",
+          "timestamp": "2026-12-31T06:39:01.637862+00:00",
+          "working_start": 0.005725186000006488,
+          "event": "span_end",
+          "id": "UbbhCVMyzNPEx3iC4upuun"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.632073+00:00",
+      "completed_at": "2026-12-31T06:39:01.638094+00:00",
+      "total_time": 0.006,
+      "working_time": 0.006,
+      "uuid": "A8GUGvw7b3Z7AtZ5QStfkr",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "niW9ozK9ZFZPAJLRqAQ3dK",
+            "content": "9-4?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "niW9ozK9ZFZPAJLRqAQ3dK",
+            "content": "9-4?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    },
+    {
+      "id": "add",
+      "epoch": 2,
+      "input": "1+1?",
+      "target": "2",
+      "messages": [
+        {
+          "id": "PSzbc6o7Cpvprbum2uaEyt",
+          "content": "1+1?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "aafJAwbyrzFxWFS3asw7Bh",
+          "content": "2",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "aafJAwbyrzFxWFS3asw7Bh",
+              "content": "2",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "2",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.0001711540000144396
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "2",
+          "explanation": "2",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "2",
+          "explanation": "2",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "gQsiMDphMSiof7pJahA4AW",
+          "span_id": "H8HrstwRcVKRCmpxeyn5JK",
+          "timestamp": "2026-12-31T06:39:01.611311+00:00",
+          "working_start": 185.297081608,
+          "event": "span_begin",
+          "id": "H8HrstwRcVKRCmpxeyn5JK",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "KFLwXCYoF6pNUFFXAJjGLV",
+          "span_id": "H8HrstwRcVKRCmpxeyn5JK",
+          "timestamp": "2026-12-31T06:39:01.611857+00:00",
+          "working_start": 185.297629201,
+          "event": "sample_init",
+          "sample": {
+            "input": "1+1?",
+            "target": "2",
+            "id": "add"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "PSzbc6o7Cpvprbum2uaEyt",
+                "content": "1+1?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "VuE76PthWTLmAHBaqZMuUj",
+          "span_id": "H8HrstwRcVKRCmpxeyn5JK",
+          "timestamp": "2026-12-31T06:39:01.612154+00:00",
+          "working_start": 185.297925028,
+          "event": "span_end",
+          "id": "H8HrstwRcVKRCmpxeyn5JK"
+        },
+        {
+          "uuid": "ZieJ9dN4SqkZiG5ZDbofd6",
+          "span_id": "oWXDiZTytoRzEwdE9g7Qus",
+          "timestamp": "2026-12-31T06:39:01.612705+00:00",
+          "working_start": 0.00041512600000714883,
+          "event": "span_begin",
+          "id": "oWXDiZTytoRzEwdE9g7Qus",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "Uw6N2ix4v6hKKWyj4q9tke",
+          "span_id": "ez9zrnrFtdVQFZZ9R8Ak5f",
+          "timestamp": "2026-12-31T06:39:01.613204+00:00",
+          "working_start": 0.0009141189999866128,
+          "event": "span_begin",
+          "id": "ez9zrnrFtdVQFZZ9R8Ak5f",
+          "parent_id": "oWXDiZTytoRzEwdE9g7Qus",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "NvhwfmBhukMpzWYypMA92r",
+          "span_id": "ez9zrnrFtdVQFZZ9R8Ak5f",
+          "timestamp": "2026-12-31T06:39:01.613527+00:00",
+          "working_start": 0.0012372369999980037,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "aafJAwbyrzFxWFS3asw7Bh",
+                  "content": "2",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "2",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.0001711540000144396
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "2"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.615579+00:00",
+          "working_time": 0.0001711540000144396
+        },
+        {
+          "uuid": "KV5zv8tW2ZSNAtVwRuixD4",
+          "span_id": "ez9zrnrFtdVQFZZ9R8Ak5f",
+          "timestamp": "2026-12-31T06:39:01.616078+00:00",
+          "working_start": 0.003726348000014923,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "aafJAwbyrzFxWFS3asw7Bh",
+                "content": "2",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.0001711540000144396
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "aafJAwbyrzFxWFS3asw7Bh",
+                  "content": "2",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "2",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "VoiEmz5UmE2ST6Fx4FaLqB",
+          "span_id": "ez9zrnrFtdVQFZZ9R8Ak5f",
+          "timestamp": "2026-12-31T06:39:01.616335+00:00",
+          "working_start": 0.00398198800002092,
+          "event": "span_end",
+          "id": "ez9zrnrFtdVQFZZ9R8Ak5f"
+        },
+        {
+          "uuid": "oWydTZyfc4A56Qq54i3MjZ",
+          "span_id": "oWXDiZTytoRzEwdE9g7Qus",
+          "timestamp": "2026-12-31T06:39:01.616532+00:00",
+          "working_start": 0.004178763000027175,
+          "event": "span_end",
+          "id": "oWXDiZTytoRzEwdE9g7Qus"
+        },
+        {
+          "uuid": "XWVnKfQgNw5S6zF9qYTXyn",
+          "span_id": "QnY8weLLv5mQhXtppNB6Ya",
+          "timestamp": "2026-12-31T06:39:01.616959+00:00",
+          "working_start": 0.004605516000026455,
+          "event": "span_begin",
+          "id": "QnY8weLLv5mQhXtppNB6Ya",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "CLZ6FTVeBqfaHkt9uiaGyn",
+          "span_id": "nPjK7wZCKrwzv5CC2UyzKN",
+          "timestamp": "2026-12-31T06:39:01.617185+00:00",
+          "working_start": 0.004831033000016305,
+          "event": "span_begin",
+          "id": "nPjK7wZCKrwzv5CC2UyzKN",
+          "parent_id": "QnY8weLLv5mQhXtppNB6Ya",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "5ufpSzJQZbj4tDdyzwcmWY",
+          "span_id": "nPjK7wZCKrwzv5CC2UyzKN",
+          "timestamp": "2026-12-31T06:39:01.617382+00:00",
+          "working_start": 0.00502889500000947,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "2",
+            "explanation": "2",
+            "history": []
+          },
+          "target": "2",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "e9u63mvrWCDahzYVVJHaiq",
+          "span_id": "nPjK7wZCKrwzv5CC2UyzKN",
+          "timestamp": "2026-12-31T06:39:01.617516+00:00",
+          "working_start": 0.005162484000010181,
+          "event": "span_end",
+          "id": "nPjK7wZCKrwzv5CC2UyzKN"
+        },
+        {
+          "uuid": "HLGn4FxSXVzw55KcQkEezN",
+          "span_id": "RrrdicBW7oYyMSLW6NunYq",
+          "timestamp": "2026-12-31T06:39:01.617751+00:00",
+          "working_start": 0.005397134000020287,
+          "event": "span_begin",
+          "id": "RrrdicBW7oYyMSLW6NunYq",
+          "parent_id": "QnY8weLLv5mQhXtppNB6Ya",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "Wk2zUj95oYZYAwsnmRaKWT",
+          "span_id": "RrrdicBW7oYyMSLW6NunYq",
+          "timestamp": "2026-12-31T06:39:01.617975+00:00",
+          "working_start": 0.005621344000019235,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "2",
+            "explanation": "2",
+            "history": []
+          },
+          "target": "2",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "oEy8T8EfoNfyTutZ4Z2Zm5",
+          "span_id": "RrrdicBW7oYyMSLW6NunYq",
+          "timestamp": "2026-12-31T06:39:01.618111+00:00",
+          "working_start": 0.005756587000007585,
+          "event": "span_end",
+          "id": "RrrdicBW7oYyMSLW6NunYq"
+        },
+        {
+          "uuid": "7HuivCY3EhRLhTr2zgSwGK",
+          "span_id": "QnY8weLLv5mQhXtppNB6Ya",
+          "timestamp": "2026-12-31T06:39:01.618295+00:00",
+          "working_start": 0.005941479000028949,
+          "event": "span_end",
+          "id": "QnY8weLLv5mQhXtppNB6Ya"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.612292+00:00",
+      "completed_at": "2026-12-31T06:39:01.618620+00:00",
+      "total_time": 0.006,
+      "working_time": 0.006,
+      "uuid": "RnvPimeaDAucvw4GrdwU6L",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "PSzbc6o7Cpvprbum2uaEyt",
+            "content": "1+1?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "PSzbc6o7Cpvprbum2uaEyt",
+            "content": "1+1?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    },
+    {
+      "id": "mul",
+      "epoch": 2,
+      "input": "2*3?",
+      "target": "6",
+      "messages": [
+        {
+          "id": "Vfvf6HU4NjFcvUtEGfAj9s",
+          "content": "2*3?",
+          "source": "input",
+          "role": "user"
+        },
+        {
+          "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+          "content": "6",
+          "source": "generate",
+          "role": "assistant",
+          "model": "mockllm/model"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [
+          {
+            "message": {
+              "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+              "content": "6",
+              "source": "generate",
+              "role": "assistant",
+              "model": "mockllm/model"
+            },
+            "stop_reason": "stop"
+          }
+        ],
+        "completion": "6",
+        "usage": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        },
+        "input_context_tokens": 2,
+        "time": 0.00011964200001557401
+      },
+      "scores": {
+        "match": {
+          "value": "C",
+          "answer": "6",
+          "explanation": "6",
+          "history": []
+        },
+        "includes": {
+          "value": "C",
+          "answer": "6",
+          "explanation": "6",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "dtdbWH5aHxbn6szUhoKSFF",
+          "span_id": "mm73YabciV5zeYkYXqcXYP",
+          "timestamp": "2026-12-31T06:39:01.620401+00:00",
+          "working_start": 185.306171442,
+          "event": "span_begin",
+          "id": "mm73YabciV5zeYkYXqcXYP",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "ngUxynb5vwZkaHHhh7nfM5",
+          "span_id": "mm73YabciV5zeYkYXqcXYP",
+          "timestamp": "2026-12-31T06:39:01.620957+00:00",
+          "working_start": 185.306728183,
+          "event": "sample_init",
+          "sample": {
+            "input": "2*3?",
+            "target": "6",
+            "id": "mul"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "Vfvf6HU4NjFcvUtEGfAj9s",
+                "content": "2*3?",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "hQji5Lau2iEAf7XFHoFk9w",
+          "span_id": "mm73YabciV5zeYkYXqcXYP",
+          "timestamp": "2026-12-31T06:39:01.621154+00:00",
+          "working_start": 185.306924338,
+          "event": "span_end",
+          "id": "mm73YabciV5zeYkYXqcXYP"
+        },
+        {
+          "uuid": "g6DAxGBkrFCDrYyKYExMyd",
+          "span_id": "EU6YNBxmZDUwgL5M6Ljib9",
+          "timestamp": "2026-12-31T06:39:01.621612+00:00",
+          "working_start": 0.00028799899999398804,
+          "event": "span_begin",
+          "id": "EU6YNBxmZDUwgL5M6Ljib9",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "gyP8iU4qWM434cdBpGLv2x",
+          "span_id": "N8zrDoca8opmpVgA5HHuQW",
+          "timestamp": "2026-12-31T06:39:01.621939+00:00",
+          "working_start": 0.0006150859999820568,
+          "event": "span_begin",
+          "id": "N8zrDoca8opmpVgA5HHuQW",
+          "parent_id": "EU6YNBxmZDUwgL5M6Ljib9",
+          "type": "solver",
+          "name": "generate"
+        },
+        {
+          "uuid": "Q9m7XEcYu3mztAn23eauUo",
+          "span_id": "N8zrDoca8opmpVgA5HHuQW",
+          "timestamp": "2026-12-31T06:39:01.622394+00:00",
+          "working_start": 0.001071218999982193,
+          "event": "model",
+          "model": "mockllm/model",
+          "origin": "agent",
+          "input": [],
+          "input_refs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tools": [],
+          "tool_choice": "none",
+          "config": {
+            "max_connections": 1
+          },
+          "output": {
+            "model": "mockllm/model",
+            "choices": [
+              {
+                "message": {
+                  "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+                  "content": "6",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            ],
+            "completion": "6",
+            "usage": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            },
+            "input_context_tokens": 2,
+            "time": 0.00011964200001557401
+          },
+          "call": {
+            "request": {
+              "model": "model"
+            },
+            "response": {
+              "content": "6"
+            },
+            "call_refs": [
+              [
+                0,
+                1
+              ]
+            ],
+            "call_key": "messages"
+          },
+          "completed": "2026-12-31T06:39:01.626039+00:00",
+          "working_time": 0.00011964200001557401
+        },
+        {
+          "uuid": "Hgw5g6BPph4g7kFZ4esc47",
+          "span_id": "N8zrDoca8opmpVgA5HHuQW",
+          "timestamp": "2026-12-31T06:39:01.626561+00:00",
+          "working_start": 0.005167583999991621,
+          "event": "state",
+          "changes": [
+            {
+              "op": "add",
+              "path": "/messages/1",
+              "value": {
+                "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+                "content": "6",
+                "source": "generate",
+                "role": "assistant",
+                "model": "mockllm/model"
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/usage",
+              "value": {
+                "input_tokens": 2,
+                "output_tokens": 1,
+                "total_tokens": 3
+              }
+            },
+            {
+              "op": "add",
+              "path": "/output/input_context_tokens",
+              "value": 2
+            },
+            {
+              "op": "add",
+              "path": "/output/time",
+              "value": 0.00011964200001557401
+            },
+            {
+              "op": "add",
+              "path": "/output/choices/0",
+              "value": {
+                "message": {
+                  "id": "7bDZ6UBHooqd4Wa96HFk2Q",
+                  "content": "6",
+                  "source": "generate",
+                  "role": "assistant",
+                  "model": "mockllm/model"
+                },
+                "stop_reason": "stop"
+              }
+            },
+            {
+              "op": "replace",
+              "path": "/output/completion",
+              "value": "6",
+              "replaced": ""
+            }
+          ]
+        },
+        {
+          "uuid": "2AVUfbXk4iuHru393J883r",
+          "span_id": "N8zrDoca8opmpVgA5HHuQW",
+          "timestamp": "2026-12-31T06:39:01.626850+00:00",
+          "working_start": 0.005455713999992895,
+          "event": "span_end",
+          "id": "N8zrDoca8opmpVgA5HHuQW"
+        },
+        {
+          "uuid": "PUjjDog6MaqCLjLq4Gh7CG",
+          "span_id": "EU6YNBxmZDUwgL5M6Ljib9",
+          "timestamp": "2026-12-31T06:39:01.627049+00:00",
+          "working_start": 0.005654703000004702,
+          "event": "span_end",
+          "id": "EU6YNBxmZDUwgL5M6Ljib9"
+        },
+        {
+          "uuid": "AJddnUt2xJ9wuUyhhZtsLX",
+          "span_id": "SYy2HqLyf4oAfwCgFQrXax",
+          "timestamp": "2026-12-31T06:39:01.627480+00:00",
+          "working_start": 0.006085020000000441,
+          "event": "span_begin",
+          "id": "SYy2HqLyf4oAfwCgFQrXax",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "QueHFipKDPAinoGBGbYE8R",
+          "span_id": "6GmrEavkmNEQST6y6rLDRn",
+          "timestamp": "2026-12-31T06:39:01.627754+00:00",
+          "working_start": 0.006359954000004109,
+          "event": "span_begin",
+          "id": "6GmrEavkmNEQST6y6rLDRn",
+          "parent_id": "SYy2HqLyf4oAfwCgFQrXax",
+          "type": "scorer",
+          "name": "match"
+        },
+        {
+          "uuid": "fH7L8MqcWN8wPr3eqv9sjs",
+          "span_id": "6GmrEavkmNEQST6y6rLDRn",
+          "timestamp": "2026-12-31T06:39:01.627955+00:00",
+          "working_start": 0.006560492999994949,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "6",
+            "explanation": "6",
+            "history": []
+          },
+          "target": "6",
+          "intermediate": false,
+          "scorer": "match",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "XXBHcUg6UbgC8PejAN9rSK",
+          "span_id": "6GmrEavkmNEQST6y6rLDRn",
+          "timestamp": "2026-12-31T06:39:01.628180+00:00",
+          "working_start": 0.006784893000002512,
+          "event": "span_end",
+          "id": "6GmrEavkmNEQST6y6rLDRn"
+        },
+        {
+          "uuid": "nxffqSHFTpaHTCaiGrQvjU",
+          "span_id": "9apZfWcxtvWLMh4cK5DFAw",
+          "timestamp": "2026-12-31T06:39:01.628304+00:00",
+          "working_start": 0.006908561999978247,
+          "event": "span_begin",
+          "id": "9apZfWcxtvWLMh4cK5DFAw",
+          "parent_id": "SYy2HqLyf4oAfwCgFQrXax",
+          "type": "scorer",
+          "name": "includes"
+        },
+        {
+          "uuid": "4J9fBkzBYN9PTYhCrrjFz5",
+          "span_id": "9apZfWcxtvWLMh4cK5DFAw",
+          "timestamp": "2026-12-31T06:39:01.628501+00:00",
+          "working_start": 0.007105780999978606,
+          "event": "score",
+          "score": {
+            "value": "C",
+            "answer": "6",
+            "explanation": "6",
+            "history": []
+          },
+          "target": "6",
+          "intermediate": false,
+          "scorer": "includes",
+          "scorer_args": {},
+          "model_usage": {
+            "mockllm/model": {
+              "input_tokens": 2,
+              "output_tokens": 1,
+              "total_tokens": 3
+            }
+          }
+        },
+        {
+          "uuid": "3eyTgJBpMFErbraDUW2dcv",
+          "span_id": "9apZfWcxtvWLMh4cK5DFAw",
+          "timestamp": "2026-12-31T06:39:01.628715+00:00",
+          "working_start": 0.007319787999989558,
+          "event": "span_end",
+          "id": "9apZfWcxtvWLMh4cK5DFAw"
+        },
+        {
+          "uuid": "Ge7bsnY3b3jGhmCPJc8nKb",
+          "span_id": "SYy2HqLyf4oAfwCgFQrXax",
+          "timestamp": "2026-12-31T06:39:01.628831+00:00",
+          "working_start": 0.007435837000002721,
+          "event": "span_end",
+          "id": "SYy2HqLyf4oAfwCgFQrXax"
+        }
+      ],
+      "model_usage": {
+        "mockllm/model": {
+          "input_tokens": 2,
+          "output_tokens": 1,
+          "total_tokens": 3
+        }
+      },
+      "role_usage": {},
+      "started_at": "2026-12-31T06:39:01.621327+00:00",
+      "completed_at": "2026-12-31T06:39:01.629116+00:00",
+      "total_time": 0.008,
+      "working_time": 0.008,
+      "uuid": "UiG2JUuP3zc6DGUDdj27ke",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [
+          {
+            "id": "Vfvf6HU4NjFcvUtEGfAj9s",
+            "content": "2*3?",
+            "source": "input",
+            "role": "user"
+          }
+        ],
+        "calls": [
+          {
+            "id": "Vfvf6HU4NjFcvUtEGfAj9s",
+            "content": "2*3?",
+            "source": "input",
+            "metadata": null,
+            "role": "user",
+            "tool_call_id": null
+          }
+        ]
+      },
+      "turn_count": 1
+    }
+  ],
+  "reductions": [
+    {
+      "scorer": "match",
+      "samples": [
+        {
+          "value": 1.0,
+          "answer": "2",
+          "explanation": "2",
+          "history": [],
+          "sample_id": "add"
+        },
+        {
+          "value": 1.0,
+          "answer": "6",
+          "explanation": "6",
+          "history": [],
+          "sample_id": "mul"
+        },
+        {
+          "value": 1.0,
+          "answer": "5",
+          "explanation": "5",
+          "history": [],
+          "sample_id": 3
+        }
+      ]
+    },
+    {
+      "scorer": "includes",
+      "samples": [
+        {
+          "value": 1.0,
+          "answer": "2",
+          "explanation": "2",
+          "history": [],
+          "sample_id": "add"
+        },
+        {
+          "value": 1.0,
+          "answer": "6",
+          "explanation": "6",
+          "history": [],
+          "sample_id": "mul"
+        },
+        {
+          "value": 1.0,
+          "answer": "5",
+          "explanation": "5",
+          "history": [],
+          "sample_id": 3
+        }
+      ]
+    }
+  ]
+}

@@ -143,14 +143,34 @@ jobs:
           candidate: evals/pr.jsonl
 ```
 
+### Results from another eval harness
+
+`rootcause diff` and this action also read these files as they are. The formats came after 0.5.0: until the next release, pin `diff@main` or a commit sha, and from a terminal start with `uvx --from git+https://github.com/OrenSegal/rootcause`. The two sides may use different formats, as long as the case ids match:
+
+| source | pass | case | error, not scored |
+|---|---|---|---|
+| [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) log, `.eval` or `.json` | the scorer's value | sample id; epochs are repeats | a sample with an error, or scored NaN |
+| [Harbor](https://github.com/harbor-framework/harbor) job directory (Terminal-Bench 2) | the reward | task name; attempts are repeats | a trial whose reward Harbor calls invalid |
+| [Every Eval Ever](https://github.com/evaleval/every_eval_ever) `_samples.jsonl` | `is_correct` | `sample_id` | none: the file's verdict is used |
+
+```bash
+rootcause diff logs/main.eval:match logs/candidate.eval:match --fail-on-regression
+rootcause diff jobs/main jobs/candidate --pass-at 0.5 --fail-on-regression
+```
+
+`:NAME` picks the scorer, reward or evaluation when there are several. A score between 0 and 1 needs `--pass-at`. An unfinished, failed or invalidated log is refused, because a partial result set is not a random sample of the full one.
+
+[nanochat](https://github.com/karpathy/nanochat) tasks and any other harness that returns a pass per example need one line each: write `{"case": ..., "passed": ...}`.
+
 ### Inputs
 
 | input | default | meaning |
 |---|---|---|
-| `baseline` | required | JSONL results of the baseline, relative to the workspace |
-| `candidate` | required | JSONL results of the candidate |
+| `baseline` | required | results of the baseline, relative to the workspace |
+| `candidate` | required | results of the candidate |
 | `intersect` | `false` | `true` drops cases present on one side only |
 | `cases` | | a file of case ids, one per line, to compare only those |
+| `pass-at` | | the score that counts as a pass, for results graded in fractions |
 | `fail-on-regression` | `true` | `false` reports without failing the job |
 
 The output `diff` is the path to the comparison markdown.

@@ -1,0 +1,641 @@
+{
+  "version": 2,
+  "status": "success",
+  "eval": {
+    "eval_id": "JiiBDV5Um7govkShtkD2kh",
+    "run_id": "nhwkqc52cQQiEsaiET5TBu",
+    "created": "2026-12-31T06:40:22+00:00",
+    "task": "task",
+    "task_id": "myN9vuhWgEonNuYTEGeUTw",
+    "task_version": 0,
+    "task_display_name": "task",
+    "task_attribs": {},
+    "task_args": {},
+    "task_args_passed": {},
+    "dataset": {
+      "samples": 3,
+      "sample_ids": [
+        "x",
+        "y",
+        "z"
+      ],
+      "shuffled": false
+    },
+    "model": "mockllm/model",
+    "model_generate_config": {},
+    "model_args": {},
+    "config": {
+      "epochs": 1,
+      "fail_on_error": false,
+      "continue_on_fail": false,
+      "score_on_error": false,
+      "sandbox_cleanup": true,
+      "sandbox_prebuilt": false,
+      "log_samples": true,
+      "log_realtime": true,
+      "log_images": true,
+      "score_display": true
+    },
+    "packages": {
+      "inspect_ai": "0.3.299"
+    },
+    "scorers": [
+      {
+        "name": "part",
+        "options": {},
+        "metrics": [
+          {
+            "name": "inspect_ai/mean",
+            "options": {}
+          }
+        ],
+        "metadata": {}
+      }
+    ]
+  },
+  "plan": {
+    "name": "plan",
+    "steps": [
+      {
+        "solver": "boom",
+        "params": {},
+        "params_passed": {}
+      }
+    ],
+    "config": {}
+  },
+  "results": {
+    "total_samples": 3,
+    "completed_samples": 2,
+    "scores": [
+      {
+        "name": "part",
+        "scorer": "part",
+        "scored_samples": 2,
+        "unscored_samples": 0,
+        "params": {},
+        "metrics": {
+          "mean": {
+            "name": "mean",
+            "value": 0.75,
+            "params": {}
+          }
+        }
+      }
+    ],
+    "headline": {
+      "scorer": "part",
+      "score": "part",
+      "metric": "mean"
+    }
+  },
+  "stats": {
+    "started_at": "2026-12-31T06:40:22+00:00",
+    "completed_at": "2026-12-31T06:40:22+00:00",
+    "model_usage": {},
+    "role_usage": {},
+    "connection_limit_history": []
+  },
+  "invalidated": false,
+  "total_samples": 3,
+  "tags": [],
+  "metadata": {},
+  "samples": [
+    {
+      "id": "x",
+      "epoch": 1,
+      "input": "q",
+      "target": "a",
+      "messages": [
+        {
+          "id": "Rgf68nHuJyBZUgEV29UPmp",
+          "content": "q",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [],
+        "completion": ""
+      },
+      "scores": {
+        "part": {
+          "value": "P",
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "gsYJTa5ELu3yT7goW4MG3B",
+          "span_id": "oUTutrFryNXrj7MhnFdkZL",
+          "timestamp": "2026-12-31T06:40:22.666942+00:00",
+          "working_start": 266.352715412,
+          "event": "span_begin",
+          "id": "oUTutrFryNXrj7MhnFdkZL",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "Mryu3QuaKRMwDEJrywa9gA",
+          "span_id": "oUTutrFryNXrj7MhnFdkZL",
+          "timestamp": "2026-12-31T06:40:22.667852+00:00",
+          "working_start": 266.353625133,
+          "event": "sample_init",
+          "sample": {
+            "input": "q",
+            "target": "a",
+            "id": "x"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "Rgf68nHuJyBZUgEV29UPmp",
+                "content": "q",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "W69MXG5awLKNFpEshBpZiC",
+          "span_id": "oUTutrFryNXrj7MhnFdkZL",
+          "timestamp": "2026-12-31T06:40:22.668150+00:00",
+          "working_start": 266.353921369,
+          "event": "span_end",
+          "id": "oUTutrFryNXrj7MhnFdkZL"
+        },
+        {
+          "uuid": "BAgJ3NrRu9gEevrtMQKbse",
+          "span_id": "hSaEKwcY6ugWWK696zbep2",
+          "timestamp": "2026-12-31T06:40:22.671876+00:00",
+          "working_start": 0.0034734900000330526,
+          "event": "span_begin",
+          "id": "hSaEKwcY6ugWWK696zbep2",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "Mg3wyni4NHe2gggubK7KRx",
+          "span_id": "iobXfMDnRRgXtnrhipP2m7",
+          "timestamp": "2026-12-31T06:40:22.672312+00:00",
+          "working_start": 0.003909066000005623,
+          "event": "span_begin",
+          "id": "iobXfMDnRRgXtnrhipP2m7",
+          "parent_id": "hSaEKwcY6ugWWK696zbep2",
+          "type": "solver",
+          "name": "boom"
+        },
+        {
+          "uuid": "GPzLUZ2iJKcPXagWpEZ5f6",
+          "span_id": "iobXfMDnRRgXtnrhipP2m7",
+          "timestamp": "2026-12-31T06:40:22.672565+00:00",
+          "working_start": 0.00416103300000259,
+          "event": "span_end",
+          "id": "iobXfMDnRRgXtnrhipP2m7"
+        },
+        {
+          "uuid": "MPdBWPKurzJDcqZoAj36sZ",
+          "span_id": "hSaEKwcY6ugWWK696zbep2",
+          "timestamp": "2026-12-31T06:40:22.672754+00:00",
+          "working_start": 0.004350014999999985,
+          "event": "span_end",
+          "id": "hSaEKwcY6ugWWK696zbep2"
+        },
+        {
+          "uuid": "biL7iu6FFupHy7NhtVww9Q",
+          "span_id": "JnmpCu2QQTnNoiPGENsPXN",
+          "timestamp": "2026-12-31T06:40:22.674802+00:00",
+          "working_start": 0.006398791000037818,
+          "event": "span_begin",
+          "id": "JnmpCu2QQTnNoiPGENsPXN",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "WbnuBbbdEyn49ES8YgHpjr",
+          "span_id": "Dy2sdn2aC8jP5m8naDid8A",
+          "timestamp": "2026-12-31T06:40:22.674982+00:00",
+          "working_start": 0.006578444000012951,
+          "event": "span_begin",
+          "id": "Dy2sdn2aC8jP5m8naDid8A",
+          "parent_id": "JnmpCu2QQTnNoiPGENsPXN",
+          "type": "scorer",
+          "name": "part"
+        },
+        {
+          "uuid": "Uz9rFk6cs9nmbzrxrq8i3j",
+          "span_id": "Dy2sdn2aC8jP5m8naDid8A",
+          "timestamp": "2026-12-31T06:40:22.675120+00:00",
+          "working_start": 0.0067163830000254165,
+          "event": "score",
+          "score": {
+            "value": "P",
+            "history": []
+          },
+          "target": "a",
+          "intermediate": false,
+          "scorer": "part",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "Q7gor2AYszMhutGGEvwpmE",
+          "span_id": "Dy2sdn2aC8jP5m8naDid8A",
+          "timestamp": "2026-12-31T06:40:22.675360+00:00",
+          "working_start": 0.006956297000044742,
+          "event": "span_end",
+          "id": "Dy2sdn2aC8jP5m8naDid8A"
+        },
+        {
+          "uuid": "hemJectkSn6Xj3xvZby49K",
+          "span_id": "JnmpCu2QQTnNoiPGENsPXN",
+          "timestamp": "2026-12-31T06:40:22.675461+00:00",
+          "working_start": 0.007056604000013067,
+          "event": "span_end",
+          "id": "JnmpCu2QQTnNoiPGENsPXN"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-12-31T06:40:22.668407+00:00",
+      "completed_at": "2026-12-31T06:40:22.689610+00:00",
+      "total_time": 0.021,
+      "working_time": 0.021,
+      "uuid": "2xCCCx2godKuzN6tHepkUf",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    },
+    {
+      "id": "y",
+      "epoch": 1,
+      "input": "q",
+      "target": "a",
+      "messages": [
+        {
+          "id": "aPr2QJyEcFGWBYaGkqCFCE",
+          "content": "q",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [],
+        "completion": ""
+      },
+      "scores": {},
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "mAFQ8NoH8LErEB7Pjh7UT9",
+          "span_id": "3kfLFExpDARKgU35beasQY",
+          "timestamp": "2026-12-31T06:40:22.669404+00:00",
+          "working_start": 266.355174983,
+          "event": "span_begin",
+          "id": "3kfLFExpDARKgU35beasQY",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "W5jeqSrRx3aKkB89dgMai6",
+          "span_id": "3kfLFExpDARKgU35beasQY",
+          "timestamp": "2026-12-31T06:40:22.669848+00:00",
+          "working_start": 266.355619349,
+          "event": "sample_init",
+          "sample": {
+            "input": "q",
+            "target": "a",
+            "id": "y"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "aPr2QJyEcFGWBYaGkqCFCE",
+                "content": "q",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "HwRS8gPYyrype5pEutPfKz",
+          "span_id": "3kfLFExpDARKgU35beasQY",
+          "timestamp": "2026-12-31T06:40:22.670049+00:00",
+          "working_start": 266.355820037,
+          "event": "span_end",
+          "id": "3kfLFExpDARKgU35beasQY"
+        },
+        {
+          "uuid": "5NMyNNCvhhyXGDs38NVUjX",
+          "span_id": "WHqUAdZf66Jo6yAJVNTnod",
+          "timestamp": "2026-12-31T06:40:22.673063+00:00",
+          "working_start": 0.002902822000010019,
+          "event": "span_begin",
+          "id": "WHqUAdZf66Jo6yAJVNTnod",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "DoKZXufMbLPn4J8GoDC2vi",
+          "span_id": "bxhxfDaEPTD8QGjN3VUoRU",
+          "timestamp": "2026-12-31T06:40:22.673207+00:00",
+          "working_start": 0.0030469129999914912,
+          "event": "span_begin",
+          "id": "bxhxfDaEPTD8QGjN3VUoRU",
+          "parent_id": "WHqUAdZf66Jo6yAJVNTnod",
+          "type": "solver",
+          "name": "boom"
+        },
+        {
+          "uuid": "jssgFnKnzaoDayGrsFKgVH",
+          "span_id": "bxhxfDaEPTD8QGjN3VUoRU",
+          "timestamp": "2026-12-31T06:40:22.673365+00:00",
+          "working_start": 0.003204827999979898,
+          "event": "span_end",
+          "id": "bxhxfDaEPTD8QGjN3VUoRU"
+        },
+        {
+          "uuid": "eQ83LCZRGq2zwnBKb2v7G4",
+          "span_id": "WHqUAdZf66Jo6yAJVNTnod",
+          "timestamp": "2026-12-31T06:40:22.673472+00:00",
+          "working_start": 0.0033115279999833547,
+          "event": "span_end",
+          "id": "WHqUAdZf66Jo6yAJVNTnod"
+        },
+        {
+          "uuid": "EZT9GU2rsrMDh3Ucujh2rv",
+          "timestamp": "2026-12-31T06:40:22.687969+00:00",
+          "working_start": 0.017811284999993404,
+          "event": "logger",
+          "message": {
+            "level": "warning",
+            "message": "sample=y\nSample error (id: y, epoch: 1): RuntimeError('sandbox died'))",
+            "created": 1798699222686.9094,
+            "filename": "run.py",
+            "module": "run",
+            "lineno": 3208
+          }
+        },
+        {
+          "uuid": "fLSZKdSBhPz2wrkjpu8XyL",
+          "timestamp": "2026-12-31T06:40:22.688311+00:00",
+          "working_start": 0.018152090999990378,
+          "event": "error",
+          "error": {
+            "message": "RuntimeError('sandbox died')",
+            "traceback": "Traceback (most recent call last):\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_eval/task/run.py\", line 3712, in _task_run_sample_attempt\n    raise_unwrapped(ex, first_or_combined_limit(ex))\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_util/_async.py\", line 188, in raise_unwrapped\n    raise error\n  File \"/venv/lib/python3.12/site-packages/anyio/_core/_tasks.py\", line 326, in _run_coro\n    retval = await self._coro\n             ^^^^^^^^^^^^^^^^\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_eval/task/run.py\", line 3562, in run\n    state = await plan(state, generate)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/solver/_plan.py\", line 109, in __call__\n    state = await solver(state, generate)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/t2.py\", line 12, in s\n    if state.sample_id==\"y\": raise RuntimeError(\"sandbox died\")\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: sandbox died\n",
+            "traceback_ansi": "\u001b[31m┌─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m─┐\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_eval/task/\u001b[0m\u001b[1mrun.py\u001b[0m:3712 in _task_run_sample_attempt                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_util/\u001b[0m\u001b[1m_async.py\u001b[0m:188 in raise_unwrapped                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/any\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mio/_core/\u001b[0m\u001b[1m_tasks.py\u001b[0m:326 in _run_coro                                         \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m323 \u001b[0m\u001b[2m│   │   \u001b[0m                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m324 \u001b[0m\u001b[2m│   │   \u001b[0mwith self._cancel_scope:                                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m325 \u001b[0m\u001b[2m│   │   │   \u001b[0mtry:                                                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m> \u001b[0m326 \u001b[2m│   │   │   │   \u001b[0mretval = await self._coro                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m327 \u001b[0m\u001b[2m│   │   │   \u001b[0mexcept BaseException as exc:                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m328 \u001b[0m\u001b[2m│   │   │   │   \u001b[0mself._exception = exc                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m329 \u001b[0m\u001b[2m│   │   │   │   \u001b[0mraise                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_eval/task/\u001b[0m\u001b[1mrun.py\u001b[0m:3562 in run                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/solver/\u001b[0m\u001b[1m_plan.py\u001b[0m:109 in __call__                                     \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/work/\u001b[0m\u001b[1mt2.py\u001b[0m:12 in s                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m 9 \u001b[0m@solver                                                                \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m10 \u001b[0mdef boom():                                                            \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m11 \u001b[0m\u001b[2m│   \u001b[0masync def s(state,generate):                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m> \u001b[0m12 \u001b[2m│   │   \u001b[0mif state.sample_id==\"y\": \u001b[1;4mraise RuntimeError(\"sandbox died\")\u001b[0m    \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m13 \u001b[0m\u001b[2m│   │   \u001b[0mreturn state                                                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m14 \u001b[0m\u001b[2m│   \u001b[0mreturn s                                                           \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m15 \u001b[0mds=[Sample(id=i,input=\"q\",target=\"a\") for i in \"xyz\"]                  \u001b[31m│\u001b[0m\n\u001b[31m└─────────────────────────────────────────────────────────────────────────────┘\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0msandbox died\n"
+          }
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-12-31T06:40:22.670163+00:00",
+      "completed_at": "2026-12-31T06:40:22.690782+00:00",
+      "total_time": 0.021,
+      "working_time": 0.021,
+      "uuid": "LeuthygAKAZJcErJL5nfgW",
+      "error": {
+        "message": "RuntimeError('sandbox died')",
+        "traceback": "Traceback (most recent call last):\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_eval/task/run.py\", line 3712, in _task_run_sample_attempt\n    raise_unwrapped(ex, first_or_combined_limit(ex))\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_util/_async.py\", line 188, in raise_unwrapped\n    raise error\n  File \"/venv/lib/python3.12/site-packages/anyio/_core/_tasks.py\", line 326, in _run_coro\n    retval = await self._coro\n             ^^^^^^^^^^^^^^^^\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/_eval/task/run.py\", line 3562, in run\n    state = await plan(state, generate)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/venv/lib/python3.12/site-packages/inspect_ai/solver/_plan.py\", line 109, in __call__\n    state = await solver(state, generate)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/work/t2.py\", line 12, in s\n    if state.sample_id==\"y\": raise RuntimeError(\"sandbox died\")\n                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: sandbox died\n",
+        "traceback_ansi": "\u001b[31m┌─\u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m \u001b[0m\u001b[1;31mTraceback \u001b[0m\u001b[1;2;31m(most recent call last)\u001b[0m\u001b[31m \u001b[0m\u001b[31m────────────────────\u001b[0m\u001b[31m─┐\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_eval/task/\u001b[0m\u001b[1mrun.py\u001b[0m:3712 in _task_run_sample_attempt                  \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_util/\u001b[0m\u001b[1m_async.py\u001b[0m:188 in raise_unwrapped                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/any\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mio/_core/\u001b[0m\u001b[1m_tasks.py\u001b[0m:326 in _run_coro                                         \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m323 \u001b[0m\u001b[2m│   │   \u001b[0m                                                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m324 \u001b[0m\u001b[2m│   │   \u001b[0mwith self._cancel_scope:                                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m325 \u001b[0m\u001b[2m│   │   │   \u001b[0mtry:                                                      \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m> \u001b[0m326 \u001b[2m│   │   │   │   \u001b[0mretval = await self._coro                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m327 \u001b[0m\u001b[2m│   │   │   \u001b[0mexcept BaseException as exc:                              \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m328 \u001b[0m\u001b[2m│   │   │   │   \u001b[0mself._exception = exc                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m329 \u001b[0m\u001b[2m│   │   │   │   \u001b[0mraise                                                 \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/_eval/task/\u001b[0m\u001b[1mrun.py\u001b[0m:3562 in run                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/venv/lib/python3.12/site-packages/ins\u001b[0m \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2mpect_ai/solver/\u001b[0m\u001b[1m_plan.py\u001b[0m:109 in __call__                                     \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[2m/work/\u001b[0m\u001b[1mt2.py\u001b[0m:12 in s                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m                                                                             \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m 9 \u001b[0m@solver                                                                \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m10 \u001b[0mdef boom():                                                            \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m11 \u001b[0m\u001b[2m│   \u001b[0masync def s(state,generate):                                       \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m \u001b[31m> \u001b[0m12 \u001b[2m│   │   \u001b[0mif state.sample_id==\"y\": \u001b[1;4mraise RuntimeError(\"sandbox died\")\u001b[0m    \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m13 \u001b[0m\u001b[2m│   │   \u001b[0mreturn state                                                   \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m14 \u001b[0m\u001b[2m│   \u001b[0mreturn s                                                           \u001b[31m│\u001b[0m\n\u001b[31m│\u001b[0m   \u001b[2m15 \u001b[0mds=[Sample(id=i,input=\"q\",target=\"a\") for i in \"xyz\"]                  \u001b[31m│\u001b[0m\n\u001b[31m└─────────────────────────────────────────────────────────────────────────────┘\u001b[0m\n\u001b[1;91mRuntimeError: \u001b[0msandbox died\n"
+      },
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    },
+    {
+      "id": "z",
+      "epoch": 1,
+      "input": "q",
+      "target": "a",
+      "messages": [
+        {
+          "id": "ifoajxPYdGaKogzPYeCPUu",
+          "content": "q",
+          "source": "input",
+          "role": "user"
+        }
+      ],
+      "output": {
+        "model": "mockllm/model",
+        "choices": [],
+        "completion": ""
+      },
+      "scores": {
+        "part": {
+          "value": 1,
+          "history": []
+        }
+      },
+      "metadata": {},
+      "store": {},
+      "events": [
+        {
+          "uuid": "XqJ4qk5QcWt4aSwwUtbuZm",
+          "span_id": "345s8UbLmo4EXZ6PNFi3bD",
+          "timestamp": "2026-12-31T06:40:22.670804+00:00",
+          "working_start": 266.356575088,
+          "event": "span_begin",
+          "id": "345s8UbLmo4EXZ6PNFi3bD",
+          "type": "init",
+          "name": "init"
+        },
+        {
+          "uuid": "MaXt23dvsMfytdCZQzrgd2",
+          "span_id": "345s8UbLmo4EXZ6PNFi3bD",
+          "timestamp": "2026-12-31T06:40:22.671155+00:00",
+          "working_start": 266.356925699,
+          "event": "sample_init",
+          "sample": {
+            "input": "q",
+            "target": "a",
+            "id": "z"
+          },
+          "state": {
+            "messages": [
+              {
+                "id": "ifoajxPYdGaKogzPYeCPUu",
+                "content": "q",
+                "source": "input",
+                "role": "user"
+              }
+            ],
+            "tools": [],
+            "tool_choice": null,
+            "store": {},
+            "output": {
+              "model": "mockllm/model",
+              "choices": [],
+              "completion": ""
+            },
+            "completed": false,
+            "metadata": {}
+          }
+        },
+        {
+          "uuid": "4noxRiQN6fWygSKTdQmQBW",
+          "span_id": "345s8UbLmo4EXZ6PNFi3bD",
+          "timestamp": "2026-12-31T06:40:22.671340+00:00",
+          "working_start": 266.357110993,
+          "event": "span_end",
+          "id": "345s8UbLmo4EXZ6PNFi3bD"
+        },
+        {
+          "uuid": "mDgHjHKpN74YLP3MarUVC2",
+          "span_id": "LxWbJmEy3Whq7bKLsF3vMj",
+          "timestamp": "2026-12-31T06:40:22.673741+00:00",
+          "working_start": 0.0023011580000229515,
+          "event": "span_begin",
+          "id": "LxWbJmEy3Whq7bKLsF3vMj",
+          "type": "solvers",
+          "name": "solvers"
+        },
+        {
+          "uuid": "TXgHDrTo2rVwMrAG5oB7pE",
+          "span_id": "3gk3e6LjM5JHgEXbrgvbYa",
+          "timestamp": "2026-12-31T06:40:22.673892+00:00",
+          "working_start": 0.0024513380000144025,
+          "event": "span_begin",
+          "id": "3gk3e6LjM5JHgEXbrgvbYa",
+          "parent_id": "LxWbJmEy3Whq7bKLsF3vMj",
+          "type": "solver",
+          "name": "boom"
+        },
+        {
+          "uuid": "EYQBpSSYRxS9HgXTwEL3qE",
+          "span_id": "3gk3e6LjM5JHgEXbrgvbYa",
+          "timestamp": "2026-12-31T06:40:22.674045+00:00",
+          "working_start": 0.002605109999990418,
+          "event": "span_end",
+          "id": "3gk3e6LjM5JHgEXbrgvbYa"
+        },
+        {
+          "uuid": "AAx4aXeQt5YJXpRbGiGjjq",
+          "span_id": "LxWbJmEy3Whq7bKLsF3vMj",
+          "timestamp": "2026-12-31T06:40:22.674149+00:00",
+          "working_start": 0.002708647000019937,
+          "event": "span_end",
+          "id": "LxWbJmEy3Whq7bKLsF3vMj"
+        },
+        {
+          "uuid": "GMRBTToWntWV5azZWUhJpt",
+          "span_id": "cs8mKArib5b9QQfWZ844uv",
+          "timestamp": "2026-12-31T06:40:22.688797+00:00",
+          "working_start": 0.01735721500000409,
+          "event": "span_begin",
+          "id": "cs8mKArib5b9QQfWZ844uv",
+          "type": "scorers",
+          "name": "scorers"
+        },
+        {
+          "uuid": "mVCXfNMjvD5rq2xsT97a57",
+          "span_id": "PUZd8EYeHTzuxd4BxaZ3TZ",
+          "timestamp": "2026-12-31T06:40:22.688966+00:00",
+          "working_start": 0.017525568999985808,
+          "event": "span_begin",
+          "id": "PUZd8EYeHTzuxd4BxaZ3TZ",
+          "parent_id": "cs8mKArib5b9QQfWZ844uv",
+          "type": "scorer",
+          "name": "part"
+        },
+        {
+          "uuid": "aKhxqzu8PHoSCyhnpDhM2f",
+          "span_id": "PUZd8EYeHTzuxd4BxaZ3TZ",
+          "timestamp": "2026-12-31T06:40:22.689106+00:00",
+          "working_start": 0.017665674999989278,
+          "event": "score",
+          "score": {
+            "value": 1,
+            "history": []
+          },
+          "target": "a",
+          "intermediate": false,
+          "scorer": "part",
+          "scorer_args": {}
+        },
+        {
+          "uuid": "7Gg48fuxASwoZCtxpKxURV",
+          "span_id": "PUZd8EYeHTzuxd4BxaZ3TZ",
+          "timestamp": "2026-12-31T06:40:22.689240+00:00",
+          "working_start": 0.017799814999989394,
+          "event": "span_end",
+          "id": "PUZd8EYeHTzuxd4BxaZ3TZ"
+        },
+        {
+          "uuid": "jaoz2x3CruBujaZVG2Jngf",
+          "span_id": "cs8mKArib5b9QQfWZ844uv",
+          "timestamp": "2026-12-31T06:40:22.689347+00:00",
+          "working_start": 0.017906865999975707,
+          "event": "span_end",
+          "id": "cs8mKArib5b9QQfWZ844uv"
+        }
+      ],
+      "model_usage": {},
+      "role_usage": {},
+      "started_at": "2026-12-31T06:40:22.671442+00:00",
+      "completed_at": "2026-12-31T06:40:22.691370+00:00",
+      "total_time": 0.02,
+      "working_time": 0.02,
+      "uuid": "Vje29yR7PsmrRasmZ6uYXR",
+      "error_retries": [],
+      "attachments": {},
+      "events_data": {
+        "messages": [],
+        "calls": []
+      },
+      "turn_count": 0
+    }
+  ],
+  "reductions": [
+    {
+      "scorer": "part",
+      "samples": [
+        {
+          "value": 0.5,
+          "history": [],
+          "sample_id": "x"
+        },
+        {
+          "value": 1.0,
+          "history": [],
+          "sample_id": "z"
+        }
+      ]
+    }
+  ]
+}
