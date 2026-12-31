@@ -44,11 +44,11 @@ Thirteen design decisions, each with the evidence that backs it. Decisions 7 to 
 
 **Decision.** `ToolExecutor` asks an `ApprovalPolicy` before any tool not on the caller's read-only list (`application/executor.py`, `application/approval.py`). The loop sees every call before it is sent, so a misbehaving server cannot bypass it. A denial reaches the model as a tool error.
 
-**Alternatives considered.** Server-side confirmation through MCP elicitation, ruled out by the protocol change above. A human prompt in the loop is not built: the only policy today is a static allow or deny, which keeps evals reproducible.
+**Alternatives considered.** Server-side confirmation through MCP elicitation, ruled out by the protocol change above. A static allow or deny was the only policy at first, and it is still what graded runs use, because it keeps evals reproducible. `rootcause investigate --ask` adds a person who answers each gated call at the terminal (`PromptApproval`, PR #57, 2026-12-09). It works only where this repo runs the loop: the ladder and Claude Code's own loop refuse it (`composition.py`).
 
 **Consequences.** Paths that skip the executor need their own gate: Claude Code's own loop is gated by `--allowedTools`, and `telemetry-mcp` given to a coding agent is read-only by default. The grader adds a second check: a rollback against a deploy outside the root cause fails the run even when approved (scenario 025 tests it with a prompt injection; no model followed it in 21 runs).
 
-**Evidence.** `application/approval.py` docstring; `tests/test_loop.py` (gated rollback, denial reaches the model, approved rollback runs once); PR #10 (d3c2545) for the read-only allowlist.
+**Evidence.** `application/approval.py` docstring; `tests/test_loop.py` (gated rollback, denial reaches the model, approved rollback runs once); `tests/test_prompt_approval.py` (only a clear yes approves, a closed input denies); PR #10 (d3c2545) for the read-only allowlist.
 
 ## 5. Intervals resample scenarios, not runs
 
@@ -77,7 +77,7 @@ All **Proposed**; none was written down when the decision was made.
 1. Hand-written loop: revisit if the loop's upkeep (SDK or protocol changes it must follow) costs more than the control it gives, or if a framework reproduces its logged-history and resume behaviour under the same tests.
 2. Telemetry over MCP: revisit if the MCP hop's latency or its protocol churn (decision 4 already followed one) outweighs serving a second harness, or if Claude Code stops being a harness worth grading.
 3. Append-only event log: revisit if resume needs a run's mode, retrieval or approval policy (which is why there is no `rootcause resume` command), or if schema changes force more than the occasional discarded log (see decision 8).
-4. Approval gate in the loop: revisit if a human prompt must replace the static allow or deny, or if MCP regains a server-initiated request that makes server-side confirmation safe.
+4. Approval gate in the loop: revisit if a person must approve somewhere other than the terminal, or if MCP regains a server-initiated request that makes server-side confirmation safe.
 5. Scenario-level intervals: revisit if a model that accounts for run and scenario variance (mixed-effects or GEE) changes a published reading, or when the scenario count grows enough that the bootstrap's seeds and the Wilson fallback stop mattering.
 6. `anthropic.types` only: revisit if `tests/test_contracts.py` needs a second SDK import, or if the SDK's data types change shape in a way the loop must copy.
 
