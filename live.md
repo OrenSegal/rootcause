@@ -3,11 +3,11 @@
 | reading | value |
 |---|---|
 | Labelled precision | n/a (n = 0) |
-| Coverage (answered) | 0% (95% CI 0% to 12%; 0 of 29) |
-| Abstention | 100% (95% CI 88% to 100%; 29 of 29) |
+| Coverage (answered) | 0% (95% CI 0% to 11%; 0 of 30) |
+| Abstention | 100% (95% CI 89% to 100%; 30 of 30) |
 | Cost per correct verdict | n/a (n = 0 labelled) |
-| Label backlog (older than 14 days, no label) | 40% (95% CI 20% to 64%; 6 of 15) |
+| Label backlog (older than 14 days, no label) | 30% (95% CI 15% to 52%; 6 of 20) |
 | Against the commit-count rule | provider 0 of 5, rule 4 of 5; provider better on 0, rule better on 4; sign test p = 0.125; gap 95% CI -100% to -40% |
-| Verdicts | 29 |
+| Verdicts | 30 |
 | Spend | $0.0000 |
-| Rungs | abstained 29 |
+| Rungs | abstained 30 |
