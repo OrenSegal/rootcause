@@ -19,7 +19,7 @@ uv pip install --python .venv-gpu -r finetune/requirements.txt
 
 # 2. Train.
 .venv-gpu/bin/python finetune/train_lora.py --base "$BASE" --data finetune/data \
-  --out finetune/out/triage-lora
+  --out finetune/out/triage-lora --drop-too-long
 
 # 3. Serve the base as "base" and base plus adapter as "triage".
 .venv-gpu/bin/vllm serve "$BASE" --port "$PORT" --served-model-name base \

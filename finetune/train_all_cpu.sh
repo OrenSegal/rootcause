@@ -7,6 +7,6 @@ export HF_HUB_DISABLE_PROGRESS_BARS=1 TOKENIZERS_PARALLELISM=false
 for k in 0 1 2 3 4; do
   if [ -s "finetune/cv/fold$k/lora/run.json" ]; then echo "fold $k done"; continue; fi
   echo "fold $k start $(date -u +%FT%TZ)"
-  .venv-cpu/bin/python finetune/train_cv_cpu.py --fold "$k" --epochs 2
+  .venv-cpu/bin/python finetune/train_cv_cpu.py --fold "$k" --epochs 2 --drop-too-long
   echo "fold $k end $(date -u +%FT%TZ)"
 done

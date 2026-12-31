@@ -26,6 +26,7 @@ finetune/out/
 finetune/cv/all/
 finetune/cv/fold*/cases/
 finetune/cv/fold*/lora/ckpt/
+finetune/cv/fold*/lora/inputs.txt
 .venv-cpu/
 finetune/cv/fold*/lora/adapter/
 finetune/cv/*.log

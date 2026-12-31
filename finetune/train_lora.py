@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import preflight
 from common import BASE_REVISION, refuse_test_split, revision_note
 
 
@@ -65,18 +66,24 @@ def main() -> None:
     ap.add_argument("--balance", action="store_true", help="Oversample the smaller class.")
     ap.add_argument("--revision", default=BASE_REVISION, help="Hub commit of --base.")
     ap.add_argument("--seed", type=int, default=20261204)
+    ap.add_argument("--drop-too-long", action="store_true", help="Leave out rows over the limit.")
+    ap.add_argument("--preflight", action="store_true", help="Check the training, then stop.")
     args = ap.parse_args()
     refuse_test_split(args.data)
 
     # Heavy imports after argument parsing, so --help works without a GPU stack.
     from datasets import Dataset
     from peft import LoraConfig
+    from transformers import AutoTokenizer
     from trl import SFTConfig, SFTTrainer
 
     train_rows, val_rows = load(args.data / "train.jsonl"), load(args.data / "val.jsonl")
     if args.balance:
         train_rows = balance(train_rows, args.seed)
-    train = Dataset.from_list(to_prompt_completion(train_rows))
+    tok = AutoTokenizer.from_pretrained(args.base, revision=args.revision)
+    fit = {"limit": args.max_length, "drop": args.drop_too_long}
+    train_rows, dropped = preflight.fit_rows(train_rows, tok, **fit)
+    val_rows, val_dropped = preflight.fit_rows(val_rows, tok, **fit)
     val = Dataset.from_list(to_prompt_completion(val_rows))
 
     config = SFTConfig(
@@ -109,13 +116,22 @@ def main() -> None:
         target_modules="all-linear",
         task_type="CAUSAL_LM",
     )
-    trainer = SFTTrainer(
-        model=args.base,
-        args=config,
-        train_dataset=train,
-        eval_dataset=val,
-        peft_config=peft_config,
-    )
+
+    def make(rows: list[dict]) -> SFTTrainer:
+        return SFTTrainer(
+            model=args.base,
+            args=config,
+            train_dataset=Dataset.from_list(to_prompt_completion(rows)),
+            eval_dataset=val,
+            peft_config=peft_config,
+        )
+
+    if args.preflight:
+        preflight.learning(make, train_rows)
+    trainer = make(train_rows)
+    preflight.inputs(trainer, train_rows, args.out / "inputs.txt")
+    if args.preflight:
+        return
     trainer.train()
     adapter = args.out / "adapter"
     trainer.save_model(str(adapter))
@@ -126,6 +142,8 @@ def main() -> None:
         "settings": {k: str(v) for k, v in vars(args).items()},
         "train_rows": len(train_rows),
         "val_rows": len(val_rows),
+        "dropped_too_long": dropped,
+        "val_dropped_too_long": val_dropped,
         "train_sha256": sha256(args.data / "train.jsonl"),
         "val_sha256": sha256(args.data / "val.jsonl"),
         "best_eval_loss": trainer.state.best_metric,

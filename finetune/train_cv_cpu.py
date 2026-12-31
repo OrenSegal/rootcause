@@ -19,7 +19,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+import preflight  # noqa: E402
 from common import BASE_REVISION, refuse_test_split, revision_note  # noqa: E402
+
+MAX_LENGTH = 4096
 
 
 def main() -> None:
@@ -31,18 +34,18 @@ def main() -> None:
     ap.add_argument("--max-steps", type=int, default=-1, help="For timing only.")
     ap.add_argument("--revision", default=BASE_REVISION, help="Hub commit of --base.")
     ap.add_argument("--seed", type=int, default=20261204)
+    ap.add_argument("--drop-too-long", action="store_true", help="Leave out rows over the limit.")
+    ap.add_argument("--preflight", action="store_true", help="Check the training, then stop.")
     args = ap.parse_args()
     refuse_test_split(args.cv)
 
     from datasets import Dataset
     from peft import LoraConfig
+    from transformers import AutoTokenizer
     from trl import SFTConfig, SFTTrainer
 
     data = args.cv / f"fold{args.fold}" / "train.jsonl"
     rows = [json.loads(line) for line in data.read_text().splitlines() if line.strip()]
-    train = Dataset.from_list(
-        [{"prompt": r["messages"][:-1], "completion": r["messages"][-1:]} for r in rows]
-    )
     out = args.cv / f"fold{args.fold}" / "lora"
     config = SFTConfig(
         output_dir=str(out / "ckpt"),
@@ -53,7 +56,7 @@ def main() -> None:
         warmup_steps=0.05,  # a float is a ratio of total steps (transformers 5)
         per_device_train_batch_size=1,
         gradient_accumulation_steps=8,
-        max_length=4096,
+        max_length=MAX_LENGTH,
         completion_only_loss=True,
         bf16=False,
         use_cpu=True,
@@ -66,7 +69,23 @@ def main() -> None:
     peft_config = LoraConfig(
         r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear", task_type="CAUSAL_LM"
     )
-    trainer = SFTTrainer(model=args.base, args=config, train_dataset=train, peft_config=peft_config)
+    tok = AutoTokenizer.from_pretrained(args.base, revision=args.revision)
+    rows, dropped = preflight.fit_rows(rows, tok, MAX_LENGTH, drop=args.drop_too_long)
+
+    def make(rows: list[dict]) -> SFTTrainer:
+        train = Dataset.from_list(
+            [{"prompt": r["messages"][:-1], "completion": r["messages"][-1:]} for r in rows]
+        )
+        return SFTTrainer(
+            model=args.base, args=config, train_dataset=train, peft_config=peft_config
+        )
+
+    if args.preflight:
+        preflight.learning(make, rows)
+    trainer = make(rows)
+    preflight.inputs(trainer, rows, out / "inputs.txt")
+    if args.preflight:
+        return
     started = time.time()
     trainer.train()
     if args.max_steps > 0:
@@ -79,6 +98,7 @@ def main() -> None:
         "base": args.base,
         "base_revision": revision_note(args.revision),
         "train_rows": len(rows),
+        "dropped_too_long": dropped,
         "train_sha256": hashlib.sha256(data.read_bytes()).hexdigest(),
         "train_seconds": round(time.time() - started),
         "final_train_loss": trainer.state.log_history[-1].get("train_loss"),

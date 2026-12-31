@@ -112,11 +112,12 @@ Total training time: 7.0 hours on CPU. The adapters (45 MB each) are not in the 
 
 ## Limits
 
-- **Small model, small data.** 0.5B parameters and 134 or 135 training cases per fold. A larger model or more data can give a different result. This study does not test that.
+- **Small model, small data.** 0.5B parameters and 128 to 133 training cases per fold. A larger model or more data can give a different result. This study does not test that.
 - **Not a held-out result.** Each test-split case was training data for four of the five adapters (D1). Do not compare these numbers with the Claude results in `results/sweeps/ci-test-2026-11-23/`.
 - **One run per case.** Greedy decoding on CPU is deterministic for one build. The intervals resample cases, not runs.
 - **Balanced accuracy has no `rootcause diff` support.** `analyze_cv.py` computes it with a class-stratified bootstrap. The decision rules use the pass-rate interval from `rootcause diff` and the balanced-accuracy interval. Both agree on every rule.
-- **Training loss is low.** A final loss of 0.04 to 0.06 on 134 cases means the adapters fit the training answers almost fully. They may have learned the class prior more than the log.
+- **Fewer rows were trained on than recorded (found 2026-12-31).** TRL cuts a row at 4,096 tokens and the answer comes last, so rows over the limit lost their answer and were dropped without a word. The folds trained on 128, 130, 128, 133 and 129 cases, not the 134 or 135 that this page and `run.json` give. The logged epochs show it (`tests/test_preflight.py`). Six cases (4 `change`, 2 `not_change`) were over the limit, so no adapter trained on them. The scores above are what those adapters scored, and no case was dropped from grading. What the six would have changed is not known. The trainers now stop on such rows (`finetune/preflight.py`).
+- **Training loss is low.** A final loss of 0.04 to 0.06 on 128 to 133 cases means the adapters fit the training answers almost fully. They may have learned the class prior more than the log.
 
 ## How to reproduce
 

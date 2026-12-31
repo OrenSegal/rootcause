@@ -30,6 +30,7 @@ flowchart LR
 | `src/rootcause/adapters/openai_compat.py` | The `openai-compat` provider. It sends one request per case to an OpenAI-compatible server. Cost is $0. It records the wall time. |
 | `scripts/ft_build_dataset.py` | Makes `train.jsonl` from mined cases and `val.jsonl` from `benchmarks/ci/dev`. It stops if a training case comes from a benchmark repository or is a benchmark run. It never reads the test split. |
 | `finetune/train_lora.py` | Trains the adapter. The loss is on the answer tokens only. |
+| `finetune/preflight.py` | Checks that the training itself works, before it starts. |
 | `finetune/run_gpu.sh` | Trains, starts vLLM, runs the dev and test sweeps, and prints the pre-registered comparisons. |
 | `finetune/requirements.txt` | Pinned GPU environment (Python 3.12), from `requirements.in`. |
 | `sweeps/ci-test-finetune.yaml` | The pre-registered held-out sweep. |
@@ -73,6 +74,8 @@ bash finetune/run_gpu.sh
 ```
 
 The command trains the adapter, serves `base` and `triage` with vLLM, runs `sweeps/ci-dev-finetune.yaml` and `sweeps/ci-test-finetune.yaml`, and prints the comparisons.
+
+To check the training before you pay for it, add `--preflight` to either trainer. It runs four checks from [Karpathy's recipe](https://karpathy.github.io/2019/04/25/recipe/) on the real model and stops: every decoded input is whole, the loss at init is the base model's, two cases can be memorized, and blanked inputs score worse. It took about a minute for the 0.5B model on 4 CPU cores. The input check also runs before every training and writes `inputs.txt`, the exact text the model gets. Read it.
 
 ### 4. Record the result
 
