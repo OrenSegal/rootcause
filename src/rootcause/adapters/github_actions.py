@@ -7,6 +7,8 @@ production incident investigate a broken build.
     run / jobs / steps    -> one trace with nested spans
     commits under test    -> deploys (service = repository)
     workflow/config files -> config changes on that deploy
+    patches               -> file diffs, when fetched with `patches=True`
+    earlier runs          -> history, when added by adapters/ci_history.py
 
 Fetching uses the `gh` CLI with read-only calls only. Nothing is posted.
 """
@@ -24,7 +26,15 @@ from rootcause.application.triage import DOC_JOB, GATE_JOB, is_doc
 from rootcause.application.triage import matrix_stem as _matrix_stem
 from rootcause.domain.scenario import Alert, Case, Scenario
 from rootcause.domain.store import TelemetryStore
-from rootcause.domain.telemetry import Deploy, LogLevel, LogLine, Span, SpanStatus
+from rootcause.domain.telemetry import (
+    Deploy,
+    FileDiff,
+    LogLevel,
+    LogLine,
+    PastRun,
+    Span,
+    SpanStatus,
+)
 
 RUN_FIELDS = (
     "databaseId,name,displayTitle,headBranch,headSha,event,conclusion,createdAt,updatedAt,jobs,"
@@ -34,6 +44,8 @@ CONFIG_NAMES = {"Dockerfile", "Makefile", "package.json", "pyproject.toml", "uv.
 CONFIG_SUFFIXES = (".yml", ".yaml", ".toml", ".ini", ".cfg", ".lock")
 ANSI = re.compile(r"(?:\x1b|\^\[)\[[0-9;]*m")
 LINE = re.compile(r"^(?P<ts>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(?P<frac>\d+))?Z ?(?P<text>.*)$")
+
+PATCH_CHARS = 60_000  # kept per file: a lockfile's patch can run to megabytes
 
 Runner = Callable[[list[str]], str]
 
@@ -64,11 +76,13 @@ def is_config(path: str) -> bool:
 @dataclass(frozen=True)
 class RawRun:
     """What `gh` returned, stored with recorded scenarios as their source. A failed job
-    with no log is represented in failed.log by its check-run annotations."""
+    with no log is represented in failed.log by its check-run annotations. `history` is
+    None when it was not fetched."""
 
     run: dict[str, Any]
     failed_log: str
     commits: list[dict[str, Any]]
+    history: list[dict[str, Any]] | None = None
 
     @classmethod
     def load(cls, path: Path) -> RawRun:
@@ -76,6 +90,7 @@ class RawRun:
             run=json.loads((path / "run.json").read_text()),
             failed_log=(path / "failed.log").read_text(),
             commits=json.loads((path / "commits.json").read_text()),
+            history=json.loads(p.read_text()) if (p := path / "history.json").exists() else None,
         )
 
     def save(self, path: Path) -> None:
@@ -83,6 +98,8 @@ class RawRun:
         (path / "run.json").write_text(json.dumps(self.run, indent=2))
         (path / "failed.log").write_text(self.failed_log)
         (path / "commits.json").write_text(json.dumps(self.commits, indent=2))
+        if self.history is not None:
+            (path / "history.json").write_text(json.dumps(self.history, indent=2))
 
 
 GH_TIMEOUT_SECONDS = 30
@@ -100,20 +117,35 @@ class GhCli:
         self.gh = runner
 
     def fetch(
-        self, repo: str, run_id: int, *, base_sha: str | None = None, attempt: int | None = None
+        self,
+        repo: str,
+        run_id: int,
+        *,
+        base_sha: str | None = None,
+        attempt: int | None = None,
+        patches: bool = False,
     ) -> RawRun:
         """`base_sha` is the last green commit: the commits under test are then everything
-        after it, from the compare API. `attempt` reads an earlier attempt of a rerun run."""
+        after it, from the compare API. `attempt` reads an earlier attempt of a rerun run.
+        `patches` keeps each changed file's patch, not only its name."""
+        run, failed_log = self.read_run(repo, run_id, attempt)
+        commits = (
+            self._compare(repo, base_sha, run["headSha"], patches)
+            if base_sha
+            else self._commits(repo, run, patches)
+        )
+        return RawRun(run=run, failed_log=failed_log, commits=commits)
+
+    def read_run(
+        self, repo: str, run_id: int, attempt: int | None = None
+    ) -> tuple[dict[str, Any], str]:
+        """The run with its jobs, and its failed jobs' log."""
         view = ["run", "view", str(run_id), "--repo", repo]
         if attempt is not None:
             view += ["--attempt", str(attempt)]
         run = json.loads(self.gh([*view, "--json", RUN_FIELDS]))
         run["repository"] = repo
-        failed_log = self._failed_log(view, run, repo)
-        commits = (
-            self._compare(repo, base_sha, run["headSha"]) if base_sha else self._commits(repo, run)
-        )
-        return RawRun(run=run, failed_log=failed_log, commits=commits)
+        return run, self._failed_log(view, run, repo)
 
     def _failed_log(self, view: list[str], run: dict[str, Any], repo: str) -> str:
         """The failed jobs' log. `gh run view --log-failed` exits 1 when any one failed job
@@ -169,7 +201,9 @@ class GhCli:
         # "diverged" means the branch was force-pushed or rebased: the diff is not a fix.
         return out | {"files": sorted(set(out["files"]))}
 
-    def _compare(self, repo: str, base: str, head: str) -> list[dict[str, Any]]:
+    def _compare(
+        self, repo: str, base: str, head: str, patches: bool = False
+    ) -> list[dict[str, Any]]:
         """Commits after `base` up to `head`. `base` is a branch name (a PR's first run:
         everything since the merge base) or the last green sha, which must be an ancestor."""
         out = json.loads(
@@ -186,16 +220,21 @@ class GhCli:
         )
         if re.fullmatch(r"[0-9a-f]{40}", base) and out["status"] not in ("ahead", "identical"):
             raise ValueError(f"history {out['status']} since the last green run (force-push)")
-        return [c | {"files": self._files(repo, c["oid"])} for c in out["commits"]]
+        return [c | {"files": self._files(repo, c["oid"], patches)} for c in out["commits"]]
 
-    def _files(self, repo: str, sha: str) -> list[dict[str, str]]:
-        return json.loads(
-            self.gh(
-                ["api", f"repos/{repo}/commits/{sha}", "--jq", "[.files[] | {status, filename}]"]
-            )
+    def _files(self, repo: str, sha: str, patches: bool = False) -> list[dict[str, Any]]:
+        fields = "status, filename, patch" if patches else "status, filename"
+        files = json.loads(
+            self.gh(["api", f"repos/{repo}/commits/{sha}", "--jq", f"[.files[] | {{{fields}}}]"])
         )
+        for f in files:
+            if len(f.get("patch") or "") > PATCH_CHARS:
+                f |= {"patch": f["patch"][:PATCH_CHARS], "truncated": True}
+        return files
 
-    def _commits(self, repo: str, run: dict[str, Any]) -> list[dict[str, Any]]:
+    def _commits(
+        self, repo: str, run: dict[str, Any], patches: bool = False
+    ) -> list[dict[str, Any]]:
         prs: list[dict[str, Any]] = []
         if run["event"] == "pull_request":
             prs = json.loads(
@@ -236,7 +275,7 @@ class GhCli:
                 "committedDate": c["committedDate"],
                 "messageHeadline": c["messageHeadline"],
                 "author": c["authors"][0]["login"] if c.get("authors") else "",
-                "files": self._files(repo, c["oid"]),
+                "files": self._files(repo, c["oid"], patches),
             }
             for c in listed
         ]
@@ -294,12 +333,33 @@ def _logs(failed_log: str, run: dict[str, Any] | None = None) -> list[LogLine]:
     return out
 
 
-def _deploys(run: dict[str, Any], commits: list[dict[str, Any]]) -> list[Deploy]:
+def _under_test(run: dict[str, Any], commits: list[dict[str, Any]]) -> list[dict[str, Any]]:
     shas = [c["oid"] for c in commits]
-    under_test = commits[: shas.index(run["headSha"]) + 1] if run["headSha"] in shas else commits
+    return commits[: shas.index(run["headSha"]) + 1] if run["headSha"] in shas else commits
+
+
+def _diffs(run: dict[str, Any], commits: list[dict[str, Any]]) -> list[FileDiff] | None:
+    """None when the run was read without patches."""
+    files = [(c["oid"][:10], f) for c in _under_test(run, commits) for f in c["files"]]
+    if not any("patch" in f for _, f in files):
+        return None
+    return [
+        FileDiff(
+            id=FileDiff.make_id(short, f["filename"]),
+            deploy_id=short,
+            path=f["filename"],
+            status=f["status"],
+            patch=f.get("patch"),
+            truncated=f.get("truncated", False),
+        )
+        for short, f in files
+    ]
+
+
+def _deploys(run: dict[str, Any], commits: list[dict[str, Any]]) -> list[Deploy]:
     repo = run.get("repository", "repo").rsplit("/", 1)[-1]
     deploys = []
-    for c in under_test:
+    for c in _under_test(run, commits):
         short = c["oid"][:10]
         before, after = {}, {}
         for f in c["files"]:
@@ -405,6 +465,8 @@ def case_from_raw(raw: RawRun) -> Case:
         metrics=[],
         spans=_spans(run),
         deploys=_deploys(run, raw.commits),
+        diffs=_diffs(run, raw.commits),
+        history=None if raw.history is None else [PastRun.model_validate(r) for r in raw.history],
     )
     return Case(scenario=scenario, store=store)
 

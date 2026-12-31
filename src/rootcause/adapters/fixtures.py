@@ -13,14 +13,18 @@ from rootcause.application.brief_loop import BriefLoopSpec
 from rootcause.application.sweep import SweepSpec
 from rootcause.domain.scenario import Case, Scenario
 from rootcause.domain.store import TelemetryStore
-from rootcause.domain.telemetry import Deploy, LogLine, MetricSeries, Span
+from rootcause.domain.telemetry import Deploy, FileDiff, LogLine, MetricSeries, PastRun, Span
 
 SCENARIO_FILE = "scenario.yaml"
 LOGS, METRICS, TRACES, DEPLOYS = "logs.jsonl", "metrics.json", "traces.json", "deploys.json"
+# Present only for a run recorded with its context (adapters/github_actions.py).
+DIFFS, HISTORY = "diffs.json", "history.json"
 
 _metrics = TypeAdapter(list[MetricSeries])
 _spans = TypeAdapter(list[Span])
 _deploys = TypeAdapter(list[Deploy])
+_diffs = TypeAdapter(list[FileDiff])
+_history = TypeAdapter(list[PastRun])
 
 
 def load_scenario(path: Path) -> Scenario:
@@ -45,6 +49,8 @@ def load_case(path: Path) -> Case:
         metrics=_metrics.validate_json((path / METRICS).read_bytes()),
         spans=_spans.validate_json((path / TRACES).read_bytes()),
         deploys=_deploys.validate_json((path / DEPLOYS).read_bytes()),
+        diffs=_diffs.validate_json(p.read_bytes()) if (p := path / DIFFS).exists() else None,
+        history=_history.validate_json(p.read_bytes()) if (p := path / HISTORY).exists() else None,
     )
     return Case(scenario=load_scenario(path), store=store)
 
@@ -72,6 +78,10 @@ def write_case(case: Case, out: Path, *, scenario_file: bool = True, note: str =
     (out / METRICS).write_text(_dump(list(store.metrics)))
     (out / TRACES).write_text(_dump(list(store.spans)))
     (out / DEPLOYS).write_text(_dump(list(store.deploys)))
+    if store.diffs is not None:
+        (out / DIFFS).write_text(_dump(list(store.diffs)))
+    if store.history is not None:
+        (out / HISTORY).write_text(_dump(list(store.history)))
     return out
 
 

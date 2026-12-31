@@ -112,6 +112,13 @@ GitHub does not fill in the pull request of a run from a fork. In that case no c
 
 The rules and a model are separate runs: a model triages every failure, not only the ones the rules abstain on.
 
+After 0.5.0, a provider that investigates with tools (`anthropic`, and the Claude Code and LangGraph providers from a terminal) also gets two more read-only tools:
+
+- **`get_diff`**: the patch each commit under test applied, per file.
+- **`failure_history`**: up to 12 earlier runs of the same workflow on the default branch, on this branch and on other branches, with the failing lines they share with this run. Only runs last updated before this run's first job failed are listed. An earlier run that was re-run after that is left out, so a later re-run cannot leak the answer.
+
+They add read-only `gh` calls: two triages of this repository's own runs took 11 and 16 seconds to fetch. `rootcause ci-triage --no-context` turns them off, and `--context` fetches them for any provider, for example with `--record`. The `rules`, `heuristic` and `openai-compat` providers do not use them, and neither do the monitor and the web page. **No accuracy figure in this repository was measured with these tools.** Patch text comes from the change's author, so on a fork's pull request it is untrusted, as the log already is.
+
 ## Gate on an eval regression
 
 This action compares a baseline and a candidate result file case by case. It writes the comparison to the job summary and fails the job when the baseline is better than the candidate by more than noise: the paired 95% interval lies below zero and a sign test gives p < 0.05. It works in any repository; nothing about it is specific to rootcause.

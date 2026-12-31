@@ -34,7 +34,7 @@ class WorkerRole(StrEnum):
 
 
 WORKER_TOOLS: dict[WorkerRole, frozenset[str]] = {
-    WorkerRole.CHANGES: frozenset({"list_deploys", "diff_config"}),
+    WorkerRole.CHANGES: frozenset({"list_deploys", "diff_config", "get_diff", "failure_history"}),
     WorkerRole.LOGS: frozenset({"query_logs", "search_traces", "get_trace"}),
     WorkerRole.METRICS: frozenset({"query_metrics"}),
 }

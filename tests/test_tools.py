@@ -110,6 +110,7 @@ async def test_an_unlisted_tool_is_gated_even_on_our_own_server(store):
 
 async def test_the_read_only_allowlist_matches_the_annotations_on_our_server(store):
     """Reads stay ungated and rollback gated for the shipped tools, and the two can't drift."""
+    store.diffs, store.history = [], []  # offered only when fetched
     async with Client(build_telemetry_server(store, retriever=BM25Retriever([]))) as client:
         listing = await client.list_tools()
     annotated = {t.name for t in listing.tools if t.annotations and t.annotations.read_only_hint}

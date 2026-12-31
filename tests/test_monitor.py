@@ -216,7 +216,7 @@ class FakeGh(GhCli):
             runs.append(run(3, "success", 3, sha="3" * 40))
         return "\n".join(json.dumps(r) for r in runs)
 
-    def fetch(self, repo, run_id, *, base_sha=None, attempt=None) -> RawRun:
+    def fetch(self, repo, run_id, *, base_sha=None, attempt=None, patches=False) -> RawRun:
         self.fetched += 1
         return self.raw
 
@@ -305,7 +305,7 @@ class DeadLogsGh(FakeGh):
             json.dumps(run(i, "failure", i, branch=f"b{i}", sha=f"{i:040d}")) for i in range(1, 9)
         )
 
-    def fetch(self, repo, run_id, *, base_sha=None, attempt=None) -> RawRun:
+    def fetch(self, repo, run_id, *, base_sha=None, attempt=None, patches=False) -> RawRun:
         self.seen.append(run_id)
         return RawRun(run=self.raw.run, failed_log="", commits=[])
 

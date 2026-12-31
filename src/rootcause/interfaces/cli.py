@@ -32,6 +32,7 @@ from rootcause.composition import (
     CORPUS,
     DEMO_SWEEP,
     LIVE_SETS,
+    NO_TOOLS,
     Benchmark,
     EffortLevel,
     Investigation,
@@ -86,6 +87,7 @@ from rootcause.composition import (
 )
 from rootcause.domain.answers import Diagnosis, Outcome
 from rootcause.domain.scenario import Case, TruthClass, category_class
+from rootcause.domain.telemetry import FileDiff
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 monitor_app = typer.Typer(
@@ -638,13 +640,25 @@ def ci_triage_cmd(
     comment_md: Annotated[
         Path | None, typer.Option(help="Write a PR comment body here. Nothing is posted.")
     ] = None,
+    context: Annotated[
+        bool | None,
+        typer.Option(
+            help="Also read the commits' patches and the workflow's earlier runs. Default: "
+            "only for a provider that investigates with tools."
+        ),
+    ] = None,
 ) -> None:
     """Investigate a failed GitHub Actions run. Read-only: uses `gh` to fetch, never posts."""
     try:
         if raw is not None:
             case = load_ci_raw(raw)
         elif repo and run:
-            case = fetch_ci_case(repo, run, record_to=record)
+            case = fetch_ci_case(
+                repo,
+                run,
+                record_to=record,
+                context=provider not in NO_TOOLS if context is None else context,
+            )
         else:
             raise typer.BadParameter("pass --repo and --run, or --raw")
     except ValueError as e:
@@ -711,6 +725,22 @@ def _what_failed(case: Case) -> str:
     return f"Jobs {listed}{more} failed."
 
 
+def _cited_context(case: Case, d: Diagnosis) -> list[str]:
+    """The diffs and earlier runs an answer cites, which no log line shows."""
+    known = {x.id: x for x in [*(case.store.diffs or []), *(case.store.history or [])]}
+    out = []
+    for item in [known[e] for e in d.evidence if e in known][:MAX_LOG_LINES]:
+        if isinstance(item, FileDiff):
+            out.append(f"- commit `{item.deploy_id}` changes `{_plain(item.path)}`")
+        else:
+            same = ", with the same failing line" if item.shared_failures else ""
+            out.append(
+                f"- run {item.id.removeprefix('past-')} on `{_plain(item.branch)}` ended in "
+                f"{item.conclusion} before this one{same}"
+            )
+    return ["", "Also cited:", "", *out] if out else []
+
+
 def ci_comment(
     case: Case, d: Diagnosis | None, *, provider: str, outcome: Outcome, note: str = ""
 ) -> str:
@@ -747,6 +777,7 @@ def ci_comment(
             lines += ["", "The log lines behind it:", "", "```text"]
             lines += [f"{_plain(line.message)[:MAX_LINE_CHARS]}" for line in cited]
             lines.append("```")
+        lines += _cited_context(case, d)
     by = f"{provider} provider" + (f", rule {rule}" if rule else "")
     if d is None:
         by += (

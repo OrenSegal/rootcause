@@ -4,7 +4,18 @@ from disk lives in `adapters/fixtures.py`."""
 
 from datetime import datetime
 
-from rootcause.domain.telemetry import ConfigChange, Deploy, LogLine, MetricSeries, Span
+from rootcause.domain.telemetry import (
+    ConfigChange,
+    Deploy,
+    FileDiff,
+    LogLine,
+    MetricSeries,
+    PastRun,
+    RunRelation,
+    Span,
+)
+
+DIFF_CHARS = 20_000  # what one get_diff answer may carry, across its files
 
 
 class TelemetryStore:
@@ -14,11 +25,17 @@ class TelemetryStore:
         metrics: list[MetricSeries],
         spans: list[Span],
         deploys: list[Deploy],
+        diffs: list[FileDiff] | None = None,
+        history: list[PastRun] | None = None,
     ) -> None:
+        """`diffs` and `history` are None when nobody fetched them, which is not the same
+        as fetched and empty: the tools that read them are offered only when they exist."""
         self.logs = sorted(logs, key=lambda log: log.ts)
         self.metrics = metrics
         self.spans = spans
         self.deploys = sorted(deploys, key=lambda d: d.ts)
+        self.diffs = diffs
+        self.history = history
         # deploy_id -> rollback action id. Keyed by deploy so a repeat is a no-op.
         self.rollbacks: dict[str, str] = {}
 
@@ -97,6 +114,25 @@ class TelemetryStore:
             if deploy.config_before.get(key) != deploy.config_after.get(key)
         ]
 
+    def get_diff(
+        self, deploy_id: str, path: str | None = None, max_chars: int = DIFF_CHARS
+    ) -> list[FileDiff]:
+        """The files a deploy changed. Patches share `max_chars` in order; a file past the
+        limit is still listed, marked truncated, so nothing is dropped silently."""
+        out: list[FileDiff] = []
+        for diff in self.diffs or []:
+            if diff.deploy_id != deploy_id or (path is not None and diff.path != path):
+                continue
+            if diff.patch is not None and len(diff.patch) > max_chars:
+                diff = diff.model_copy(update={"patch": diff.patch[:max_chars], "truncated": True})
+            max_chars -= len(diff.patch or "")
+            out.append(diff)
+        return out
+
+    def failure_history(self, relation: RunRelation | None = None) -> list[PastRun]:
+        runs = [r for r in self.history or [] if relation is None or r.relation == relation]
+        return sorted(runs, key=lambda r: r.finished_at, reverse=True)
+
     @staticmethod
     def rollback_action_id(deploy_id: str) -> str:
         return f"rb-{deploy_id}"
@@ -118,4 +154,6 @@ class TelemetryStore:
         for deploy in self.deploys:
             ids.add(deploy.id)
             ids.update(change.id for change in self.diff_config(deploy.id))
+        ids.update(d.id for d in self.diffs or [])
+        ids.update(r.id for r in self.history or [])
         return ids

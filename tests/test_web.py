@@ -27,7 +27,7 @@ class FakeGh(GhCli):
         self.private, self.conclusion, self.fetched = private, conclusion, 0
         super().__init__(runner=lambda args: self.private)
 
-    def fetch(self, repo, run_id, *, base_sha=None, attempt=None) -> RawRun:
+    def fetch(self, repo, run_id, *, base_sha=None, attempt=None, patches=False) -> RawRun:
         self.fetched += 1
         raw = RawRun.load(RAW)
         raw.run["conclusion"] = self.conclusion

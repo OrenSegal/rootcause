@@ -34,6 +34,7 @@ from rootcause.adapters import monitor_github as mg
 from rootcause.adapters import monitor_ledger as ledger_io
 from rootcause.adapters import rules as rules_engine
 from rootcause.adapters.aws import DynamoQuota, MemoryQuota, load_secrets
+from rootcause.adapters.ci_history import fetch_history
 from rootcause.adapters.claude_code import ClaudeCodeHarness
 from rootcause.adapters.claude_code_completion import ClaudeCodeCompletion, CompletionError
 from rootcause.adapters.corpus import load_corpus, load_qrels
@@ -778,10 +779,25 @@ def load_ci_raw(raw_dir: Path) -> Case:
     return case_from_raw(RawRun.load(raw_dir))
 
 
-def fetch_ci_case(repo: str, run_id: int, record_to: Path | None = None) -> Case:
+# These read a fixed prompt or fixed rules, so they would never see a diff or a past run.
+NO_TOOLS = frozenset({ProviderName.HEURISTIC, ProviderName.RULES, ProviderName.OPENAI_COMPAT})
+
+
+def fetch_ci_case(
+    repo: str,
+    run_id: int,
+    record_to: Path | None = None,
+    *,
+    context: bool = False,
+    gh: GhCli | None = None,
+) -> Case:
     """Read-only `gh` calls. With `record_to`, saves the raw responses and the derived
-    fixtures as a scenario directory (add `truth` by hand to use it in evals)."""
-    raw = GhCli().fetch(repo, run_id)
+    fixtures as a scenario directory (add `truth` by hand to use it in evals). `context`
+    adds the commits' patches and the workflow's earlier runs, and the tools that read them."""
+    gh = gh or GhCli()
+    raw = gh.fetch(repo, run_id, patches=context)
+    if context:
+        raw = replace(raw, history=fetch_history(gh, repo, raw))
     case = case_from_raw(raw)
     if record_to is not None:
         out = record_to / case.scenario.id
