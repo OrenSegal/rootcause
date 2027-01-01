@@ -2,7 +2,7 @@
 #    uv pip compile requirements.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 -o requirements.txt
 accelerate==1.16.0
     # via
-    #   -r requirements.in
+    #   -r finetune/requirements.in
     #   peft
     #   trl
 agent-detector==2.0.0
@@ -109,7 +109,7 @@ cuda-toolkit==13.0.3.0
     #   torch
 datasets==5.2.0
     # via
-    #   -r requirements.in
+    #   -r finetune/requirements.in
     #   trl
 depyf==0.20.0
     # via vllm
@@ -466,7 +466,7 @@ pandas==3.1.2
 partial-json-parser==0.2.1.1.post7
     # via vllm
 peft==0.22.0
-    # via -r requirements.in
+    # via -r finetune/requirements.in
 pillow==13.0.0
     # via
     #   mistral-common
@@ -664,7 +664,7 @@ tomlkit==0.15.3
     # via kernels
 torch==2.14.0
     # via
-    #   -r requirements.in
+    #   -r finetune/requirements.in
     #   accelerate
     #   compressed-tensors
     #   flashinfer-python
@@ -702,7 +702,7 @@ tqdm==4.70.1
     #   vllm
 transformers==5.25.1
     # via
-    #   -r requirements.in
+    #   -r finetune/requirements.in
     #   compressed-tensors
     #   peft
     #   trl
@@ -713,8 +713,8 @@ triton==3.8.0
     #   humming-kernels
     #   torch
     #   xgrammar
-trl==1.19.0
-    # via -r requirements.in
+trl==1.20.0
+    # via -r finetune/requirements.in
 truststore==0.10.5
     # via
     #   httpcore2
@@ -782,7 +782,7 @@ uvicorn==0.55.0
 uvloop==0.23.0
     # via uvicorn
 vllm==0.35.0
-    # via -r requirements.in
+    # via -r finetune/requirements.in
 watchfiles==1.3.0
     # via
     #   uvicorn
